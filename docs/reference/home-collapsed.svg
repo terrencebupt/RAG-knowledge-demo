@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1512" height="729" viewBox="0 0 1512 729" role="img" aria-labelledby="title desc">
+<title id="title">首页收起态尺寸示意</title><desc id="desc">浅蓝标签为测量值，图标用序号替代，插图用边界框替代。</desc>
+<style>text{font-family:"PingFang SC","Microsoft YaHei",sans-serif}</style>
+<rect width="1512" height="729" fill="white"/>
+<rect x="0" y="0" width="48" height="729" fill="#fafafa" rx="0" stroke="none"/>
+<path d="M48.5 0L48.5 729" stroke="#e4e4e7"/>
+<path d="M0 96L48 96" stroke="#e4e4e7"/>
+<path d="M0 681L48 681" stroke="#e4e4e7"/>
+<rect x="8" y="12" width="32" height="32" fill="#edf2f6" rx="6" stroke="none"/>
+<text x="24" y="33" font-size="12" fill="#527287" font-weight="500" text-anchor="middle">标</text>
+<text x="24" y="73" font-size="13" fill="#71717a" font-weight="400" text-anchor="middle">讯</text>
+<rect x="28" y="56" width="8" height="8" fill="#e74f67" rx="4" stroke="none"/>
+<circle cx="23" cy="116" r="5" fill="none" stroke="#52525b" stroke-width="1.5"/>
+<path d="M27 120L31 124" stroke="#52525b"/>
+<rect x="8" y="153" width="32" height="32" fill="#f4f4f5" rx="10" stroke="#e4e4e7"/>
+<text x="24" y="173" font-size="12" fill="#29489a" font-weight="500" text-anchor="middle">01</text>
+<text x="24" y="209" font-size="12" fill="#71717a" font-weight="500" text-anchor="middle">02</text>
+<text x="24" y="245" font-size="12" fill="#71717a" font-weight="500" text-anchor="middle">03</text>
+<text x="24" y="281" font-size="12" fill="#71717a" font-weight="500" text-anchor="middle">04</text>
+<text x="24" y="317" font-size="12" fill="#71717a" font-weight="500" text-anchor="middle">05</text>
+<text x="24" y="353" font-size="12" fill="#71717a" font-weight="500" text-anchor="middle">06</text>
+<text x="24" y="389" font-size="12" fill="#71717a" font-weight="500" text-anchor="middle">07</text>
+<text x="24" y="425" font-size="12" fill="#71717a" font-weight="500" text-anchor="middle">08</text>
+<text x="24" y="461" font-size="12" fill="#71717a" font-weight="500" text-anchor="middle">09</text>
+<text x="24" y="497" font-size="12" fill="#71717a" font-weight="500" text-anchor="middle">10</text>
+<text x="24" y="533" font-size="12" fill="#71717a" font-weight="500" text-anchor="middle">11</text>
+<rect x="10" y="691.5" width="28" height="28" fill="#f4f4f5" rx="14" stroke="#e4e4e7"/>
+<text x="24" y="710" font-size="12" fill="#71717a" font-weight="400" text-anchor="middle">演</text>
+<rect x="57" y="356.5" width="2" height="16" fill="#a1a1aa" rx="1" stroke="none"/>
+<text x="73" y="29" font-size="15" fill="#09090b" font-weight="600" text-anchor="start">中午好，演示用户</text>
+<text x="73" y="49" font-size="12" fill="#71717a" font-weight="400" text-anchor="start">今天也辛苦了 · 2026年12月14日 星期一</text>
+<rect x="73" y="80" width="1415" height="283" fill="#f4f4f5" rx="18" stroke="none"/>
+<text x="73" y="415" font-size="16" fill="#09090b" font-weight="500" text-anchor="start">推荐知识库</text>
+<rect x="708.5" y="167.1" width="144" height="76.8" fill="#edf1fa" rx="6" stroke="#d0daee"/>
+<text x="780.5" y="210.1" font-size="12" fill="#617693" font-weight="400" text-anchor="middle">插图 144 × 76.8</text>
+<text x="780.5" y="271.1" font-size="14" fill="#71717a" font-weight="400" text-anchor="middle">暂无 Banner</text>
+<rect x="708.5" y="471" width="144" height="76.8" fill="#edf1fa" rx="6" stroke="#d0daee"/>
+<text x="780.5" y="514" font-size="12" fill="#617693" font-weight="400" text-anchor="middle">插图 144 × 76.8</text>
+<text x="780.5" y="575" font-size="14" fill="#71717a" font-weight="400" text-anchor="middle">暂无推荐知识</text>
+<rect x="1284" y="20" width="204" height="26" fill="#e6edff" rx="6" stroke="none"/><text x="1386" y="38" font-size="13" fill="#29489a" font-weight="500" text-anchor="middle">视口 1512 × 729</text>
+<rect x="89" y="96" width="130" height="26" fill="#e6edff" rx="6" stroke="none"/><text x="154" y="114" font-size="13" fill="#29489a" font-weight="500" text-anchor="middle">起点 (73, 80)</text>
+<rect x="1300" y="96" width="172" height="26" fill="#e6edff" rx="6" stroke="none"/><text x="1386" y="114" font-size="13" fill="#29489a" font-weight="500" text-anchor="middle">1415 × 283  ·  R18</text>
+<rect x="1284" y="396" width="204" height="26" fill="#e6edff" rx="6" stroke="none"/><text x="1386" y="414" font-size="13" fill="#29489a" font-weight="500" text-anchor="middle">标题顶部 y = 397</text>
+<path d="M49 642L49 674" stroke="#29489a"/>
+<path d="M0 666L49 666" stroke="#29489a"/>
+<path d="M49 666L214 666" stroke="#29489a"/>
+<rect x="61" y="653" width="168" height="26" fill="#e6edff" rx="6" stroke="none"/><text x="145" y="671" font-size="13" fill="#29489a" font-weight="500" text-anchor="middle">侧栏含分隔线 49 px</text>
+<text x="1488" y="704" font-size="13" fill="#617693" font-weight="400" text-anchor="end">尺寸示意图   /   浅蓝标签为标注，序号对应导航清单</text>
+</svg>

@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1480" height="636" viewBox="0 0 1480 636" role="img" aria-labelledby="title desc">
+<title id="title">搜索面板的三种稳定状态</title><desc id="desc">左侧为引导和无结果，右侧为四条虚构结果且选中第二条。所有内容均为示意。</desc>
+<style>text{font-family:"PingFang SC","Microsoft YaHei",sans-serif}</style>
+<rect width="1480" height="636" fill="white"/>
+<rect x="0" y="0" width="1480" height="636" fill="#eef2fa" rx="0" stroke="none"/>
+<text x="40" y="51" font-size="17" fill="#29489a" font-weight="600" text-anchor="start">01    输入前   ·   680 × 208.6</text>
+<rect x="40" y="65" width="680" height="208.6" fill="#fcfcfd" rx="18" stroke="#d3d9e6"/>
+<circle cx="67" cy="90" r="6" fill="none" stroke="#52525b" stroke-width="1.5"/>
+<path d="M72 95L76 99" stroke="#71717a"/>
+<text x="88" y="97" font-size="14" fill="#71717a" font-weight="400" text-anchor="start">搜索知识库文章…</text>
+<text x="690" y="96" font-size="12" fill="#71717a" font-weight="400" text-anchor="end">0/100</text>
+<path d="M40 118L720 118" stroke="#e4e4e7"/>
+<path d="M40 232.60000000000002L720 232.60000000000002" stroke="#e4e4e7"/>
+<text x="58" y="257.6" font-size="12" fill="#71717a" font-weight="400" text-anchor="start">↑  ↓   导航       ⏎   打开       ⌘  ⏎   新标签页</text>
+<text x="380" y="180" font-size="14" fill="#71717a" font-weight="400" text-anchor="middle">输入关键词，搜索全部知识库文章</text>
+<text x="40" y="332" font-size="17" fill="#29489a" font-weight="600" text-anchor="start">02    无结果   ·   680 × 250</text>
+<rect x="40" y="346" width="680" height="250" fill="#fcfcfd" rx="18" stroke="#d3d9e6"/>
+<circle cx="67" cy="371" r="6" fill="none" stroke="#52525b" stroke-width="1.5"/>
+<path d="M72 376L76 380" stroke="#71717a"/>
+<text x="88" y="378" font-size="14" fill="#18181b" font-weight="400" text-anchor="start">演示词XYZ</text>
+<text x="690" y="377" font-size="12" fill="#71717a" font-weight="400" text-anchor="end">6/100</text>
+<path d="M40 399L720 399" stroke="#e4e4e7"/>
+<path d="M40 555L720 555" stroke="#e4e4e7"/>
+<text x="58" y="580" font-size="12" fill="#71717a" font-weight="400" text-anchor="start">↑  ↓   导航       ⏎   打开       ⌘  ⏎   新标签页</text>
+<text x="380" y="470" font-size="15" fill="#26262b" font-weight="500" text-anchor="middle">未找到相关文章</text>
+<text x="380" y="495" font-size="14" fill="#71717a" font-weight="400" text-anchor="middle">没有与「演示词XYZ」匹配的结果，换个关键词试试</text>
+<text x="760" y="51" font-size="17" fill="#29489a" font-weight="600" text-anchor="start">03    命中后按一次 ↓   ·   680 × 531.4</text>
+<rect x="760" y="65" width="680" height="531.4" fill="#fcfcfd" rx="18" stroke="#d3d9e6"/>
+<circle cx="787" cy="90" r="6" fill="none" stroke="#52525b" stroke-width="1.5"/>
+<path d="M792 95L796 99" stroke="#71717a"/>
+<text x="808" y="97" font-size="14" fill="#18181b" font-weight="400" text-anchor="start">报销</text>
+<text x="1410" y="96" font-size="12" fill="#71717a" font-weight="400" text-anchor="end">2/100</text>
+<path d="M760 118L1440 118" stroke="#e4e4e7"/>
+<path d="M760 555.4L1440 555.4" stroke="#e4e4e7"/>
+<text x="778" y="580.4" font-size="12" fill="#71717a" font-weight="400" text-anchor="start">↑  ↓   导航       ⏎   打开       ⌘  ⏎   新标签页</text>
+<text x="778" y="139" font-size="12" fill="#71717a" font-weight="400" text-anchor="start">文章 · 4 条匹配</text>
+<path d="M760 151L1440 151" stroke="#e4e4e7"/>
+<rect x="761" y="151" width="678" height="134.4" fill="#fcfcfd" rx="0" stroke="none"/>
+<text x="784" y="184" font-size="15" fill="#27272a" font-weight="500" text-anchor="start">差旅报销流程</text>
+<text x="784" y="214" font-size="13" fill="#71717a" font-weight="400" text-anchor="start">虚构文章   /   内容仅用于展示行高和选中位置</text>
+<path d="M784 240L1236 240" stroke="#e4e4e7"/>
+<path d="M784 255L1060 255" stroke="#e4e4e7"/>
+<rect x="761" y="285.4" width="678" height="134.4" fill="#f4f4f5" rx="0" stroke="none"/>
+<text x="784" y="318.4" font-size="15" fill="#27272a" font-weight="500" text-anchor="start">报销附件清单</text>
+<text x="784" y="348.4" font-size="13" fill="#71717a" font-weight="400" text-anchor="start">虚构文章   /   内容仅用于展示行高和选中位置</text>
+<path d="M784 374.4L1236 374.4" stroke="#e4e4e7"/>
+<path d="M784 389.4L1060 389.4" stroke="#e4e4e7"/>
+<rect x="1310" y="303.4" width="100" height="26" fill="#e6edff" rx="6" stroke="none"/><text x="1360" y="321.4" font-size="13" fill="#29489a" font-weight="500" text-anchor="middle">当前选中</text>
+<rect x="761" y="419.8" width="678" height="134.4" fill="#fcfcfd" rx="0" stroke="none"/>
+<text x="784" y="452.8" font-size="15" fill="#27272a" font-weight="500" text-anchor="start">报销进度查询</text>
+<text x="784" y="482.8" font-size="13" fill="#71717a" font-weight="400" text-anchor="start">虚构文章   /   内容仅用于展示行高和选中位置</text>
+<path d="M784 508.8L1236 508.8" stroke="#e4e4e7"/>
+<path d="M784 523.8L1060 523.8" stroke="#e4e4e7"/>
+<text x="1440" y="621" font-size="12" fill="#536996" font-weight="400" text-anchor="end">结果区按测量值绘制，第四条需滚动查看。标题与正文为示例。</text>
+</svg>
