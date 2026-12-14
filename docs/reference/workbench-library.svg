@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1576" height="1920" viewBox="0 0 1576 1920" role="img" aria-label="工作台、知识库列表与文档对比的尺寸图"><style>text{font-family:PingFang SC,Microsoft YaHei,sans-serif}</style>
+<rect x="0" y="0" width="1576" height="1920" fill="#e8eef8" rx="0"/>
+<text x="32" y="59" font-size="26" fill="#29489a" font-weight="600">01   工作台    /    我的关注与待办同屏，最近访问从下方开始</text>
+<text x="1240" y="59" font-size="20" fill="#18305d" font-weight="500">1512 × 729   ·   脱敏尺寸图</text>
+<g transform="translate(32 90)">
+<rect x="0" y="0" width="1512" height="729" fill="#fff" rx="10"/>
+<rect x="0" y="0" width="49" height="729" fill="#d4deef" rx="0"/>
+<rect x="15" y="25" width="18" height="18" fill="#98aaca" rx="5"/>
+<rect x="15" y="68" width="18" height="18" fill="#98aaca" rx="5"/>
+<rect x="15" y="111" width="18" height="18" fill="#98aaca" rx="5"/>
+<rect x="15" y="154" width="18" height="18" fill="#98aaca" rx="5"/>
+<rect x="15" y="197" width="18" height="18" fill="#98aaca" rx="5"/>
+<rect x="15" y="240" width="18" height="18" fill="#98aaca" rx="5"/>
+<text x="73" y="40" font-size="22" fill="#18305d" font-weight="500">演示用户的工作台</text>
+<text x="340" y="40" font-size="18" fill="#18305d" font-weight="500">个人库容量</text>
+<rect x="1244" y="14" width="116" height="36" fill="#f1f5fb" rx="10"/>
+<text x="1256" y="39" font-size="17" fill="#18305d" font-weight="500">个人知识库</text>
+<rect x="1372" y="14" width="116" height="36" fill="#f1f5fb" rx="10"/>
+<text x="1384" y="39" font-size="17" fill="#18305d" font-weight="500">配置工作台</text>
+<rect x="73" y="64" width="1415" height="253" fill="#f1f5fb" rx="10"/>
+<text x="90" y="93" font-size="20" fill="#18305d" font-weight="500">我的待办</text>
+<text x="1210" y="93" font-size="17" fill="#48649a" font-weight="500">y 64   /   高 253</text>
+<text x="1420" y="93" font-size="17" fill="#18305d" font-weight="500">全部</text>
+<rect x="73" y="345" width="1415" height="288" fill="#f1f5fb" rx="10"/>
+<text x="90" y="374" font-size="20" fill="#18305d" font-weight="500">我的关注</text>
+<text x="1210" y="374" font-size="17" fill="#48649a" font-weight="500">y 345   /   高 288</text>
+<text x="1420" y="374" font-size="17" fill="#18305d" font-weight="500">全部</text>
+<rect x="73" y="661" width="1415" height="66" fill="#f1f5fb" rx="10"/>
+<text x="90" y="690" font-size="20" fill="#18305d" font-weight="500">最近访问</text>
+<text x="1210" y="690" font-size="17" fill="#48649a" font-weight="500">y 661   /   高 288</text>
+<text x="1420" y="690" font-size="17" fill="#18305d" font-weight="500">全部</text>
+<text x="700" y="206" font-size="19" fill="#6d7e98" font-weight="500">暂无待办任务</text>
+<text x="214" y="374" font-size="18" fill="#18305d" font-weight="500">文档     知识库</text>
+<rect x="93" y="408" width="1374" height="76" fill="#fff" rx="10"/>
+<text x="116" y="454" font-size="19" fill="#18305d" font-weight="500">示例知识库</text>
+<text x="932" y="454" font-size="18" fill="#18305d" font-weight="500">创建者              关注时间              取消关注</text>
+</g>
+<text x="32" y="887" font-size="26" fill="#29489a" font-weight="600">02   知识库列表    /    顶部与第一行卡片</text>
+<text x="1240" y="887" font-size="20" fill="#18305d" font-weight="500">1512 × 729   ·   脱敏尺寸图</text>
+<g transform="translate(32 918)">
+<rect x="0" y="0" width="1512" height="370" fill="#fff" rx="10"/>
+<rect x="0" y="0" width="49" height="370" fill="#d4deef" rx="0"/>
+<rect x="15" y="25" width="18" height="18" fill="#98aaca" rx="5"/>
+<rect x="15" y="68" width="18" height="18" fill="#98aaca" rx="5"/>
+<rect x="15" y="111" width="18" height="18" fill="#98aaca" rx="5"/>
+<rect x="15" y="154" width="18" height="18" fill="#98aaca" rx="5"/>
+<rect x="15" y="197" width="18" height="18" fill="#98aaca" rx="5"/>
+<rect x="15" y="240" width="18" height="18" fill="#98aaca" rx="5"/>
+<text x="165" y="42" font-size="24" fill="#18305d" font-weight="500">知识库</text>
+<rect x="165" y="92" width="220" height="264" fill="#f1f5fb" rx="10"/>
+<text x="185" y="127" font-size="20" fill="#18305d" font-weight="500">范围    ·    宽 220</text>
+<text x="185" y="172" font-size="18" fill="#18305d" font-weight="500">全部知识库</text>
+<text x="185" y="212" font-size="18" fill="#18305d" font-weight="500">我的知识库</text>
+<text x="185" y="252" font-size="18" fill="#18305d" font-weight="500">已归档知识库</text>
+<text x="185" y="292" font-size="18" fill="#18305d" font-weight="500">排序</text>
+<text x="185" y="332" font-size="18" fill="#18305d" font-weight="500">创建时间</text>
+<rect x="409" y="92" width="255" height="32" fill="#f1f5fb" rx="10"/>
+<text x="430" y="115" font-size="17" fill="#18305d" font-weight="500">搜索知识库名称</text>
+<rect x="679" y="92" width="70" height="32" fill="#f1f5fb" rx="10"/>
+<text x="695" y="115" font-size="17" fill="#18305d" font-weight="500">标签</text>
+<rect x="1285" y="92" width="112" height="32" fill="#29489a" rx="10"/>
+<text x="1296" y="115" font-size="17" fill="white" font-weight="500">创建知识库</text>
+<rect x="410" y="153" width="318" height="187" fill="#f1f5fb" rx="10"/>
+<text x="430" y="192" font-size="20" fill="#18305d" font-weight="500">示例库 01                      ···</text>
+<text x="430" y="234" font-size="17" fill="#18305d" font-weight="500">嵌入模型    /    维度</text>
+<text x="430" y="315" font-size="17" fill="#18305d" font-weight="500">创建者及时间             容量</text>
+<rect x="744" y="153" width="318" height="187" fill="#f1f5fb" rx="10"/>
+<text x="764" y="192" font-size="20" fill="#18305d" font-weight="500">示例库 02                      ···</text>
+<text x="764" y="234" font-size="17" fill="#18305d" font-weight="500">嵌入模型    /    维度</text>
+<text x="764" y="315" font-size="17" fill="#18305d" font-weight="500">创建者及时间             容量</text>
+<rect x="1078" y="153" width="318" height="187" fill="#f1f5fb" rx="10"/>
+<text x="1098" y="192" font-size="20" fill="#18305d" font-weight="500">示例库 03                      ···</text>
+<text x="1098" y="234" font-size="17" fill="#18305d" font-weight="500">嵌入模型    /    维度</text>
+<text x="1098" y="315" font-size="17" fill="#18305d" font-weight="500">创建者及时间             容量</text>
+</g>
+<text x="32" y="1353" font-size="26" fill="#29489a" font-weight="600">03   通用库文档对比    /    顶部与双栏阅读区</text>
+<text x="1240" y="1353" font-size="20" fill="#18305d" font-weight="500">1512 × 729   ·   脱敏尺寸图</text>
+<g transform="translate(32 1384)">
+<rect x="0" y="0" width="1512" height="500" fill="#fff" rx="10"/>
+<rect x="0" y="0" width="49" height="500" fill="#d4deef" rx="0"/>
+<rect x="15" y="25" width="18" height="18" fill="#98aaca" rx="5"/>
+<rect x="15" y="68" width="18" height="18" fill="#98aaca" rx="5"/>
+<rect x="15" y="111" width="18" height="18" fill="#98aaca" rx="5"/>
+<rect x="15" y="154" width="18" height="18" fill="#98aaca" rx="5"/>
+<rect x="15" y="197" width="18" height="18" fill="#98aaca" rx="5"/>
+<rect x="15" y="240" width="18" height="18" fill="#98aaca" rx="5"/>
+<rect x="49" y="0" width="320" height="500" fill="#f3f6fb" rx="0"/>
+<text x="73" y="42" font-size="18" fill="#18305d" font-weight="500">示例知识库</text>
+<text x="73" y="90" font-size="18" fill="#18305d" font-weight="500">快速搜索文档标题</text>
+<text x="73" y="138" font-size="18" fill="#18305d" font-weight="500">主页</text>
+<text x="73" y="186" font-size="18" fill="#18305d" font-weight="500">知识调试</text>
+<text x="73" y="234" font-size="18" fill="#18305d" font-weight="500">API 接口</text>
+<text x="73" y="282" font-size="18" fill="#18305d" font-weight="500">知识分析</text>
+<text x="73" y="330" font-size="18" fill="#18305d" font-weight="500">知识健康</text>
+<text x="73" y="378" font-size="18" fill="#18305d" font-weight="500">全部</text>
+<text x="73" y="426" font-size="18" fill="#18305d" font-weight="500">   示例文档</text>
+<text x="392" y="46" font-size="20" fill="#18305d" font-weight="500">示例文档    /    标题区高 77</text>
+<text x="1010" y="46" font-size="18" fill="#18305d" font-weight="500">源文件     Markdown     对比      分享     ···</text>
+<text x="393" y="106" font-size="18" fill="#18305d" font-weight="500">源文件</text>
+<rect x="373" y="121" width="569" height="379" fill="#eff3fa" rx="0"/>
+<rect x="410" y="171" width="310" height="10" fill="#c9d5e9" rx="4"/>
+<rect x="410" y="207" width="382" height="10" fill="#c9d5e9" rx="4"/>
+<rect x="410" y="243" width="454" height="10" fill="#c9d5e9" rx="4"/>
+<rect x="410" y="279" width="310" height="10" fill="#c9d5e9" rx="4"/>
+<rect x="410" y="315" width="382" height="10" fill="#c9d5e9" rx="4"/>
+<rect x="410" y="351" width="454" height="10" fill="#c9d5e9" rx="4"/>
+<rect x="410" y="387" width="310" height="10" fill="#c9d5e9" rx="4"/>
+<text x="963" y="106" font-size="18" fill="#18305d" font-weight="500">解析后 Markdown</text>
+<rect x="943" y="121" width="569" height="379" fill="#f8fafc" rx="0"/>
+<rect x="980" y="171" width="310" height="10" fill="#c9d5e9" rx="4"/>
+<rect x="980" y="207" width="382" height="10" fill="#c9d5e9" rx="4"/>
+<rect x="980" y="243" width="454" height="10" fill="#c9d5e9" rx="4"/>
+<rect x="980" y="279" width="310" height="10" fill="#c9d5e9" rx="4"/>
+<rect x="980" y="315" width="382" height="10" fill="#c9d5e9" rx="4"/>
+<rect x="980" y="351" width="454" height="10" fill="#c9d5e9" rx="4"/>
+<rect x="980" y="387" width="310" height="10" fill="#c9d5e9" rx="4"/>
+</g>
+</svg>
