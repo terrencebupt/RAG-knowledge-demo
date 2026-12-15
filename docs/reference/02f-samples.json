@@ -1,0 +1,52 @@
+{
+  "asOf": "2026-12-15T12:00:00+08:00",
+  "period": ["2026-12-14","2026-12-15"],
+  "weightsPct": [30,25,25,20],
+  "libraries": [
+    {"id":"A","scores":[80,60,100,40]},
+    {"id":"B","scores":[90,90,90,80]},
+    {"id":"C","scores":[0,0,0,0]},
+    {"id":"D","scores":[null,null,null,null]}
+  ],
+  "issues": [
+    {"id":"I1","library":"A","type":"检索可用","status":"处理中","assignee":"甲"},
+    {"id":"I2","library":"B","type":"重复检测","status":"待确认","assignee":null},
+    {"id":"I3","library":"B","type":"重复检测","status":"已忽略","assignee":null}
+  ],
+  "documents": [
+    {"id":"X","library":"A","version":1,"created":"2026-12-14","creator":"甲"},
+    {"id":"Y","library":"B","version":1,"created":"2026-12-14","creator":"甲"},
+    {"id":"Z","library":"B","version":1,"created":"2026-12-15","creator":"乙"},
+    {"id":"W","library":"C","version":1,"created":"2026-12-01","creator":"乙"}
+  ],
+  "views": [
+    {"id":"V1","document":"X","user":"甲","day":"2026-12-14"},
+    {"id":"V2","document":"X","user":"甲","day":"2026-12-14"},
+    {"id":"V3","document":"X","user":"甲","day":"2026-12-15"},
+    {"id":"V4","document":"Y","user":"乙","day":"2026-12-15"}
+  ],
+  "responses": [
+    {"id":"Q1","app":"G","session":"S1","user":"甲","type":"正式","day":"2026-12-15","topic":"归档","sources":["X@1#1","X@1#3"]},
+    {"id":"Q2","app":"G","session":"S1","user":"甲","type":"正式","day":"2026-12-15","topic":"住宿","sources":[]},
+    {"id":"Q3","app":"H","session":"S2","user":"乙","type":"正式","day":"2026-12-14","topic":"归档","sources":["Y@1#1"]},
+    {"id":"Q4","app":"H","session":"S3","user":"乙","type":"正式","day":"2026-12-15","topic":null,"sources":[]},
+    {"id":"Q5","app":"G","session":"S4","user":"丙","type":"智能体调试","day":"2026-12-15","topic":"归档","sources":["X@1#3"]}
+  ],
+  "feedback": [
+    {"id":"F1","answer":"Q1","day":"2026-12-15","vote":"赞","state":"无需处理","labels":[]},
+    {"id":"F2","answer":"Q2","day":"2026-12-15","vote":"踩","state":"待处理","labels":["知识缺失","缺失或不完整"]},
+    {"id":"F3","answer":"Q3","day":"2026-12-15","vote":"踩","state":"已处理","labels":["不准确"]}
+  ],
+  "models": [
+    {"id":"E","name":"向量甲","type":"Embedding"},
+    {"id":"R","name":"精排乙","type":"Rerank"},
+    {"id":"L","name":"生成丙","type":"LLM"}
+  ],
+  "calls": [
+    {"id":"C1","message":"M1","app":"G","model":"E","day":"2026-12-15","tokens":80,"ms":100,"cents":1,"ok":true},
+    {"id":"C2","message":"M1","app":"G","model":"R","day":"2026-12-15","tokens":20,"ms":100,"cents":2,"ok":true},
+    {"id":"C3","message":"M1","app":"G","model":"L","day":"2026-12-15","tokens":300,"ms":700,"cents":12,"ok":true},
+    {"id":"C4","message":"M2","app":"H","model":"L","day":"2026-12-14","tokens":0,"ms":300,"cents":0,"ok":false}
+  ],
+  "j04": {"issue":"I1","updatedDocument":"X","newVersion":2,"newScores":[80,60,100,90],"call":{"id":"C5","message":"M3","app":null,"model":"E","day":"2026-12-15","tokens":50,"ms":200,"cents":1,"ok":true}}
+}
