@@ -21,3 +21,6 @@ playwright/.auth/
 
 # 未脱敏的参考资料
 /docs/private/
+/release/
+/tmp/
+/artifacts/

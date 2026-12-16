@@ -1,0 +1,217 @@
+import { transact } from '../infra/database'
+import {
+  seed,
+  stamp,
+  canCommit,
+  canCollect,
+  visible,
+  type Meta,
+  type Role,
+  type Run,
+} from '../domain/model'
+
+export type Context = { role: Role; epoch: string; session: number }
+export type Action =
+  | { kind: 'save'; revision: number; title: string; commandId: string }
+  | { kind: 'accept'; fault?: 'abort' | 'quota' }
+  | { kind: 'lease'; owner: string }
+  | { kind: 'commit'; owner: string; attempt: number; lose: boolean }
+  | { kind: 'late'; run: 'R1' }
+  | { kind: 'lookup' }
+  | { kind: 'grant'; value: boolean }
+  | { kind: 'reset'; fail: boolean; seq: number }
+  | { kind: 'logout' | 'login' }
+
+function validate(m: Meta, ctx: Context, login = false) {
+  if (m.epoch !== ctx.epoch) throw Error('数据已复位，旧操作失效')
+  const session = m.sessions[ctx.role]
+  if (session.revision !== ctx.session || (!login && !session.active))
+    throw Error('会话已变化，请重新选择身份')
+}
+
+export const snapshot = (role: Role) =>
+  transact('readonly', async (m, t) => {
+    const count = async (name: 'audit' | 'versions' | 'chunks' | 'files' | 'receipts' | 'runs') =>
+      t(name).count()
+    const totals = {
+      versions: await count('versions'),
+      files: await count('files'),
+      chunks: await count('chunks'),
+      audit: await count('audit'),
+      receipts: await count('receipts'),
+      runs: await count('runs'),
+    }
+    const allowed = m.sessions[role].active
+    return {
+      context: { epoch: m.epoch, role, session: m.sessions[role].revision },
+      active: allowed,
+      seq: m.seq,
+      docs: visible(role, m),
+      finance: m.finance,
+      authRevision: m.authRevision,
+      downloads: [canCollect(role, m, true), canCollect(role, m, false)],
+      production:
+        allowed && role === 'a'
+          ? {
+              title: m.title,
+              revision: m.revision,
+              bytes: m.bytes,
+              run: m.run,
+              receipt: m.receipt,
+              unknown: m.unknown,
+              totals,
+            }
+          : undefined,
+    }
+  })
+export type Snapshot = Awaited<ReturnType<typeof snapshot>>
+export const collect = (ctx: Context, finance: boolean) =>
+  transact('readonly', async (m) => {
+    validate(m, ctx)
+    if (!canCollect(ctx.role, m, finance)) throw Error('领取资格已失效')
+    return new Blob([finance ? '财务指南 · 示例附件' : '办公支持 · 示例附件'], {
+      type: 'text/plain;charset=utf-8',
+    })
+  })
+
+export async function execute(ctx: Context, a: Action) {
+  let blob: Blob | undefined
+  if (a.kind === 'accept') {
+    const response = await fetch('/samples/X-v1.pdf')
+    if (!response.ok) throw Error('无法读取本地原件')
+    blob = await response.blob()
+    if (blob.size !== 2097152) throw Error('样本大小不正确')
+  }
+  return transact('readwrite', async (m, t) => {
+    validate(m, ctx, a.kind === 'login')
+    const session = m.sessions[ctx.role]
+    const key = (id: string) => [m.epoch, id]
+    const audit = async (action: string) =>
+      t('audit').put({ action, at: stamp, actor: ctx.role }, key(String(m.seq + 1)))
+    const requireRole = (role: Role) => {
+      if (ctx.role !== role) throw Error('当前角色无权操作')
+    }
+    if (a.kind === 'grant') requireRole('c')
+    else if (a.kind !== 'login' && a.kind !== 'logout') requireRole('a')
+    let message = ''
+    switch (a.kind) {
+      case 'login':
+      case 'logout':
+        session.active = a.kind === 'login'
+        session.revision++
+        message = session.active ? '已恢复演示会话' : '已退出当前会话'
+        break
+      case 'grant':
+        if (m.finance === a.value) return '授权范围未变化'
+        m.finance = a.value
+        m.authRevision++
+        if (!a.value) m.invalidated = true
+        message = a.value ? '已恢复乙的财务范围，旧文件仍作废' : '已撤销乙的财务范围'
+        break
+      case 'save': {
+        const title = a.title.trim()
+        if (!title || title.length > 80) throw Error('请输入 1 至 80 字的文档名称')
+        const prev = await t('commands').get(key(a.commandId))
+        if (prev) {
+          if (prev.title !== title || prev.revision !== a.revision)
+            throw Error('重复命令的内容不一致')
+          return '已保存过该命令'
+        }
+        if (m.revision !== a.revision) throw Error('版本冲突，已保留输入，请核对后重载')
+        if (m.title === title) return '名称未修改'
+        await t('commands').add({ title, revision: a.revision }, key(a.commandId))
+        m.title = title
+        m.revision++
+        message = '已保存文档名称'
+        break
+      }
+      case 'reset':
+        if (m.seq !== a.seq) throw Error('数据已更新，请重新确认复位')
+        // 小数据集原子替换，旧指针和各表在同一事务中回滚。
+        for (const name of [
+          'files',
+          'versions',
+          'chunks',
+          'audit',
+          'runs',
+          'receipts',
+          'commands',
+        ] as const) {
+          await t(name).clear()
+          if (a.fail && name === 'versions') throw Error('复位中止，已保留原数据')
+        }
+        for (const k of ['receipt', 'run'] as const) delete m[k]
+        Object.assign(m, seed())
+        return '已恢复初始样本'
+      case 'accept': {
+        if (m.run) return '已接收，未重复入库'
+        await t('files').add(blob, key('raw'))
+        await t('versions').add({ id: 'v1', file: 'raw', doc: 'X' }, key('v1'))
+        m.bytes = blob!.size
+        const run: Run = { id: 'R1', state: '失败', owner: '', attempt: 0, until: 0 }
+        m.run = run
+        await t('runs').add(run, key('R1'))
+        if (a.fault) {
+          await t('chunks').add({ version: 'v1', page: 1 }, key('fault'))
+          await audit('模拟写入')
+          await t('meta').put(m, 'active')
+          if (a.fault === 'quota') throw new DOMException('配额不足', 'QuotaExceededError')
+          throw Error('模拟中止，已回滚')
+        }
+        message = '原件已保存，R1 解析失败'
+        break
+      }
+      case 'lease': {
+        if (!m.run) throw Error('请先接收原件')
+        if (m.unknown) throw Error('回执未知，请先查询')
+        if (m.receipt) return '已完成，未重复交付'
+        if (m.run.until > Date.now()) throw Error('任务正由其他执行者处理')
+        m.run = {
+          id: 'R2',
+          attempt: m.run.attempt + 1,
+          owner: a.owner,
+          state: '待提交',
+          until: Date.now() + 15000,
+        }
+        await t('runs').put({ ...m.run, retryOf: 'R1' }, key('R2'))
+        message = '已领取 R2，租约 15 秒'
+        break
+      }
+      case 'commit': {
+        if (m.unknown) throw Error('回执未知，请先查询')
+        if (m.receipt) return '已接收，未重复写入'
+        if (!m.run || !canCommit(m.run, a.owner, a.attempt, Date.now())) throw Error('旧租约已失效')
+        for (const page of [1, 6, 12])
+          await t('chunks').add({ version: 'v1', page }, key('s' + page))
+        await t('receipts').add({ version: 'v1', count: 3, run: 'R2' }, key('delivery-X-v1'))
+        m.unknown = a.lose
+        if (a.lose) {
+          message = '已模拟响应丢失，回执未知'
+          break
+        }
+        m.receipt = 'delivery-X-v1'
+        m.run.state = '成功'
+        await t('runs').put({ ...m.run, retryOf: 'R1' }, key('R2'))
+        message = '交付完成'
+        break
+      }
+      case 'lookup': {
+        const receipt = await t('receipts').get(key('delivery-X-v1'))
+        if (!receipt || !m.run) return '尚无接收回执'
+        if (m.receipt) return '回执已确认'
+        m.receipt = 'delivery-X-v1'
+        m.unknown = false
+        m.run.state = '成功'
+        await t('runs').put({ ...m.run, retryOf: 'R1' }, key('R2'))
+        message = '回执已确认，未重复写入'
+        break
+      }
+      case 'late':
+        if (m.run?.id !== a.run) return 'R1 已过期，忽略迟到结果'
+        return 'R1 已失败'
+    }
+    await audit(a.kind)
+    m.seq++
+    return message
+  })
+}

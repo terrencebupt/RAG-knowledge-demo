@@ -1,0 +1,101 @@
+import { defineStore } from 'pinia'
+import { ref, shallowRef } from 'vue'
+import { snapshot, execute, type Action, type Context, type Snapshot } from './service'
+import type { Role } from '../domain/model'
+
+export const useSession = defineStore('session', () => {
+  const saved = sessionStorage.getItem('ais.role')
+  const role = ref<Role>(saved === 'b' || saved === 'c' ? saved : 'a')
+  const data = shallowRef<Snapshot>()
+  const notice = ref(''),
+    error = ref(false),
+    blocked = ref(false),
+    busy = ref(false)
+  const channel =
+    typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('ais.demo.v2')
+  let request = 0,
+    epoch = '',
+    timer: number | undefined
+  function notify(text: string, fail = false) {
+    clearTimeout(timer)
+    notice.value = text
+    error.value = fail
+    timer = window.setTimeout(() => (notice.value = ''), 6000)
+  }
+  async function refresh(mask = false) {
+    const id = ++request
+    if (mask) blocked.value = true
+    try {
+      const next = await snapshot(role.value)
+      if (id !== request) return
+      if (epoch && epoch !== next.context.epoch) {
+        role.value = 'a'
+        sessionStorage.removeItem('ais.role')
+        epoch = next.context.epoch
+        window.location.replace('/home')
+        return
+      }
+      epoch = next.context.epoch
+      data.value = next
+      blocked.value = false
+    } catch (e) {
+      if (id === request) {
+        blocked.value = true
+        notify(String(e), true)
+      }
+    }
+  }
+  async function act(action: Action, ctx?: Context) {
+    const context = ctx ?? data.value?.context
+    if (!context || busy.value) return false
+    busy.value = true
+    try {
+      const msg = await execute(context, action)
+      channel?.postMessage({ kind: action.kind })
+      notify(msg)
+      return true
+    } catch (e) {
+      notify(
+        e instanceof DOMException && e.name === 'QuotaExceededError'
+          ? '存储配额不足，已回滚'
+          : e instanceof Error
+            ? e.message
+            : String(e),
+        true,
+      )
+      return false
+    } finally {
+      await refresh()
+      busy.value = false
+    }
+  }
+  async function choose(next: Role) {
+    role.value = next
+    sessionStorage.setItem('ais.role', next)
+    data.value = undefined
+    notice.value = ''
+    await refresh(true)
+  }
+  if (channel)
+    channel.onmessage = (ev) =>
+      void refresh(['grant', 'reset', 'logout', 'login'].includes(ev.data?.kind))
+  else window.setInterval(() => void refresh(), 1500)
+  window.addEventListener('focus', () => void refresh())
+  window.addEventListener('pageshow', () => void refresh(true))
+  window.addEventListener('pagehide', () => {
+    request++
+    blocked.value = true
+  })
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      request++
+      blocked.value = true
+    } else void refresh(true)
+  })
+  window.addEventListener('ais-blocked', () => notify('请关闭旧版本页面后重试', true))
+  window.addEventListener('ais-upgrade', () => {
+    blocked.value = true
+    notify('数据库已升级，请刷新页面', true)
+  })
+  return { role, data, notice, error, blocked, busy, refresh, notify, act, choose }
+})
