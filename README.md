@@ -97,3 +97,10 @@ PDF 样本已随仓库提供。只有重新制作样本才需要 Python、Report
 ## 本地开发约定
 
 按功能提交并关联工作包及用例。只使用虚构数据，未脱敏资料放在已忽略的 docs/private/。本地环境变量使用 .env.local，共享配置示例不得含真实凭据。
+
+## Obsidian 文档管理
+
+用 [同步脚本](scripts/sync_obsidian.py) 将项目说明、分册、图片、验证资料和示例 PDF 单向复制到 `~/Documents/Obsidian/知识库demo`。在 Obsidian 打开“知识库demo”文件夹下的同名首页，可按模块查阅调研、需求和验收记录。
+
+- 在仓库根目录执行 `python3 scripts/sync_obsidian.py` 更新，添加 `--check` 可只检查差异。脚本使用标准库，默认读取 Git 已跟踪文件的工作区内容。
+- 修改正式文档后再同步。个人笔记可直接写在目标目录。脚本不删除旧文件，遇到已手动编辑的副本会停止并列出冲突。请保留目录中的隐藏同步记录 `.ais-docs-sync.json`。
