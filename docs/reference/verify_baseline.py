@@ -125,6 +125,35 @@ def bounds(value):
     return low, high
 
 
+def check_technical_plan():
+    source = rows("01", r"P\d+")
+    routes = [r for r in rows("03", r"P\d+") if len(r) == 4 and re.fullmatch(r"W\d+", r[1])]
+    layers = {"P13": "SearchDialog", "P14": "AccountMenu"}
+    exact([(r[0], r[1], r[2]) for r in routes],
+          [(r[0], r[3], layers.get(r[0], r[2])) for r in source], "03 页面、工作包和载体")
+    exact([r[0] for r in rows("03", r"J\d+")], series("J", 6), "03 演示链路")
+
+    controls = []
+    for row in rows("03", r"C\d+(?:–\d+)?"):
+        ends = row[0][1:].split("–")
+        controls.extend(f"C{n:02}" for n in range(int(ends[0]), int(ends[-1]) + 1))
+    exact(controls, [r[0] for r in rows("01F", r"C\d+")], "03 组件分配")
+
+    probes = rows("04I", r"M2V\d+")
+    ids = series("M2V", 8)
+    exact([r[0] for r in probes], ids, "04I 工程验证")
+    for row in probes:
+        check(len(row) == 5 and all(row) and row[-1] in {"待执行", "通过", "失败", "阻塞"},
+              f"{row[0]} 工程记录不完整")
+    links = rows("04I", r"X\d+")
+    exact([(r[0], r[-1]) for r in links],
+          [(r[0], r[1]) for r in rows("04H", r"X\d+")], "04I 补测阶段")
+    for case, refs, method, phase in links:
+        valid = refs == "无" if phase == "条件" else set(refs.split("、")) <= set(ids)
+        check(valid and method, f"{case} 关联验证或方法不完整")
+    print("通过 03 入口、组件、演示链路及 04I 的 8 项验证和 16 项补测引用")
+
+
 def check_estimates():
     tasks = rows("00A", r"DEV\d+")
     exact([t[0] for t in tasks], series("DEV", 22), "任务")
@@ -158,4 +187,5 @@ def check_estimates():
 if __name__ == "__main__":
     check_files()
     check_cases()
+    check_technical_plan()
     check_estimates()
