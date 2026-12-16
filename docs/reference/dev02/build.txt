@@ -1,0 +1,45 @@
+npm warn deprecated eslint@9.39.5: This version is no longer supported. Please see https://eslint.org/version-support for other options.
+npm warn deprecated lucide-vue-next@0.544.0: Package deprecated. Please use @lucide/vue instead.
+
+added 213 packages in 1s
+
+> ais-local-demo@0.1.0 typecheck
+> vue-tsc --noEmit
+
+
+> ais-local-demo@0.1.0 lint
+> eslint src tests scripts
+
+
+> ais-local-demo@0.1.0 test:unit
+> vitest run --dir tests/unit
+
+
+ RUN  v4.1.12 <clean-workspace>
+
+
+ Test Files  1 passed (1)
+      Tests  5 passed (5)
+   Start at  17:14:17
+   Duration  89ms (transform 18ms, setup 0ms, import 23ms, tests 3ms, environment 0ms)
+
+
+> ais-local-demo@0.1.0 build
+> vite build
+
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 1695 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                              0.47 kB │ gzip:   0.33 kB
+dist/assets/pdf.worker.min-iDqQPrd3.mjs  1,232.30 kB
+dist/assets/index-BukasUtF.css               7.00 kB │ gzip:   2.51 kB
+dist/assets/file-text-QoG9t2yj.js            0.33 kB │ gzip:   0.22 kB
+dist/assets/ReaderPage-Dd3P2MlA.js           0.61 kB │ gzip:   0.48 kB
+dist/assets/SessionPage-BnaVKx24.js          3.73 kB │ gzip:   2.16 kB
+dist/assets/WorkspacePage-B_TPemTi.js        6.47 kB │ gzip:   2.96 kB
+dist/assets/FlowPage-Dm8GxKnb.js             7.28 kB │ gzip:   3.41 kB
+dist/assets/index-DoR-SUHD.js              120.89 kB │ gzip:  47.65 kB
+dist/assets/PdfPage-CcuctCkj.js            417.87 kB │ gzip: 124.42 kB
+✓ built in 871ms

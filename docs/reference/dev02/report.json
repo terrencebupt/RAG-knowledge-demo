@@ -1,0 +1,754 @@
+{
+  "source": "96d86bc7a4041af7be21c040dfd914e173c3481d",
+  "runtime": "v24.21.0",
+  "platform": "darwin-arm64",
+  "lock": "d199506bb243df6f083e4ac64adf85cbe2c4130c453a1d66327bbcd0170d6769",
+  "schema": 2,
+  "seed": 1,
+  "started": "2026-12-16T09:15:41.805Z",
+  "elapsedMs": 22537.566,
+  "checks": {
+    "M2V01": {
+      "browser": "159.0.8154.59",
+      "durationMs": 432,
+      "status": "passed",
+      "external": [],
+      "errors": [],
+      "paths": [
+        "/knowledge/A/X/preview",
+        "/assets/index-DoR-SUHD.js",
+        "/assets/index-BukasUtF.css",
+        "/mark.svg",
+        "/assets/PdfPage-CcuctCkj.js",
+        "/assets/file-text-QoG9t2yj.js",
+        "/assets/pdf.worker.min-iDqQPrd3.mjs",
+        "/samples/X-v1.pdf",
+        "/not-a-route"
+      ],
+      "records": {
+        "url": "/knowledge/A/X/preview",
+        "html": "text/html; charset=utf-8",
+        "missing": 404
+      }
+    },
+    "M2V02": {
+      "browser": "159.0.8154.59",
+      "durationMs": 599,
+      "status": "passed",
+      "external": [],
+      "errors": [],
+      "paths": [
+        "/home",
+        "/assets/index-DoR-SUHD.js",
+        "/assets/index-BukasUtF.css",
+        "/mark.svg",
+        "/assets/WorkspacePage-B_TPemTi.js",
+        "/assets/file-text-QoG9t2yj.js",
+        "/samples/X-v1.pdf"
+      ],
+      "records": {
+        "before": {
+          "audit": [
+            {
+              "action": "save",
+              "at": "2026-12-15T12:00:00+08:00",
+              "actor": "a"
+            }
+          ],
+          "chunks": [],
+          "commands": [
+            {
+              "title": "已保存版本",
+              "revision": 1
+            }
+          ],
+          "files": [],
+          "meta": [
+            {
+              "epoch": "37dd83a2-6883-4c8a-ad8d-5330f928275b",
+              "seq": 1,
+              "seedVersion": 1,
+              "title": "已保存版本",
+              "revision": 2,
+              "bytes": 0,
+              "finance": true,
+              "authRevision": 1,
+              "invalidated": false,
+              "unknown": false,
+              "sessions": {
+                "a": {
+                  "active": true,
+                  "revision": 1
+                },
+                "b": {
+                  "active": true,
+                  "revision": 1
+                },
+                "c": {
+                  "active": true,
+                  "revision": 1
+                }
+              }
+            }
+          ],
+          "receipts": [],
+          "runs": [],
+          "versions": []
+        },
+        "after": {
+          "audit": [
+            {
+              "action": "save",
+              "at": "2026-12-15T12:00:00+08:00",
+              "actor": "a"
+            }
+          ],
+          "chunks": [],
+          "commands": [
+            {
+              "title": "已保存版本",
+              "revision": 1
+            }
+          ],
+          "files": [],
+          "meta": [
+            {
+              "epoch": "37dd83a2-6883-4c8a-ad8d-5330f928275b",
+              "seq": 1,
+              "seedVersion": 1,
+              "title": "已保存版本",
+              "revision": 2,
+              "bytes": 0,
+              "finance": true,
+              "authRevision": 1,
+              "invalidated": false,
+              "unknown": false,
+              "sessions": {
+                "a": {
+                  "active": true,
+                  "revision": 1
+                },
+                "b": {
+                  "active": true,
+                  "revision": 1
+                },
+                "c": {
+                  "active": true,
+                  "revision": 1
+                }
+              }
+            }
+          ],
+          "receipts": [],
+          "runs": [],
+          "versions": []
+        }
+      }
+    },
+    "M2V03": {
+      "browser": "159.0.8154.59",
+      "durationMs": 16561,
+      "status": "passed",
+      "external": [],
+      "errors": [],
+      "paths": [
+        "/home",
+        "/assets/index-DoR-SUHD.js",
+        "/assets/index-BukasUtF.css",
+        "/mark.svg",
+        "/assets/WorkspacePage-B_TPemTi.js",
+        "/assets/file-text-QoG9t2yj.js",
+        "/samples/X-v1.pdf"
+      ],
+      "records": {
+        "before": {
+          "audit": [
+            {
+              "action": "accept",
+              "at": "2026-12-15T12:00:00+08:00",
+              "actor": "a"
+            },
+            {
+              "action": "lease",
+              "at": "2026-12-15T12:00:00+08:00",
+              "actor": "a"
+            }
+          ],
+          "chunks": [],
+          "commands": [],
+          "files": [
+            2097152
+          ],
+          "meta": [
+            {
+              "epoch": "dba6c335-f40f-427b-8bb5-6d7d91853871",
+              "seq": 2,
+              "seedVersion": 1,
+              "title": "出差样例甲",
+              "revision": 1,
+              "bytes": 2097152,
+              "finance": true,
+              "authRevision": 1,
+              "invalidated": false,
+              "unknown": false,
+              "sessions": {
+                "a": {
+                  "active": true,
+                  "revision": 1
+                },
+                "b": {
+                  "active": true,
+                  "revision": 1
+                },
+                "c": {
+                  "active": true,
+                  "revision": 1
+                }
+              },
+              "run": {
+                "id": "R2",
+                "attempt": 1,
+                "owner": "d9b168de-e94b-4783-8e31-fc48bd985afd",
+                "state": "待提交",
+                "until": 1797412559550
+              }
+            }
+          ],
+          "receipts": [],
+          "runs": [
+            {
+              "id": "R1",
+              "state": "失败",
+              "owner": "",
+              "attempt": 0,
+              "until": 0
+            },
+            {
+              "id": "R2",
+              "attempt": 1,
+              "owner": "d9b168de-e94b-4783-8e31-fc48bd985afd",
+              "state": "待提交",
+              "until": 1797412559550,
+              "retryOf": "R1"
+            }
+          ],
+          "versions": [
+            {
+              "id": "v1",
+              "file": "raw",
+              "doc": "X"
+            }
+          ]
+        },
+        "lost": {
+          "audit": [
+            {
+              "action": "accept",
+              "at": "2026-12-15T12:00:00+08:00",
+              "actor": "a"
+            },
+            {
+              "action": "lease",
+              "at": "2026-12-15T12:00:00+08:00",
+              "actor": "a"
+            },
+            {
+              "action": "lease",
+              "at": "2026-12-15T12:00:00+08:00",
+              "actor": "a"
+            },
+            {
+              "action": "commit",
+              "at": "2026-12-15T12:00:00+08:00",
+              "actor": "a"
+            }
+          ],
+          "chunks": [
+            {
+              "version": "v1",
+              "page": 1
+            },
+            {
+              "version": "v1",
+              "page": 12
+            },
+            {
+              "version": "v1",
+              "page": 6
+            }
+          ],
+          "commands": [],
+          "files": [
+            2097152
+          ],
+          "meta": [
+            {
+              "epoch": "dba6c335-f40f-427b-8bb5-6d7d91853871",
+              "seq": 4,
+              "seedVersion": 1,
+              "title": "出差样例甲",
+              "revision": 1,
+              "bytes": 2097152,
+              "finance": true,
+              "authRevision": 1,
+              "invalidated": false,
+              "unknown": true,
+              "sessions": {
+                "a": {
+                  "active": true,
+                  "revision": 1
+                },
+                "b": {
+                  "active": true,
+                  "revision": 1
+                },
+                "c": {
+                  "active": true,
+                  "revision": 1
+                }
+              },
+              "run": {
+                "id": "R2",
+                "attempt": 2,
+                "owner": "8c4afdc8-4996-4e25-abed-1f27f7fd51b7",
+                "state": "待提交",
+                "until": 1797412575433
+              }
+            }
+          ],
+          "receipts": [
+            {
+              "version": "v1",
+              "count": 3,
+              "run": "R2"
+            }
+          ],
+          "runs": [
+            {
+              "id": "R1",
+              "state": "失败",
+              "owner": "",
+              "attempt": 0,
+              "until": 0
+            },
+            {
+              "id": "R2",
+              "attempt": 2,
+              "owner": "8c4afdc8-4996-4e25-abed-1f27f7fd51b7",
+              "state": "待提交",
+              "until": 1797412575433,
+              "retryOf": "R1"
+            }
+          ],
+          "versions": [
+            {
+              "id": "v1",
+              "file": "raw",
+              "doc": "X"
+            }
+          ]
+        },
+        "after": {
+          "audit": [
+            {
+              "action": "accept",
+              "at": "2026-12-15T12:00:00+08:00",
+              "actor": "a"
+            },
+            {
+              "action": "lease",
+              "at": "2026-12-15T12:00:00+08:00",
+              "actor": "a"
+            },
+            {
+              "action": "lease",
+              "at": "2026-12-15T12:00:00+08:00",
+              "actor": "a"
+            },
+            {
+              "action": "commit",
+              "at": "2026-12-15T12:00:00+08:00",
+              "actor": "a"
+            },
+            {
+              "action": "lookup",
+              "at": "2026-12-15T12:00:00+08:00",
+              "actor": "a"
+            }
+          ],
+          "chunks": [
+            {
+              "version": "v1",
+              "page": 1
+            },
+            {
+              "version": "v1",
+              "page": 12
+            },
+            {
+              "version": "v1",
+              "page": 6
+            }
+          ],
+          "commands": [],
+          "files": [
+            2097152
+          ],
+          "meta": [
+            {
+              "epoch": "dba6c335-f40f-427b-8bb5-6d7d91853871",
+              "seq": 5,
+              "seedVersion": 1,
+              "title": "出差样例甲",
+              "revision": 1,
+              "bytes": 2097152,
+              "finance": true,
+              "authRevision": 1,
+              "invalidated": false,
+              "unknown": false,
+              "sessions": {
+                "a": {
+                  "active": true,
+                  "revision": 1
+                },
+                "b": {
+                  "active": true,
+                  "revision": 1
+                },
+                "c": {
+                  "active": true,
+                  "revision": 1
+                }
+              },
+              "run": {
+                "id": "R2",
+                "attempt": 2,
+                "owner": "8c4afdc8-4996-4e25-abed-1f27f7fd51b7",
+                "state": "成功",
+                "until": 1797412575433
+              },
+              "receipt": "delivery-X-v1"
+            }
+          ],
+          "receipts": [
+            {
+              "version": "v1",
+              "count": 3,
+              "run": "R2"
+            }
+          ],
+          "runs": [
+            {
+              "id": "R1",
+              "state": "失败",
+              "owner": "",
+              "attempt": 0,
+              "until": 0
+            },
+            {
+              "id": "R2",
+              "attempt": 2,
+              "owner": "8c4afdc8-4996-4e25-abed-1f27f7fd51b7",
+              "state": "成功",
+              "until": 1797412575433,
+              "retryOf": "R1"
+            }
+          ],
+          "versions": [
+            {
+              "id": "v1",
+              "file": "raw",
+              "doc": "X"
+            }
+          ]
+        }
+      }
+    },
+    "M2V04": {
+      "browser": "159.0.8154.59",
+      "durationMs": 664,
+      "status": "passed",
+      "external": [],
+      "errors": [],
+      "paths": [
+        "/home",
+        "/assets/index-DoR-SUHD.js",
+        "/assets/index-BukasUtF.css",
+        "/mark.svg",
+        "/assets/WorkspacePage-B_TPemTi.js",
+        "/assets/file-text-QoG9t2yj.js",
+        "/assets/SessionPage-BnaVKx24.js",
+        "/knowledge/finance/D02/preview",
+        "/assets/ReaderPage-Dd3P2MlA.js",
+        "/demo/tools"
+      ],
+      "records": {
+        "audit": [
+          {
+            "action": "grant",
+            "at": "2026-12-15T12:00:00+08:00",
+            "actor": "c"
+          },
+          {
+            "action": "grant",
+            "at": "2026-12-15T12:00:00+08:00",
+            "actor": "c"
+          },
+          {
+            "action": "logout",
+            "at": "2026-12-15T12:00:00+08:00",
+            "actor": "b"
+          }
+        ],
+        "chunks": [],
+        "commands": [],
+        "files": [],
+        "meta": [
+          {
+            "epoch": "8ceacd37-cd1c-4e0f-ae6b-dc0340e9731f",
+            "seq": 3,
+            "seedVersion": 1,
+            "title": "出差样例甲",
+            "revision": 1,
+            "bytes": 0,
+            "finance": true,
+            "authRevision": 3,
+            "invalidated": true,
+            "unknown": false,
+            "sessions": {
+              "a": {
+                "active": true,
+                "revision": 1
+              },
+              "b": {
+                "active": false,
+                "revision": 2
+              },
+              "c": {
+                "active": true,
+                "revision": 1
+              }
+            }
+          }
+        ],
+        "receipts": [],
+        "runs": [],
+        "versions": []
+      }
+    },
+    "M2V05": {
+      "browser": "159.0.8154.59",
+      "durationMs": 606,
+      "status": "passed",
+      "external": [],
+      "errors": [],
+      "paths": [
+        "/home",
+        "/assets/index-DoR-SUHD.js",
+        "/assets/index-BukasUtF.css",
+        "/mark.svg",
+        "/assets/WorkspacePage-B_TPemTi.js",
+        "/assets/file-text-QoG9t2yj.js"
+      ],
+      "records": {
+        "before": {
+          "audit": [],
+          "chunks": [
+            {
+              "version": "v1",
+              "page": 1
+            }
+          ],
+          "commands": [],
+          "files": [
+            6
+          ],
+          "meta": [
+            {
+              "epoch": "legacy-1",
+              "seq": 0,
+              "seedVersion": 1,
+              "title": "旧版标题",
+              "revision": 3,
+              "bytes": 6,
+              "finance": true,
+              "authRevision": 1,
+              "invalidated": false,
+              "unknown": false,
+              "sessions": {
+                "a": {
+                  "active": true,
+                  "revision": 1
+                },
+                "b": {
+                  "active": true,
+                  "revision": 1
+                },
+                "c": {
+                  "active": true,
+                  "revision": 1
+                }
+              }
+            }
+          ],
+          "receipts": [],
+          "runs": [],
+          "versions": [
+            {
+              "id": "v1",
+              "doc": "X",
+              "file": "raw"
+            }
+          ]
+        },
+        "after": {
+          "audit": [],
+          "chunks": [],
+          "commands": [],
+          "files": [],
+          "meta": [
+            {
+              "epoch": "f2a7d509-fc08-4628-8606-9d7e3863c306",
+              "seq": 0,
+              "seedVersion": 1,
+              "title": "出差样例甲",
+              "revision": 1,
+              "bytes": 0,
+              "finance": true,
+              "authRevision": 1,
+              "invalidated": false,
+              "unknown": false,
+              "sessions": {
+                "a": {
+                  "active": true,
+                  "revision": 1
+                },
+                "b": {
+                  "active": true,
+                  "revision": 1
+                },
+                "c": {
+                  "active": true,
+                  "revision": 1
+                }
+              }
+            }
+          ],
+          "receipts": [],
+          "runs": [],
+          "versions": []
+        }
+      }
+    },
+    "M2V06": {
+      "browser": "159.0.8154.59",
+      "durationMs": 945,
+      "status": "passed",
+      "external": [],
+      "errors": [],
+      "paths": [
+        "/knowledge/A/X/preview",
+        "/assets/index-DoR-SUHD.js",
+        "/assets/index-BukasUtF.css",
+        "/mark.svg",
+        "/assets/PdfPage-CcuctCkj.js",
+        "/assets/file-text-QoG9t2yj.js",
+        "/assets/pdf.worker.min-iDqQPrd3.mjs",
+        "/samples/X-v1.pdf",
+        "/samples/X-v2.pdf",
+        "/assets/WorkspacePage-B_TPemTi.js"
+      ],
+      "records": {
+        "lastPage": "AIS   /   差旅制度库   v1   •   12 / 12  12  归档要求  本次归档要交什么？  本次归档需交行程单和费用凭证。  本地演示材料   /   请勿用于实际业务",
+        "workerRecovery": 200,
+        "reopened": "AIS   /   差旅制度库   v1   •   01 / 12  01  出差样例甲  差旅制度库 · 归档工作手册  本手册仅供本地验证使用。  本地演示材料   /   请勿用于实际业务"
+      }
+    },
+    "M2V07": {
+      "browser": "159.0.8154.59",
+      "durationMs": 718,
+      "status": "passed",
+      "external": [],
+      "errors": [],
+      "paths": [
+        "/flow/add/P",
+        "/assets/index-DoR-SUHD.js",
+        "/assets/index-BukasUtF.css",
+        "/mark.svg",
+        "/assets/FlowPage-Dm8GxKnb.js"
+      ],
+      "records": {
+        "initial": [
+          "文件上传节点 1",
+          "格式识别节点 2",
+          "数据清洗节点 3",
+          "文档解析JSON",
+          "文本切片切片",
+          "条件判断节点 6",
+          "自动标注节点 7",
+          "默认处理节点 8",
+          "知识校验引用 #4 · JSON",
+          "切片整理引用 #5 · 切片",
+          "元数据映射节点 11",
+          "写入知识库节点 12",
+          "结束节点 13"
+        ],
+        "moved": [
+          "文件上传节点 1",
+          "格式识别节点 2",
+          "数据清洗节点 3",
+          "文本处理节点 14",
+          "文档解析JSON",
+          "文本切片切片",
+          "条件判断节点 6",
+          "自动标注节点 7",
+          "默认处理节点 8",
+          "知识校验引用 #4 · JSON",
+          "切片整理引用 #5 · 切片",
+          "元数据映射节点 11",
+          "写入知识库节点 12",
+          "结束节点 13"
+        ],
+        "delta": [
+          0,
+          0
+        ],
+        "restored": [
+          "文件上传节点 1",
+          "格式识别节点 2",
+          "数据清洗节点 3",
+          "文档解析JSON",
+          "文本切片切片",
+          "条件判断节点 6",
+          "自动标注节点 7",
+          "默认处理节点 8",
+          "知识校验引用 #4 · JSON",
+          "切片整理引用 #5 · 切片",
+          "元数据映射节点 11",
+          "写入知识库节点 12",
+          "结束节点 13"
+        ]
+      }
+    },
+    "M2V08": {
+      "browser": "159.0.8154.59",
+      "durationMs": 428,
+      "status": "passed",
+      "external": [],
+      "errors": [],
+      "paths": [
+        "/home",
+        "/assets/index-DoR-SUHD.js",
+        "/assets/index-BukasUtF.css",
+        "/mark.svg",
+        "/assets/WorkspacePage-B_TPemTi.js",
+        "/assets/file-text-QoG9t2yj.js"
+      ],
+      "records": {
+        "port": 4173,
+        "occupied": "(node:12233) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.\n(Use `node --trace-warnings ...` to show where the warning was created)\n端口 4173 已被占用，请先关闭已有实例。",
+        "stored": "重启保留"
+      }
+    }
+  }
+}
