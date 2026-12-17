@@ -20,7 +20,7 @@ export const useSession = defineStore('session', () => {
     clearTimeout(timer)
     notice.value = text
     error.value = fail
-    timer = window.setTimeout(() => (notice.value = ''), 6000)
+    if (!fail) timer = window.setTimeout(() => (notice.value = ''), 4000)
   }
   async function refresh(mask = false) {
     const id = ++request
@@ -31,6 +31,7 @@ export const useSession = defineStore('session', () => {
       if (epoch && epoch !== next.context.epoch) {
         role.value = 'a'
         sessionStorage.removeItem('ais.role')
+        for (const role of ['a', 'b', 'c']) sessionStorage.removeItem('ais.sidebar.' + role)
         epoch = next.context.epoch
         window.location.replace('/home')
         return

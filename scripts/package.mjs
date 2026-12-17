@@ -61,7 +61,7 @@ await writeFile(
 )
 await writeFile(
   join(out, '使用说明.txt'),
-  '在 Apple Silicon Mac 上打开 启动.command，然后用 Chrome 打开 http://127.0.0.1:4173/home 。停止请在终端按 Ctrl+C。\n仅供虚构数据演示。浏览器本地保存数据，复位会清除本项目修改。\n',
+  '在 Apple Silicon Mac 上打开 启动.command，然后用 Chrome 打开 http://127.0.0.1:4173/home 。停止请在终端按 Ctrl+C。\n按 ⌘K 搜索“报销”，点左下角头像进入管理中心。切换演示身份可打开 http://127.0.0.1:4173/demo/tools 。\n仅供虚构数据演示。浏览器本地保存数据，复位会清除本项目修改。\n',
 )
 const manifest = {
   platform: target,

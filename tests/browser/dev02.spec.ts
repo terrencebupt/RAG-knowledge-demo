@@ -104,7 +104,7 @@ const test = base.extend<{ isolation: void }>({
 })
 const btn = (p: Page, name: string) => p.getByRole('button', { name, exact: true })
 const status = (p: Page) => p.getByRole('status')
-async function open(p: Page, path = '/home') {
+async function open(p: Page, path = '/demo/workspace') {
   await p.goto(path)
   await expect(p.locator('main h1,main h2').first()).toBeVisible()
 }
@@ -343,8 +343,12 @@ test('M2V05 旧结构、版本变化和复位', async ({ page, context }) => {
   await page.bringToFront()
   page.once('dialog', (d) => d.accept())
   await btn(page, '复位').click()
+  await expect(page).toHaveURL(/\/home$/)
+  await open(page)
   await expect(page.getByLabel('文档名称')).toHaveValue('出差样例甲')
   await stale.evaluate(() => document.querySelector('form')?.requestSubmit())
+  await expect(stale).toHaveURL(/\/home$/)
+  await open(stale)
   await expect(stale.getByLabel('文档名称')).toHaveValue('出差样例甲')
   const after = await records(page)
   expect(after.meta[0].epoch).not.toBe(before.meta[0].epoch)
@@ -369,7 +373,7 @@ test('M2V06 中文预览、定位和 Worker 故障', async ({ page }) => {
   await page.getByLabel('切换版本').selectOption('v2')
   await expect(pdf).toHaveAttribute('aria-label', /电子归档编号/)
   await page.getByLabel('切换版本').selectOption('v1')
-  await page.getByRole('link', { name: '数据与任务' }).click()
+  await page.getByRole('link', { name: '首页' }).click()
   await expect(page.locator('canvas')).toHaveCount(0)
   await open(page, path)
   await expect(pdf).toHaveAttribute('aria-label', /01 \/ 12/)

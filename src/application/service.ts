@@ -5,6 +5,7 @@ import {
   canCommit,
   canCollect,
   visible,
+  notices,
   type Meta,
   type Role,
   type Run,
@@ -12,6 +13,7 @@ import {
 
 export type Context = { role: Role; epoch: string; session: number }
 export type Action =
+  | { kind: 'read'; ids: string[] }
   | { kind: 'save'; revision: number; title: string; commandId: string }
   | { kind: 'accept'; fault?: 'abort' | 'quota' }
   | { kind: 'lease'; owner: string }
@@ -47,6 +49,9 @@ export const snapshot = (role: Role) =>
       active: allowed,
       seq: m.seq,
       docs: visible(role, m),
+      unread: allowed
+        ? notices.filter((n) => !m.read?.[role]?.includes(n.id)).map((n) => n.id)
+        : [],
       finance: m.finance,
       authRevision: m.authRevision,
       downloads: [canCollect(role, m, true), canCollect(role, m, false)],
@@ -92,9 +97,17 @@ export async function execute(ctx: Context, a: Action) {
       if (ctx.role !== role) throw Error('当前角色无权操作')
     }
     if (a.kind === 'grant') requireRole('c')
-    else if (a.kind !== 'login' && a.kind !== 'logout') requireRole('a')
+    else if (a.kind !== 'login' && a.kind !== 'logout' && a.kind !== 'read') requireRole('a')
     let message = ''
     switch (a.kind) {
+      case 'read': {
+        const previous = m.read?.[ctx.role] ?? []
+        const valid = notices.filter((n) => a.ids.includes(n.id) && !previous.includes(n.id))
+        if (!valid.length) return '消息已读'
+        m.read = { ...m.read, [ctx.role]: [...previous, ...valid.map((n) => n.id)] }
+        message = '已标为已读'
+        break
+      }
       case 'login':
       case 'logout':
         session.active = a.kind === 'login'
@@ -140,7 +153,7 @@ export async function execute(ctx: Context, a: Action) {
           await t(name).clear()
           if (a.fail && name === 'versions') throw Error('复位中止，已保留原数据')
         }
-        for (const k of ['receipt', 'run'] as const) delete m[k]
+        for (const k of ['receipt', 'run', 'read'] as const) delete m[k]
         Object.assign(m, seed())
         return '已恢复初始样本'
       case 'accept': {

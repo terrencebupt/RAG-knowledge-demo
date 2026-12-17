@@ -1,0 +1,570 @@
+<script setup lang="ts">
+import { computed, ref, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { Bell, Search, ChevronsUpDown, ArrowLeft } from 'lucide-vue-next'
+import { useSession } from '../application/session'
+import {
+  admin,
+  main,
+  canEnter,
+  groups,
+  modules,
+  modulePath,
+  libraryNav,
+  profile,
+  docPath,
+} from './navigation'
+import StatePanel from '../ui/StatePanel.vue'
+import AccountMenu from './AccountMenu.vue'
+import GlobalSearch from './GlobalSearch.vue'
+
+import { provideTables } from './pageHistory'
+provideTables()
+const session = useSession(),
+  route = useRoute(),
+  router = useRouter()
+const navigatorPlatform = navigator.platform
+const layout = computed(() => route.meta.layout)
+const user = computed(() => {
+  const item = profile[session.role]
+  return { ...item, name: item.name.trim() || '访客' }
+})
+const menu = computed(() => String(route.meta.menu ?? ''))
+const backend = computed(() => layout.value === 'admin')
+const sub = computed(() => layout.value === 'modules')
+const railKey = 'ais.sidebar.' + session.role
+const expanded = ref(route.path !== '/home' && sessionStorage.getItem(railKey) === 'open')
+const wide = computed(() => expanded.value || sub.value)
+const primary = computed(() => groups(main.filter((i) => canEnter(session.role, i.path))))
+const settings = groups(admin)
+const secondary = computed(() =>
+  modules.map((m) => ({
+    label: m.label,
+    items: Object.entries(m.options).map(([key, label]) => ({
+      label,
+      to: { path: modulePath(m.slug), query: m.param ? { [m.param]: key } : {} },
+      current:
+        route.path === modulePath(m.slug) &&
+        (!m.param || (route.query[m.param] ?? Object.keys(m.options)[0]) === key),
+    })),
+  })),
+)
+const scope = computed(() => route.params.library)
+const libraryDocs = computed(
+  () =>
+    session.data?.docs.filter((d) => docPath(d).startsWith('/knowledge/' + scope.value + '/')) ??
+    [],
+)
+const libraryName = computed(() =>
+  scope.value === 'A' && session.role === 'a' ? '差旅制度库' : libraryDocs.value[0]?.scope,
+)
+const libraryItems = computed(() =>
+  libraryNav.filter(([, part]) => session.role === 'a' || ['home', '0/folder'].includes(part)),
+)
+const permitted = computed(
+  () =>
+    canEnter(session.role, menu.value) &&
+    (layout.value !== 'library' ||
+      (!!libraryName.value &&
+        (session.role === 'a' ||
+          route.params.item !== undefined ||
+          libraryItems.value.some(
+            ([, path]) => route.path === '/knowledge/' + scope.value + '/' + path,
+          )))),
+)
+const panel = ref<HTMLElement>(),
+  global = ref<InstanceType<typeof GlobalSearch>>(),
+  account = ref(false)
+const unread = computed(() => session.data?.unread.length ?? 0)
+const tip = ref<{ label: string; x: number; y: number }>()
+function showTip(e: Event, label: string) {
+  if (wide.value || document.querySelector('dialog[open]')) return
+  const control = (e.target as HTMLElement).closest('a,button')
+  if (!control || control.classList.contains('rail-toggle')) return
+  const box = control.getBoundingClientRect()
+  if (box) tip.value = { label, x: box.right + 12, y: box.top + box.height / 2 }
+}
+function toggle() {
+  expanded.value = !expanded.value
+  sessionStorage.setItem(railKey, expanded.value ? 'open' : 'closed')
+  tip.value = undefined
+}
+function home() {
+  if (route.path === '/home') panel.value?.scrollTo(0, 0)
+}
+function shortcut(e: KeyboardEvent) {
+  if (
+    (route.meta.searchMode === 'off' && permitted.value) ||
+    e.isComposing ||
+    e.defaultPrevented ||
+    e.key.toLowerCase() !== 'k' ||
+    !(e.ctrlKey || e.metaKey)
+  )
+    return
+  e.preventDefault()
+  if (!document.querySelector('dialog[open]:not(.search)')) global.value?.open()
+}
+function openSearch() {
+  tip.value = undefined
+  global.value?.open()
+}
+function openAccount() {
+  tip.value = undefined
+  account.value = true
+}
+const positions = new Map<string, number>()
+let entry = history.state.aisEntry
+const off = router.beforeEach(() => {
+  positions.set(entry, panel.value?.scrollTop ?? 0)
+})
+watch(
+  () => route.fullPath,
+  async () => {
+    account.value = false
+    tip.value = undefined
+    entry = history.state.aisEntry
+    if (sub.value) {
+      const m = modules[Number(route.meta.module)]
+      if (
+        m.param &&
+        route.query[m.param] !== undefined &&
+        !Object.hasOwn(m.options, String(route.query[m.param]))
+      ) {
+        await router.replace({ path: route.path, query: { [m.param]: Object.keys(m.options)[0] } })
+        return
+      }
+    }
+    await nextTick()
+    panel.value?.scrollTo(0, positions.get(entry) ?? 0)
+    document.querySelector('.rail nav .active')?.scrollIntoView({ block: 'nearest' })
+  },
+  { immediate: true },
+)
+onMounted(() => window.addEventListener('keydown', shortcut))
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', shortcut)
+  off()
+})
+</script>
+<template>
+  <div class="shell" :class="{ wide }" :data-layout="layout" @focusout="tip = undefined">
+    <aside
+      class="rail"
+      @focusin="showTip($event, ($event.target as HTMLElement).getAttribute('aria-label') || '')"
+      @mouseleave="tip = undefined"
+    >
+      <div class="rail-head">
+        <RouterLink
+          class="brand-link"
+          to="/home"
+          aria-label="知识管理平台"
+          @click="home"
+          @mouseenter="showTip($event, '知识管理平台')"
+          @mouseleave="tip = undefined"
+        >
+          <span class="brand-block"><img alt="" src="/mark.svg" /><b v-if="wide">AIS</b></span
+          ><span v-if="wide">知识管理平台</span>
+        </RouterLink>
+        <RouterLink
+          class="rail-link bell"
+          to="/inbox"
+          :aria-label="'通知，' + unread + ' 条未读'"
+          :aria-current="route.path === '/inbox' ? 'page' : undefined"
+          @mouseenter="showTip($event, '通知')"
+          @mouseleave="tip = undefined"
+          ><Bell /><i v-if="unread"
+        /></RouterLink>
+      </div>
+      <RouterLink
+        v-if="(backend && permitted) || sub"
+        class="search-box rail-link"
+        :to="backend ? '/home' : '/workbench'"
+        :aria-label="backend ? '返回首页' : '返回工作台'"
+        @mouseenter="showTip($event, backend ? '返回首页' : '返回工作台')"
+        @mouseleave="tip = undefined"
+        ><ArrowLeft /><span v-if="wide">{{ backend ? '返回首页' : '返回工作台' }}</span></RouterLink
+      >
+      <button
+        v-else
+        class="search-box rail-link"
+        aria-label="搜索知识"
+        @click="openSearch"
+        @mouseenter="showTip($event, '搜索知识')"
+        @mouseleave="tip = undefined"
+      >
+        <Search v-if="!wide" /><template v-else
+          ><span>搜索知识</span
+          ><kbd>{{ /Mac/.test(navigatorPlatform) ? '⌘' : 'Ctrl+' }}K</kbd></template
+        >
+      </button>
+      <nav aria-label="侧栏导航" @scroll="tip = undefined">
+        <template v-if="sub">
+          <div v-for="group in secondary" :key="group.label" class="nav-group">
+            <h3>{{ group.label }}</h3>
+            <RouterLink
+              v-for="i in group.items"
+              :key="i.label"
+              :to="i.to"
+              :aria-current="i.current ? 'page' : undefined"
+              class="rail-link"
+              :class="{ active: i.current }"
+              >{{ i.label }}</RouterLink
+            >
+          </div>
+        </template>
+        <template v-else-if="backend && permitted">
+          <div v-for="group in settings" :key="group.label" class="nav-group">
+            <h3 v-if="wide">{{ group.label }}</h3>
+            <RouterLink
+              v-for="i in group.items"
+              :key="i.path"
+              :to="i.path"
+              :aria-label="i.label"
+              class="rail-link"
+              :class="{ active: menu === i.path }"
+              :aria-current="menu === i.path ? 'page' : undefined"
+              @mouseenter="showTip($event, i.label)"
+              @mouseleave="tip = undefined"
+              ><component :is="i.icon" /><span v-if="wide">{{ i.label }}</span></RouterLink
+            >
+          </div>
+        </template>
+        <template v-else>
+          <div v-for="group in primary" :key="group.label" class="nav-group">
+            <h3 v-if="wide">{{ group.label }}</h3>
+            <RouterLink
+              v-for="i in group.items"
+              :key="i.path"
+              :to="i.path"
+              :aria-label="i.label"
+              class="rail-link"
+              :class="{ active: menu === i.path }"
+              :aria-current="menu === i.path ? 'page' : undefined"
+              @click="i.path === '/home' && home()"
+              @mouseenter="showTip($event, i.label)"
+              @mouseleave="tip = undefined"
+              ><component :is="i.icon" /><span v-if="wide">{{ i.label }}</span></RouterLink
+            >
+          </div>
+        </template>
+      </nav>
+      <div class="account-box">
+        <button
+          aria-label="用户菜单"
+          aria-haspopup="menu"
+          :aria-expanded="account"
+          class="account"
+          @click="openAccount"
+          @mouseenter="showTip($event, user.name)"
+          @mouseleave="tip = undefined"
+        >
+          <span class="avatar">{{ user.name[0] }}</span><template v-if="wide"
+            ><span class="account-name" :title="user.name"
+              >{{ user.name }}<small>{{ user.code }}</small></span
+            ><ChevronsUpDown
+          /></template>
+        </button>
+      </div>
+      <button
+        v-if="!sub"
+        class="rail-toggle"
+        :aria-label="wide ? '收起' : '展开'"
+        :aria-expanded="wide"
+        @click="toggle"
+      >
+        <span />
+      </button>
+    </aside>
+    <div v-if="layout === 'library' && permitted" class="tree">
+      <RouterLink to="/knowledge" class="fields"><ArrowLeft :size="16" />知识库</RouterLink>
+      <h2>{{ libraryName }}</h2>
+      <RouterLink
+        v-for="[label, path] in libraryItems"
+        :key="path"
+        :to="'/knowledge/' + scope + '/' + path"
+        class="tree-item"
+        >{{ label }}</RouterLink
+      >
+      <hr />
+      <RouterLink v-for="d in libraryDocs" :key="d.id" class="tree-item" :to="docPath(d)">{{
+        d.title
+      }}</RouterLink>
+      <RouterLink v-if="scope === 'A'" class="tree-item" to="/knowledge/A/X/preview">{{
+        session.data?.production?.title
+      }}</RouterLink>
+    </div>
+    <main ref="panel" class="shell-body" tabindex="-1">
+      <StatePanel
+        v-if="!permitted || !layout"
+        :text="!layout ? '页面未找到' : '资料暂不可访问'"
+        state="denied"
+        ><RouterLink class="text-action" to="/home">返回首页</RouterLink></StatePanel
+      >
+      <div v-else-if="layout === 'editor' && menu === '/flow'" class="lab">
+        <div class="view"><RouterView /></div>
+      </div>
+      <RouterView v-else :key="route.fullPath + '-' + session.data?.authRevision" />
+    </main>
+    <AccountMenu v-if="account" @close="account = false" />
+    <GlobalSearch v-if="!backend || !permitted" ref="global" />
+    <div
+      v-if="tip?.label"
+      class="rail-tip"
+      role="tooltip"
+      :style="{ top: tip.y + 'px', left: tip.x + 'px' }"
+    >
+      {{ tip.label }}
+    </div>
+  </div>
+</template>
+<style scoped>
+.shell {
+  display: flex;
+  width: 100%;
+  height: 100dvh;
+  --rail-width: var(--rail);
+}
+.wide {
+  --rail-width: var(--side);
+}
+.rail {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  width: var(--rail-width);
+  flex: none;
+  background: var(--aside);
+  border-right: 1px solid var(--line);
+  color: var(--secondary);
+  z-index: 2;
+}
+.rail-head {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 97px;
+  flex: none;
+  padding: 12px 8px;
+  border-bottom: 1px solid var(--line);
+}
+.wide .rail-head {
+  height: 57px;
+  flex-direction: row;
+  justify-content: space-between;
+}
+.brand-link,
+.brand-block,
+.rail-link,
+.account {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  flex: none;
+}
+.brand-link {
+  font-weight: 500;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.brand-block img {
+  width: 32px;
+  height: 32px;
+}
+.brand-block b {
+  font-size: 24px;
+  color: var(--accent);
+  letter-spacing: 1px;
+}
+.wide .brand-block {
+  width: 96px;
+}
+.rail-link {
+  width: 32px;
+  justify-content: center;
+  border-radius: var(--row-radius);
+  height: var(--row-height);
+}
+.rail-link svg,
+.account svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.75;
+}
+.rail-link.active,
+.bell[aria-current='page'] {
+  background: var(--subtle);
+  font-weight: 500;
+  color: var(--ink);
+}
+.rail-link:hover,
+.account:hover {
+  color: var(--ink);
+  background: var(--line);
+}
+.bell {
+  position: relative;
+}
+.bell i {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 8px;
+  height: 8px;
+  background: var(--danger);
+  border-radius: 50%;
+}
+.search-box {
+  margin: 4px 8px 20px;
+}
+.wide .search-box {
+  margin: 12px 8px 28px;
+  width: calc(100% - 16px);
+  justify-content: flex-start;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+kbd {
+  margin-left: auto;
+  font: var(--caption);
+}
+nav {
+  min-height: 0;
+  overflow: auto;
+  flex: 1;
+  padding: 0 8px 8px;
+  scrollbar-width: none;
+}
+.nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.nav-group + .nav-group {
+  margin-top: 4px;
+}
+.wide nav {
+  padding-inline: 12px;
+}
+.wide nav .rail-link {
+  width: 100%;
+  justify-content: flex-start;
+  padding: 0 8px;
+}
+.wide .nav-group + .nav-group {
+  margin-top: 20px;
+}
+h3 {
+  font: var(--caption);
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+.account-box {
+  height: 48px;
+  border-top: 1px solid var(--line);
+  padding: 0 8px;
+  display: flex;
+  align-items: center;
+  flex: none;
+}
+.account {
+  width: 100%;
+  text-align: left;
+  border-radius: 9px;
+  padding: 2px;
+  line-height: 18px;
+}
+.wide .account {
+  height: 40px;
+  padding: 2px 6px;
+}
+.account-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.account svg {
+  margin-left: auto;
+}
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 100%;
+  font: var(--caption);
+  background: var(--subtle);
+  border: 1px solid var(--line);
+}
+small {
+  display: block;
+  font: var(--caption);
+  color: var(--muted);
+}
+.rail-toggle {
+  position: absolute;
+  left: var(--rail-width);
+  top: calc(50% - 24px);
+  height: 48px;
+  width: 28px;
+  text-align: left;
+  padding-left: 8px;
+}
+.rail-toggle span {
+  display: block;
+  background: var(--zinc-400);
+  width: 2px;
+  height: 16px;
+  border-radius: 2px;
+}
+.rail-toggle:hover span {
+  background: var(--ink);
+  height: 24px;
+}
+.rail-tip {
+  position: fixed;
+  transform: translateY(-50%);
+  color: var(--paper);
+  background: var(--ink);
+  padding: 6px 10px;
+  font: var(--caption);
+  border-radius: 7px;
+  pointer-events: none;
+  z-index: 3;
+}
+.shell-body {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  outline: none;
+  overscroll-behavior: contain;
+}
+.tree {
+  width: var(--tree);
+  flex: none;
+  overflow: auto;
+  margin-right: 4px;
+  border-right: 1px solid var(--line);
+  padding: 24px;
+}
+.tree h2 {
+  font-size: 18px;
+  margin: 26px 0 16px;
+}
+.tree hr {
+  border: none;
+  border-top: 1px solid var(--line);
+  margin: 16px 0;
+}
+.tree-item {
+  display: block;
+  padding: 9px 12px;
+  border-radius: 9px;
+  overflow-wrap: anywhere;
+}
+.tree-item:hover,
+.tree-item.router-link-active {
+  background: var(--subtle);
+}
+</style>

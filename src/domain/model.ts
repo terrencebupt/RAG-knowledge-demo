@@ -1,5 +1,20 @@
 export const roles = { a: '甲 · 维护者', b: '乙 · 阅读者', c: '丙 · 管理员' } as const
 export type Role = keyof typeof roles
+export const notices = [
+  { id: 'N1', name: '文档归档提醒', category: '业务通知', detail: '请在工作台核对本次归档材料。' },
+  {
+    id: 'N2',
+    name: '待办处理提醒',
+    category: '业务通知',
+    detail: '请查看我的待办，确认是否有待处理的事项。',
+  },
+  {
+    id: 'N3',
+    name: '欢迎使用知识管理平台',
+    category: '系统公告',
+    detail: '使用侧栏的搜索知识入口可以查阅当前有权阅读的文章。',
+  },
+]
 export const stamp = '2026-12-15T12:00:00+08:00'
 export const docs = [
   { id: 'D01', title: '差旅报销流程', scope: '财务指南', text: '演示如何填写行程与提交申请。' },
@@ -15,6 +30,7 @@ export type Run = {
   until: number
 }
 export type Meta = {
+  read?: Partial<Record<Role, string[]>>
   epoch: string
   seq: number
   seedVersion: number

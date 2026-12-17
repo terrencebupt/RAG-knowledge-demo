@@ -67,7 +67,7 @@ const steps = computed(() => [
       <section>
         <div class="sectionTop">
           <h2>文档工作区</h2>
-          <RouterLink to="/knowledge/A/X/preview">预览原件 <ArrowUpRight /></RouterLink>
+          <RouterLink to="/demo/pdf">预览原件 <ArrowUpRight /></RouterLink>
         </div>
         <div class="file">
           <div class="fileIcon"><FileText /><b>PDF</b></div>
