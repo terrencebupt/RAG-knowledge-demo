@@ -2,7 +2,21 @@
 
 目标是还原指定 TorchV 部署的整个知识管理网站。首页是首个模块。全站需要可导航、可操作、跨页数据一致，并支持本地离线演示。
 
-## 当前阶段 · M4 / DEV07 工作台
+## 当前阶段 · M4 / DEV08 知识库高级功能
+
+默认使用甲的本地演示身份。下列操作均使用虚构数据，数据保存在当前浏览器。若某组数据已演示过，可用新的浏览器配置体验初始场景。
+
+1. 从[差旅制度库主页](http://127.0.0.1:5173/knowledge/A/home)点「新建 → 模板创建文档」，搜索「项目周报」，使用模板、改标题、保存草稿并刷新。补充正文后提交处理。在线 Excel 只编辑文本单元格，成功发布后可以下载工作簿。
+2. 打开[月度经营指标](http://127.0.0.1:5173/knowledge/S/T1/preview)，点「导入数据」，选择本地样例，预览并导入两行。把第三行的「待核对」改成 4333，重试并完成。此时工作稿有 45 行，发布版有 42 行。发布后在[结构表调试](http://127.0.0.1:5173/knowledge/S/debug)查 DR-45，点击命中项可定位到第 5 页。
+3. 在[库列表](http://127.0.0.1:5173/knowledge)选择「已归档知识库」，恢复「业务数据直连」，进入[数据模型](http://127.0.0.1:5173/knowledge/R/db-home)。选择「财务样例库」，测试并保存，建模时只选单据编号。调试查 BX-001，确认结果中没有部门和金额。
+4. 在[全部文档](http://127.0.0.1:5173/knowledge/A/0/folder)勾选「出差样例甲」「费用凭证清单」「如何申请出差？」，点「批量操作 → 下载原文件」，模拟一项失败后仅重试失败项。浏览器可能询问是否允许多文件下载。
+5. 从左下角「知识库设置」进入[解析配置](http://127.0.0.1:5173/knowledge/A/analyze)或[地图索引](http://127.0.0.1:5173/knowledge/A/map-index)。选择「失败或缺失」，可跨页处理三项异常。索引进度与文档处理彼此独立。
+
+[新建菜单](docs/reference/dev08/create.png) · [模板库](docs/reference/dev08/templates.png) · [映射与修复](docs/reference/dev08/mapping.png) · [验收与限制](docs/04C-知识库管理验收.md) · [回归报告](docs/reference/dev08/report.json)
+
+网页只匹配界面给出的本地快照。直连、模型和 [API 接口](http://127.0.0.1:5173/knowledge/A/open-api)使用隔离样例，未连接外部服务。正式下载中心和治理联动留在后续阶段。下一步为 M5 / DEV09 知识加工流程设计。
+
+### DEV07 工作台
 
 打开[工作台](http://127.0.0.1:5173/workbench)。默认身份甲有个人知识库，初始关注「财务指南」，可见 6 篇最近访问的资料和 49 条动态。演示数据保存在当前浏览器，仅使用虚构资料。
 
@@ -14,7 +28,7 @@
 
 [主屏](docs/reference/dev07/workbench.png) · [配置画布](docs/reference/dev07/editor.png) · [待办详情](docs/reference/dev07/task.png) · [工作台验收](docs/04B-工作台验收.md)
 
-后续 DEV08 补齐在线编辑、模板、批量、结构表、直连等知识库功能。热门应用使用已有本地助手样例，正式应用、任务处理和消息联动在后续阶段接入。
+热门应用使用已有本地助手样例，正式应用、任务处理和消息联动在后续阶段接入。
 
 ### DEV06 文档导入与版本管理
 
@@ -59,7 +73,7 @@ npm run dev
 3. 用第二个标签页打开[演示身份工具](http://127.0.0.1:5173/demo/tools)，选乙，打开[住宿标准](http://127.0.0.1:5173/knowledge/A/K1/preview)。甲打开同一文档的“权限”，添加乙并改为仅问答。父窗确认保存后，乙的正文撤下，搜索也不再命中。移除直接角色后恢复团队继承。
 4. 在库主页确认本地样例同步，再尝试归档。回到主页结束模拟任务后可归档。整库恢复入口分别为“已归档知识库”和“回收站”。个人空库从工作台进入。
 
-**演示边界**　库和目录数据保存在当前浏览器的 IndexedDB。同步、摘要和问答使用预设样例。预置文档采用样例容量，新上传文件按最新原件的字节数计量。带文本的 PDF 和 UTF-8 TXT 由浏览器读取，DOCX、XLSX 仅匹配配套的本地快照。任务推进、复核、切片精调和检索评分为本地模拟。关闭所有标签后暂停处理，再次打开会继续。结构化建表、直连建模、在线编辑与通用批量操作归 DEV08。权限仅用于虚构身份演示，不适合真实资料。
+**演示边界**　库和目录数据保存在当前浏览器的 IndexedDB。同步、摘要和问答使用预设样例。预置文档采用样例容量，新上传文件按最新原件的字节数计量。带文本的 PDF 和 UTF-8 TXT 由浏览器读取，DOCX、XLSX 仅匹配配套的本地快照。任务推进、复核、切片精调和检索评分为本地模拟。关闭所有标签后暂停处理，再次打开会继续。结构表和批量 QA 导入从本地样例开始，可映射字段与修正行值。权限仅用于虚构身份演示，不适合真实资料。
 
 ### 体验公共框架
 
@@ -89,10 +103,11 @@ npm run test:home
 npm run test:knowledge
 npm run test:documents
 npm run test:workbench
+npm run test:advanced
 npm run test:integration
 ```
 
-浏览器测试使用本机 Chrome 和临时用户配置，默认单进程串行。公共框架回归和集成测试使用已构建的 dist 和宿主 Node。公共框架结果写入 `artifacts/dev03`，首页与全局搜索专项结果写入 `artifacts/dev04`，知识库截图、测量与浏览器结果写入 `artifacts/dev05`，文档专项结果写入 `artifacts/dev06`，工作台专项写入 `artifacts/dev07`。完整离线验证还需在 Apple Silicon Mac 上执行以下命令。若已备好运行时压缩包可跳过下载。
+浏览器测试使用本机 Chrome 和临时用户配置，默认单进程串行。公共框架回归和集成测试使用已构建的 dist 和宿主 Node。公共框架结果写入 `artifacts/dev03`，首页与全局搜索专项结果写入 `artifacts/dev04`，知识库截图、测量与浏览器结果写入 `artifacts/dev05`，文档专项结果写入 `artifacts/dev06`，工作台专项写入 `artifacts/dev07`，知识库高级功能专项写入 `artifacts/dev08`。完整离线验证还需在 Apple Silicon Mac 上执行以下命令。若已备好运行时压缩包可跳过下载。
 
 ```sh
 mkdir -p tmp
@@ -104,11 +119,14 @@ npm run evidence
 
 脚本核对预置的运行时 SHA-256。`release/latest.txt` 指向最新独立包。完整测试先将包复制到临时目录并核对文件清单，测试结果在 `artifacts/dev02`。如仅需本机 Node 回归可运行 `AIS_HOST_NODE=1 npm run test:e2e`，该模式不作为独立包验收证据。测试会操作临时副本中的 Worker 文件，不触碰原包。当前锁定的 ESLint 9 和 lucide-vue-next 有弃用提示，升级检查工具和图标包时需重跑构建与界面回归。
 
-要用独立包复测首页，在项目根目录执行以下命令。也可将 `AIS_HOME_BUNDLE` 指向已解压、含启动脚本的目录。该模式会多执行一项 A10 双轮复位测试。测试前请关闭已有的 4173 实例。
+要用独立包复测首页、知识库与工作台，在项目根目录执行以下命令。也可将 `AIS_HOME_BUNDLE` 指向已解压、含启动脚本的目录。其中首页专项会多执行一项 A10 双轮复位测试。测试前请关闭已有的 4173 实例。
 
 ```sh
 AIS_HOME_BUNDLE="$(cat release/latest.txt)" npm run test:home
 AIS_HOME_BUNDLE="$(cat release/latest.txt)" npm run test:knowledge
+AIS_HOME_BUNDLE="$(cat release/latest.txt)" npm run test:documents
+AIS_HOME_BUNDLE="$(cat release/latest.txt)" npm run test:workbench
+AIS_HOME_BUNDLE="$(cat release/latest.txt)" npm run test:advanced
 ```
 
 正文与 PDF 样本均为本地虚构文件。演示身份只模拟应用内可见范围，不能用于保护真实资料。只有重新制作样本才需要 Python、ReportLab 和支持中文的本地字体，见 [生成脚本](scripts/fixture.py)。
@@ -118,7 +136,7 @@ AIS_HOME_BUNDLE="$(cat release/latest.txt)" npm run test:knowledge
 
 ## 需求基线与估算
 
-**2026-12-16 · v0.10 需求基线候选。** 技术设计以此为依据。M2–M8 原估 72–115 人日。扣除 M2、M3 和 DEV05–07 原排期后，DEV08 至 DEV22 合计 54–88 人日，另留 2–4 人日补查原站证据。
+**2026-12-16 · v0.10 需求基线候选。** 技术设计以此为依据。M2–M8 原估 72–115 人日。扣除 M2–M4 原排期后，DEV09 至 DEV22 合计 50–81 人日，另留 2–4 人日补查原站证据。
 
 - [02H 审查结论](docs/02H-全站审查与需求基线.md)按 15 个入口核对范围，记录规则修订和 8 组待核事项。
 - [02I 数据与状态](docs/02I-全站数据与状态约定.md)统一六条演示链路的对象、标识、统计和恢复规则。
