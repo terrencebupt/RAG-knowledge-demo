@@ -19,11 +19,11 @@ const area = computed(() => String(route.meta.menu)),
 const title = computed(() => String(route.meta.title))
 const docs = computed(() => s.data?.docs ?? [])
 const libraries = computed(() =>
-  [...new Set(docs.value.map((d) => d.scope))]
-    .map((name) => ({
+  Array.from(new Map(docs.value.map((d) => [d.libraryId, d.scope])))
+    .map(([id, name]) => ({
       name,
-      id: name === '财务指南' ? 'finance' : 'office',
-      count: docs.value.filter((d) => d.scope === name).length,
+      id,
+      count: docs.value.filter((d) => d.libraryId === id).length,
     }))
     .concat(s.role === 'a' ? [{ name: '差旅制度库', id: 'A', count: 1 }] : []),
 )
@@ -81,7 +81,7 @@ const rows = computed<RecordItem[]>(() => {
           ),
         ]
       return docs.value
-        .filter((d) => d.scope === name.value)
+        .filter((d) => d.libraryId === route.params.library)
         .map((d) => row(d.id, d.title, d.scope, '可阅读', d.text, docPath(d)))
     }
     if (route.path.endsWith('/setting'))

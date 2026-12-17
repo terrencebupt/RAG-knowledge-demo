@@ -260,6 +260,8 @@ export function calendar(now: Date, name: string) {
     date: `${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日 星期${'日一二三四五六'[now.getDay()]}`,
   }
 }
-export function docPath(d: { scope: string; id: string }) {
-  return '/knowledge/' + (d.scope === '财务指南' ? 'finance' : 'office') + '/' + d.id + '/preview'
+export function docPath(d: { libraryId: string; id: string }) {
+  return (
+    '/knowledge/' + encodeURIComponent(d.libraryId) + '/' + encodeURIComponent(d.id) + '/preview'
+  )
 }

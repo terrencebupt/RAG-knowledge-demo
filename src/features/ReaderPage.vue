@@ -5,11 +5,7 @@ import { useSession } from '../application/session'
 const s = useSession(),
   route = useRoute()
 const doc = computed(() =>
-  s.data?.docs.find(
-    (d) =>
-      d.id === route.params.item &&
-      (d.scope === '财务指南' ? 'finance' : 'office') === route.params.library,
-  ),
+  s.data?.docs.find((d) => d.id === route.params.item && d.libraryId === route.params.library),
 )
 </script>
 <template>

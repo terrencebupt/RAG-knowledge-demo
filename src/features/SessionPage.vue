@@ -22,9 +22,7 @@ watch(
 )
 function path(i: number) {
   const d = rows.value[i]
-  return (
-    '/demo/knowledge/' + (d.scope === '财务指南' ? 'finance' : 'office') + '/' + d.id + '/preview'
-  )
+  return '/demo/knowledge/' + d.libraryId + '/' + d.id + '/preview'
 }
 function popup() {
   if (!rows.value[selection.value]) return

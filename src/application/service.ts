@@ -24,11 +24,12 @@ export type Action =
   | { kind: 'reset'; fail: boolean; seq: number }
   | { kind: 'logout' | 'login' }
 
+export class StaleSessionError extends Error {}
 function validate(m: Meta, ctx: Context, login = false) {
-  if (m.epoch !== ctx.epoch) throw Error('数据已复位，旧操作失效')
+  if (m.epoch !== ctx.epoch) throw new StaleSessionError('数据已复位，旧操作失效')
   const session = m.sessions[ctx.role]
   if (session.revision !== ctx.session || (!login && !session.active))
-    throw Error('会话已变化，请重新选择身份')
+    throw new StaleSessionError('会话已变化，请重新选择身份')
 }
 
 export const snapshot = (role: Role) =>
@@ -48,6 +49,7 @@ export const snapshot = (role: Role) =>
       context: { epoch: m.epoch, role, session: m.sessions[role].revision },
       active: allowed,
       seq: m.seq,
+      displayName: m.displayNames?.[role],
       docs: visible(role, m),
       unread: allowed
         ? notices.filter((n) => !m.read?.[role]?.includes(n.id)).map((n) => n.id)
@@ -70,6 +72,14 @@ export const snapshot = (role: Role) =>
     }
   })
 export type Snapshot = Awaited<ReturnType<typeof snapshot>>
+// 搜索、打开及跨标签确认都以事务中的最新授权为准。
+export async function readCatalog({ context, authRevision }: Snapshot) {
+  return transact('readonly', async (m) => {
+    validate(m, context)
+    if (authRevision !== m.authRevision) throw new StaleSessionError('授权范围已更新')
+    return visible(context.role, m)
+  })
+}
 export const collect = (ctx: Context, finance: boolean) =>
   transact('readonly', async (m) => {
     validate(m, ctx)

@@ -1,41 +1,104 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent } from 'vue'
+import { defineAsyncComponent, onMounted, onBeforeUnmount, nextTick, ref, shallowRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { ArrowLeft, FolderOpen } from 'lucide-vue-next'
+import { loadArticle } from '../application/articles'
+import { StaleSessionError } from '../application/service'
 import { useSession } from '../application/session'
+import { useSearchHistory } from '../app/searchHistory'
 import StatePanel from '../ui/StatePanel.vue'
 const Pdf = defineAsyncComponent(() => import('./PdfPage.vue'))
-const s = useSession(),
+const session = useSession(),
   route = useRoute(),
-  router = useRouter()
-const doc = computed(() =>
-  s.data?.docs.find(
-    (d) =>
-      d.id === route.params.item &&
-      (d.scope === '财务指南' ? 'finance' : 'office') === route.params.library,
-  ),
-)
-const body: Record<string, string> = {
-  D01: '先核对出发地和目的地，再填写行程日期。确认金额后，在样例表单中提交申请。',
-  D02: '请核对三项材料：行程单、费用凭证和申请说明。材料不齐时先补充，再提交。',
-  D03: '在帮助中心查看连接状态说明。需要帮助时，记录提示信息并联系支持人员。',
-  D04: '选择日期和空闲时段，确认参会人数后检查预约信息。',
-}
+  router = useRouter(),
+  search = useSearchHistory()
+const { path } = route,
+  library = String(route.params.library),
+  id = String(route.params.item)
+const pdf = library === 'A' && id === 'X'
+const article = shallowRef<Awaited<ReturnType<typeof loadArticle>>>()
+const state = ref<'loading' | 'error' | 'denied' | 'ready'>('loading')
+const heading = ref<HTMLElement>(),
+  backButton = ref<HTMLElement>()
+let request: AbortController | undefined
 function back() {
   if (history.state?.back) router.back()
-  else router.replace('/knowledge/' + route.params.library + '/0/folder')
+  else router.replace('/knowledge/' + encodeURIComponent(library) + '/0/folder')
 }
+async function read() {
+  request?.abort()
+  const current = (request = new AbortController())
+  state.value = 'loading'
+  try {
+    const result = await loadArticle(session.data!, library, id, current.signal)
+    if (current.signal.aborted) return
+    article.value = result
+    state.value = result ? 'ready' : 'denied'
+  } catch (error) {
+    if (current.signal.aborted) return
+    state.value = 'error'
+    if (error instanceof StaleSessionError) void session.refresh(true)
+  }
+  await nextTick()
+  if (current.signal.aborted) return
+  if (state.value === 'ready' && heading.value) {
+    heading.value.focus({ preventScroll: true })
+    search.rendered(path)
+  } else backButton.value?.focus({ preventScroll: true })
+}
+onMounted(() => {
+  if (!pdf) void read()
+})
+onBeforeUnmount(() => request?.abort())
 </script>
 <template>
-  <div v-if="route.params.library === 'A' && route.params.item === 'X'" class="lab">
+  <div v-if="pdf" class="lab">
     <div class="view"><Pdf /></div>
   </div>
-  <article v-else-if="doc" class="view stack">
-    <div><button class="text-action" @click="back">← 返回</button></div>
-    <h1>{{ doc.title }}</h1>
-    <span class="muted">{{ doc.scope }}</span>
-    <p>{{ body[doc.id] }}</p>
-  </article>
-  <StatePanel v-else state="denied" text="资料暂不可访问"
-    ><button class="action" @click="back">返回</button></StatePanel
-  >
+  <div v-else class="reading view">
+    <button ref="backButton" aria-label="← 返回" class="back" @click="back">
+      <ArrowLeft :size="16" />返回
+    </button>
+    <article v-if="state === 'ready' && article">
+      <h1 ref="heading" tabindex="-1">{{ article.title }}</h1>
+      <p class="source"><FolderOpen :size="15" />{{ article.scope }}</p>
+      <div class="body">{{ article.body }}</div>
+    </article>
+    <StatePanel v-else-if="state === 'error'" state="error" text="文章暂时无法打开"
+      ><button class="action" @click="read">重试</button></StatePanel
+    >
+    <StatePanel v-else-if="state === 'denied'" state="denied" text="资料暂不可访问" />
+    <StatePanel v-else state="loading" text="正在打开文章…" />
+  </div>
 </template>
+<style scoped>
+.reading {
+  max-width: 820px;
+  overflow-wrap: anywhere;
+}
+.back,
+.source {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+}
+.back:hover {
+  color: var(--ink);
+}
+h1 {
+  margin: 36px 0 12px;
+  outline: none;
+}
+.source {
+  font-size: 13px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 22px;
+}
+.body {
+  padding: 26px 0 64px;
+  white-space: pre-wrap;
+  font-size: 16px;
+  line-height: 1.95;
+}
+</style>

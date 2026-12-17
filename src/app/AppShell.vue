@@ -18,16 +18,18 @@ import StatePanel from '../ui/StatePanel.vue'
 import AccountMenu from './AccountMenu.vue'
 import GlobalSearch from './GlobalSearch.vue'
 
+import { provideSearchHistory } from './searchHistory'
 import { provideTables } from './pageHistory'
 provideTables()
 const session = useSession(),
   route = useRoute(),
   router = useRouter()
+provideSearchHistory()
 const navigatorPlatform = navigator.platform
 const layout = computed(() => route.meta.layout)
 const user = computed(() => {
   const item = profile[session.role]
-  return { ...item, name: item.name.trim() || '访客' }
+  return { ...item, name: (session.data?.displayName ?? item.name).trim() || '访客' }
 })
 const menu = computed(() => String(route.meta.menu ?? ''))
 const backend = computed(() => layout.value === 'admin')
@@ -51,9 +53,7 @@ const secondary = computed(() =>
 )
 const scope = computed(() => route.params.library)
 const libraryDocs = computed(
-  () =>
-    session.data?.docs.filter((d) => docPath(d).startsWith('/knowledge/' + scope.value + '/')) ??
-    [],
+  () => session.data?.docs.filter((d) => d.libraryId === scope.value) ?? [],
 )
 const libraryName = computed(() =>
   scope.value === 'A' && session.role === 'a' ? '差旅制度库' : libraryDocs.value[0]?.scope,
@@ -135,6 +135,7 @@ watch(
       }
     }
     await nextTick()
+    tip.value = undefined
     panel.value?.scrollTo(0, positions.get(entry) ?? 0)
     document.querySelector('.rail nav .active')?.scrollIntoView({ block: 'nearest' })
   },
@@ -159,7 +160,7 @@ onBeforeUnmount(() => {
           to="/home"
           aria-label="知识管理平台"
           @click="home"
-          @mouseenter="showTip($event, '知识管理平台')"
+          @mousemove="showTip($event, '知识管理平台')"
           @mouseleave="tip = undefined"
         >
           <span class="brand-block"><img alt="" src="/mark.svg" /><b v-if="wide">AIS</b></span
@@ -170,7 +171,7 @@ onBeforeUnmount(() => {
           to="/inbox"
           :aria-label="'通知，' + unread + ' 条未读'"
           :aria-current="route.path === '/inbox' ? 'page' : undefined"
-          @mouseenter="showTip($event, '通知')"
+          @mousemove="showTip($event, '通知')"
           @mouseleave="tip = undefined"
           ><Bell /><i v-if="unread"
         /></RouterLink>
@@ -180,7 +181,7 @@ onBeforeUnmount(() => {
         class="search-box rail-link"
         :to="backend ? '/home' : '/workbench'"
         :aria-label="backend ? '返回首页' : '返回工作台'"
-        @mouseenter="showTip($event, backend ? '返回首页' : '返回工作台')"
+        @mousemove="showTip($event, backend ? '返回首页' : '返回工作台')"
         @mouseleave="tip = undefined"
         ><ArrowLeft /><span v-if="wide">{{ backend ? '返回首页' : '返回工作台' }}</span></RouterLink
       >
@@ -189,7 +190,7 @@ onBeforeUnmount(() => {
         class="search-box rail-link"
         aria-label="搜索知识"
         @click="openSearch"
-        @mouseenter="showTip($event, '搜索知识')"
+        @mousemove="showTip($event, '搜索知识')"
         @mouseleave="tip = undefined"
       >
         <Search v-if="!wide" /><template v-else
@@ -223,7 +224,7 @@ onBeforeUnmount(() => {
               class="rail-link"
               :class="{ active: menu === i.path }"
               :aria-current="menu === i.path ? 'page' : undefined"
-              @mouseenter="showTip($event, i.label)"
+              @mousemove="showTip($event, i.label)"
               @mouseleave="tip = undefined"
               ><component :is="i.icon" /><span v-if="wide">{{ i.label }}</span></RouterLink
             >
@@ -241,7 +242,7 @@ onBeforeUnmount(() => {
               :class="{ active: menu === i.path }"
               :aria-current="menu === i.path ? 'page' : undefined"
               @click="i.path === '/home' && home()"
-              @mouseenter="showTip($event, i.label)"
+              @mousemove="showTip($event, i.label)"
               @mouseleave="tip = undefined"
               ><component :is="i.icon" /><span v-if="wide">{{ i.label }}</span></RouterLink
             >
@@ -255,7 +256,7 @@ onBeforeUnmount(() => {
           :aria-expanded="account"
           class="account"
           @click="openAccount"
-          @mouseenter="showTip($event, user.name)"
+          @mousemove="showTip($event, user.name)"
           @mouseleave="tip = undefined"
         >
           <span class="avatar">{{ user.name[0] }}</span><template v-if="wide"

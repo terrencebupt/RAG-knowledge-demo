@@ -13,6 +13,7 @@ const props = withDefaults(
 const emit = defineEmits<{ close: [] }>()
 const dialog = ref<HTMLDialogElement>()
 const trigger = document.activeElement
+const entry = history.state?.aisEntry
 function dismiss(e: MouseEvent) {
   if (props.locked || e.target !== dialog.value) return
   const r = dialog.value.getBoundingClientRect()
@@ -36,7 +37,7 @@ function key(e: KeyboardEvent) {
     dialog.value!.querySelectorAll<HTMLElement>(
       'a[href],button:enabled,input:enabled,select:enabled,textarea:enabled,[tabindex="0"]',
     ),
-  ).filter((n) => n.getClientRects().length)
+  ).filter((n) => n.tabIndex >= 0 && n.getClientRects().length)
   if (!list.length) {
     e.preventDefault()
     return
@@ -57,6 +58,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   dialog.value?.close()
   nextTick(() => {
+    if (entry !== history.state?.aisEntry) return
     if (
       trigger instanceof HTMLElement &&
       trigger !== document.body &&

@@ -25,7 +25,10 @@ import { collect } from '../application/service'
 const emit = defineEmits<{ close: [] }>()
 const s = useSession(),
   router = useRouter()
-const user = profile[s.role]
+const user = {
+  ...profile[s.role],
+  name: (s.data?.displayName ?? profile[s.role].name).trim() || '访客',
+}
 const sections = [
   [
     ['管理中心', Settings],
@@ -252,6 +255,9 @@ function ask() {
   padding: 4px 5px 6px;
 }
 .who {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   padding: 7px 9px;
   font-weight: 500;
 }

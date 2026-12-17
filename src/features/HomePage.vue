@@ -5,7 +5,9 @@ import { useSession } from '../application/session'
 import StatePanel from '../ui/StatePanel.vue'
 const session = useSession(),
   now = ref(new Date())
-const message = computed(() => calendar(now.value, profile[session.role].name))
+const message = computed(() =>
+  calendar(now.value, session.data?.displayName ?? profile[session.role].name),
+)
 let tick: number
 function update() {
   now.value = new Date()
