@@ -2,7 +2,21 @@
 
 目标是还原指定 TorchV 部署的整个知识管理网站。首页是首个模块。全站需要可导航、可操作、跨页数据一致，并支持本地离线演示。
 
-## 当前阶段 · M4 / DEV06 文档导入与版本管理
+## 当前阶段 · M4 / DEV07 工作台
+
+打开[工作台](http://127.0.0.1:5173/workbench)。默认身份甲有个人知识库，初始关注「财务指南」，可见 6 篇最近访问的资料和 49 条动态。演示数据保存在当前浏览器，仅使用虚构资料。
+
+1. 在[配置工作台](http://127.0.0.1:5173/workbench/edit)添加「我的收藏」，点「发布」核对影响范围，再确认。刷新后可继续使用新布局。仅修改组件标题时，最近访问与动态各保留 5 条的主屏上限。
+2. 从最近访问打开[报销附件清单](http://127.0.0.1:5173/knowledge/finance/D02/preview)，分别点铃铛和星标，返回查看文档关注与收藏。关注区点「全部」默认进入知识库列表，文档项在专属侧栏。取消一项不会改变另一项。
+3. 打开[演示工具](http://127.0.0.1:5173/demo/tools)，用甲载入待办样例后点「查看工作台」。四个任务中有两项待甲处理。任务详情只读，查看关联文档不会完成任务。另可模拟容量或动态加载失败，验证单独重试。
+4. 在动态全部页翻至第 2 页打开首条 PDF，后退回第 1 页。再选 2026 年 12 月整月，点击搜索并重复操作，后退应保留第 2 页。快捷日期按当前北京时间计算，样例事件固定在 2026 年 11 月底至 12 月中旬。
+5. 从个人库上传一份文件，回工作台核对容量。另开一个标签页同时编辑同一身份的布局，先后发布两份更改可验证冲突保护。
+
+[主屏](docs/reference/dev07/workbench.png) · [配置画布](docs/reference/dev07/editor.png) · [待办详情](docs/reference/dev07/task.png) · [工作台验收](docs/04B-工作台验收.md)
+
+后续 DEV08 补齐在线编辑、模板、批量、结构表、直连等知识库功能。热门应用使用已有本地助手样例，正式应用、任务处理和消息联动在后续阶段接入。
+
+### DEV06 文档导入与版本管理
 
 在[差旅制度库目录](http://127.0.0.1:5173/knowledge/A/0/folder)或新建通用库试用。仅使用虚构资料。
 
@@ -13,13 +27,11 @@
 
 [导入预览](docs/reference/dev06/import.png) · [原件与 Markdown](docs/reference/dev06/published.png) · [版本抽屉](docs/reference/dev06/versions.png) · [知识切片](docs/reference/dev06/chunks.png) · [专项验收](docs/04C-知识库管理验收.md)
 
-下一步为 DEV07 工作台。
-
 **DEV05**　从[知识库列表](http://127.0.0.1:5173/knowledge)进入，默认身份甲可建库。全局搜索可查有权阅读的知识库样例，首页四篇文章保留原地址。原始文章所在的“财务指南”和“办公支持”从左侧“首页样例”进入，不计入库组的三张在用卡片。
 
 [库列表](docs/reference/dev05/list-1512-729.png) · [创建页](docs/reference/dev05/create.png) · [库主页](docs/reference/dev05/home.png) · [根目录](docs/reference/dev05/folder.png) · [协作者选择](docs/reference/dev05/permission.png) · [阶段验收](docs/04C-知识库管理验收.md)
 
-**DEV04 已接通四篇只读文章。** 在首页按 ⌘K 或 Ctrl+K，搜索“报销”，按 ↓ 选择第二条。回车在当前标签打开，⌘ + 回车或 Ctrl + 回车在新标签打开。普通打开后，后退再唤起搜索会重查并定位。按 Esc 主动关闭后，再打开可以使用最近五个成功查阅的搜索词。刷新清空临时历史。
+**DEV04 接通的四篇首页文章已在 DEV07 复用文档页。** 在首页按 ⌘K 或 Ctrl+K，搜索“报销”，按 ↓ 选择第二条。回车在当前标签打开，⌘ + 回车或 Ctrl + 回车在新标签打开。普通打开后，后退再唤起搜索会重查并定位。按 Esc 主动关闭后，再打开可以使用最近五个成功查阅的搜索词。刷新清空临时历史。
 
 [搜索引导](docs/reference/dev04/guide.png) · [结果与选择](docs/reference/dev04/results-masked.png) · [文章预览](docs/reference/dev04/preview.png) · [首页验收](docs/04-验收记录.md)
 
@@ -76,10 +88,11 @@ npm run test:shell
 npm run test:home
 npm run test:knowledge
 npm run test:documents
+npm run test:workbench
 npm run test:integration
 ```
 
-浏览器测试使用本机 Chrome 和临时用户配置，默认单进程串行。公共框架回归和集成测试使用已构建的 dist 和宿主 Node。公共框架结果写入 `artifacts/dev03`，首页与全局搜索专项结果写入 `artifacts/dev04`，知识库截图、测量与浏览器结果写入 `artifacts/dev05`，文档专项结果写入 `artifacts/dev06`。完整离线验证还需在 Apple Silicon Mac 上执行以下命令。若已备好运行时压缩包可跳过下载。
+浏览器测试使用本机 Chrome 和临时用户配置，默认单进程串行。公共框架回归和集成测试使用已构建的 dist 和宿主 Node。公共框架结果写入 `artifacts/dev03`，首页与全局搜索专项结果写入 `artifacts/dev04`，知识库截图、测量与浏览器结果写入 `artifacts/dev05`，文档专项结果写入 `artifacts/dev06`，工作台专项写入 `artifacts/dev07`。完整离线验证还需在 Apple Silicon Mac 上执行以下命令。若已备好运行时压缩包可跳过下载。
 
 ```sh
 mkdir -p tmp
@@ -105,7 +118,7 @@ AIS_HOME_BUNDLE="$(cat release/latest.txt)" npm run test:knowledge
 
 ## 需求基线与估算
 
-**2026-12-16 · v0.10 需求基线候选。** 技术设计以此为依据。M2–M8 原估 72–115 人日。扣除 M2、M3 和 DEV05–06 原排期后，DEV07 至 DEV22 合计 57–93 人日，另留 2–4 人日补查原站证据。
+**2026-12-16 · v0.10 需求基线候选。** 技术设计以此为依据。M2–M8 原估 72–115 人日。扣除 M2、M3 和 DEV05–07 原排期后，DEV08 至 DEV22 合计 54–88 人日，另留 2–4 人日补查原站证据。
 
 - [02H 审查结论](docs/02H-全站审查与需求基线.md)按 15 个入口核对范围，记录规则修订和 8 组待核事项。
 - [02I 数据与状态](docs/02I-全站数据与状态约定.md)统一六条演示链路的对象、标识、统计和恢复规则。
