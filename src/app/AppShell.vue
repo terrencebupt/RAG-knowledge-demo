@@ -14,6 +14,7 @@ import {
   profile,
   docPath,
 } from './navigation'
+import { instancePath } from '../domain/workbench'
 import { useLibrary } from '../features/knowledge/library'
 import LibraryTree from '../features/knowledge/LibraryTree.vue'
 import StatePanel from '../ui/StatePanel.vue'
@@ -41,14 +42,18 @@ const expanded = ref(route.path !== '/home' && sessionStorage.getItem(railKey) =
 const wide = computed(() => expanded.value || sub.value)
 const primary = computed(() => groups(main.filter((i) => canEnter(session.role, i.path))))
 const settings = groups(admin)
+function moduleLink(index: number) {
+  const slug = index < 2 ? modules[index].slug : instancePath(session.data!.board, index)
+  return slug ? modulePath(slug) : ''
+}
 const secondary = computed(() =>
-  modules.map((m) => ({
+  modules.map((m, index) => ({
     label: m.label,
     items: Object.entries(m.options).map(([key, label]) => ({
       label,
-      to: { path: modulePath(m.slug), query: m.param ? { [m.param]: key } : {} },
+      to: { path: moduleLink(index), query: m.param ? { [m.param]: key } : {} },
       current:
-        route.path === modulePath(m.slug) &&
+        route.path === moduleLink(index) &&
         (!m.param || (route.query[m.param] ?? Object.keys(m.options)[0]) === key),
     })),
   })),
@@ -62,7 +67,11 @@ const libraryItems = computed(() =>
   libraryNav.filter(([, part]) => session.role === 'a' || ['home', '0/folder'].includes(part)),
 )
 const { library, item } = useLibrary()
-const editor = computed(() => route.path.endsWith('/home/edit') && layout.value === 'library')
+const editor = computed(
+  () =>
+    route.path === '/workbench/edit' ||
+    (route.path.endsWith('/home/edit') && layout.value === 'library'),
+)
 const permitted = computed(() => {
   if (!canEnter(session.role, menu.value)) return false
   if (route.path === '/knowledge/create') return session.role === 'a'
@@ -229,14 +238,18 @@ onBeforeUnmount(() => {
         <template v-if="sub">
           <div v-for="group in secondary" :key="group.label" class="nav-group">
             <h3>{{ group.label }}</h3>
-            <RouterLink
-              v-for="i in group.items"
-              :key="i.label"
-              :to="i.to"
-              :aria-current="i.current ? 'page' : undefined"
-              class="rail-link"
-              :class="{ active: i.current }"
-              >{{ i.label }}</RouterLink
+            <template v-for="i in group.items" :key="i.label"
+              ><RouterLink
+                v-if="i.to.path"
+                :key="i.label"
+                :to="i.to"
+                :aria-current="i.current ? 'page' : undefined"
+                class="rail-link"
+                :class="{ active: i.current }"
+                >{{ i.label }}</RouterLink
+              ><span v-else class="rail-link muted" aria-disabled="true">{{
+                i.label
+              }}</span></template
             >
           </div>
         </template>

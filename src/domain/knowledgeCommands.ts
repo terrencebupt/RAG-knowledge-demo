@@ -193,6 +193,10 @@ export function applyKnowledge(k: Knowledge, who: Role, cmd: KnowledgeCommand, n
     if (x.op === 'follow') {
       if (lib.state !== '使用中') throw Error('知识库不可用')
       const set = new Set(k.following[who])
+      const times = (k.followTimes ??= {})
+      const own = (times[who] ??= {})
+      if (x.value && !set.has(lib.id)) own[lib.id] = now
+      if (!x.value) delete own[lib.id]
       if (x.value) set.add(lib.id)
       else set.delete(lib.id)
       k.following[who] = [...set]

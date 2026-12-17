@@ -45,3 +45,24 @@ export function documentAction(
 ) {
   return useSession().act({ kind: 'document', command: { library: lib.id, revision, intent } })
 }
+export function useFollowing() {
+  const s = useSession(),
+    target = ref(''),
+    failure = ref('')
+  const removing = computed(() =>
+    s.data?.knowledge.libraries.find(
+      (l) => l.id === target.value && l.followed && l.state === '使用中',
+    ),
+  )
+  function toggleFollow(lib: LibraryView) {
+    failure.value = ''
+    if (lib.followed) target.value = lib.id
+    else void change(lib, { op: 'follow', value: true })
+  }
+  async function unfollow() {
+    if (!removing.value) return
+    if (await change(removing.value, { op: 'follow', value: false })) target.value = ''
+    else failure.value = s.notice
+  }
+  return { removing, toggleFollow, unfollow, failure, dismiss: () => (target.value = '') }
+}

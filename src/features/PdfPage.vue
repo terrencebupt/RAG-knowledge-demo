@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight, Quote, FileText } from 'lucide-vue-next'
 import { useSession } from '../application/session'
 
 const props = defineProps<{
+  sampleUrl?: string
   source?: Blob
   embedded?: boolean
   preview?: boolean
@@ -60,7 +61,9 @@ watch(
         loadedKey = key
         const data = await props.source?.arrayBuffer()
         if (seq !== generation) return
-        task = openPdf(data ? { data } : { url: '/samples/X-' + version.value + '.pdf' })
+        task = openPdf(
+          data ? { data } : { url: props.sampleUrl ?? '/samples/X-' + version.value + '.pdf' },
+        )
       }
       const doc = await task.promise
       if (seq !== generation) return
@@ -119,7 +122,7 @@ onUnmounted(() => {
           <ChevronRight />
         </button>
       </div>
-      <div v-if="embedded" class="fields pdfnav">
+      <div v-if="embedded && sampleUrl !== '/samples/D02.pdf' && limit > 1" class="fields pdfnav">
         <button class="icon-btn" aria-label="上一页" :disabled="page <= 1" @click="page--">
           <ChevronLeft />
         </button>

@@ -87,7 +87,7 @@ export function qaError(name: string, text: string, similar: string[]) {
   return ''
 }
 export function seeded(i: Item): Version {
-  const pdf = i.id === 'X'
+  const pdf = i.id === 'X' || i.sample === 'D02'
   return {
     n: 1,
     title: i.name,
@@ -101,7 +101,7 @@ export function seeded(i: Item): Version {
     at: i.updated,
     note: '',
     stage: '处理完成',
-    count: pdf ? 13 : 1,
+    count: i.id === 'X' ? 13 : 1,
     policy: '默认策略 · 免审',
     admission: '免准入',
     publishedAt: i.updated,
@@ -111,7 +111,7 @@ export function seeded(i: Item): Version {
   }
 }
 export function seededParts(v: Version): Part[] {
-  if (v.format !== 'pdf') return [{ page: 1, text: v.summary }]
+  if (v.format !== 'pdf' || v.count === 1) return [{ page: 1, text: v.summary }]
   return [
     '出差样例甲 · 差旅制度库归档工作手册',
     '行程确认 · 确认出发地和目的地',

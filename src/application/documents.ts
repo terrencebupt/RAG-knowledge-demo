@@ -34,7 +34,7 @@ export type DocumentIntent =
   | { op: 'retry' | 'cancel'; item: string; run: string }
   | { op: 'revise'; item: string; n: number; parts: Part[] }
   | { op: 'properties'; item: string; labels: string[]; metadata: string; period: Period }
-  | { op: 'mark'; item: string; key: 'favorite' | 'watching' }
+  | { op: 'mark'; item: string; key: 'favorite' | 'watching'; value?: boolean }
   | { op: 'purge'; item: string }
 export type DocumentCommand = { library: string; revision: number; intent: DocumentIntent }
 const key = (m: Meta, l: Library, i: Item, n: number) => [m.epoch, 'kb', l.id, i.id, n]
@@ -119,7 +119,12 @@ export async function applyDocument(m: Meta, t: WriteTable, who: Role, command: 
       throw Error('资料不可访问')
     const marks = (item.marks ??= {})
     const own = (marks[who] ??= {})
-    own[x.key] = !own[x.key]
+    const next = x.value ?? !own[x.key]
+    const time = x.key === 'watching' ? 'watchingAt' : 'favoriteAt'
+    if (next && !own[x.key])
+      own[time] = new Date(now + 28800000).toISOString().slice(0, 23).replace('T', ' ')
+    if (!next) delete own[time]
+    own[x.key] = next
     return (own[x.key] ? '已' : '已取消') + (x.key === 'favorite' ? '收藏' : '关注')
   }
   if (l.revision !== command.revision) throw Error(conflict)
@@ -155,6 +160,7 @@ export async function applyDocument(m: Meta, t: WriteTable, who: Role, command: 
       const i = item ?? newItem(crypto.randomUUID(), title, parent, day, editor, qa ? 'qa' : 'file')
       if (i.kind !== (qa ? 'qa' : 'file')) throw Error('更新类型不符')
       if (!item) {
+        i.createdBy = who
         i.versions = []
         l.items.unshift(i)
       }

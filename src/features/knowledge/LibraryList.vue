@@ -24,8 +24,9 @@ import { useRouter } from 'vue-router'
 import { tableHistory } from '../../app/pageHistory'
 import { useSession } from '../../application/session'
 import { types, tags, members, type LibraryView } from '../../domain/knowledge'
-import { change, capacity, useCopy } from './library'
+import { capacity, useCopy, useFollowing } from './library'
 import StatePanel from '../../ui/StatePanel.vue'
+import ConfirmBox from '../../ui/ConfirmBox.vue'
 import SurfaceLayer from '../../ui/SurfaceLayer.vue'
 import Pager from './Pager.vue'
 import MoreMenu from './MoreMenu.vue'
@@ -50,12 +51,14 @@ const selected = ref<string[]>([]),
   newCategory = ref(''),
   issue = ref('')
 const action = ref<{ lib: LibraryView; op: 'archive' | 'restore' | 'delete' }>()
+const { removing, toggleFollow, unfollow, failure, dismiss } = useFollowing()
 const { copy, fallback } = useCopy()
 const cards = computed(() =>
   k.value.libraries
     .filter(
       (l) =>
         !l.personal &&
+        !l.sample &&
         l.state === (scope.value === 3 ? '已删除' : scope.value === 2 ? '已归档' : '使用中') &&
         (scope.value !== 1 || l.owner === s.role) &&
         (!category.value || category.value === l.category) &&
@@ -252,15 +255,12 @@ watch(
                 v-if="l.state === '使用中'"
                 class="icon-btn"
                 :aria-label="(l.followed ? '取消关注 ' : '关注 ') + l.name"
-                @click="change(l, { op: 'follow', value: !l.followed })"
+                @click="toggleFollow(l)"
               >
                 <Star :class="{ star: l.followed }" />
               </button>
               <MoreMenu :label="l.name">
-                <button
-                  v-if="l.state === '使用中'"
-                  @click="change(l, { op: 'follow', value: !l.followed })"
-                >
+                <button v-if="l.state === '使用中'" @click="toggleFollow(l)">
                   {{ l.followed ? '取消关注' : '关注' }}
                 </button>
                 <button @click="copy(l.id)"><Copy :size="15" />复制 ID</button>
@@ -350,6 +350,16 @@ watch(
     /></SurfaceLayer>
     <Lifecycle v-if="action" :library="action.lib" :op="action.op" @close="action = undefined" />
   </div>
+  <ConfirmBox
+    v-if="removing"
+    title="取消关注"
+    accept="确认取消"
+    @close="dismiss"
+    @confirm="unfollow"
+  >
+    <p>确认取消关注「{{ removing.name }}」？</p>
+    <p class="field-error" role="alert" v-if="failure">{{ failure }}</p>
+  </ConfirmBox>
 </template>
 <style scoped>
 .list {

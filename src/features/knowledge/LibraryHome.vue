@@ -15,12 +15,14 @@ import {
 import { grids, available, itemPath, members, type LibraryView } from '../../domain/knowledge'
 import { calendar, profile } from '../../app/navigation'
 import { useSession } from '../../application/session'
-import { useCopy, change, capacity } from './library'
+import { useCopy, change, capacity, useFollowing } from './library'
 import StatePanel from '../../ui/StatePanel.vue'
+import ConfirmBox from '../../ui/ConfirmBox.vue'
 import SurfaceLayer from '../../ui/SurfaceLayer.vue'
 const props = defineProps<{ library: LibraryView }>()
 const s = useSession(),
   router = useRouter()
+const { removing, toggleFollow, unfollow, failure, dismiss } = useFollowing()
 const { copy, fallback } = useCopy()
 const query = ref(''),
   dialog = ref(''),
@@ -80,7 +82,7 @@ function folder() {
         <button
           class="icon-btn"
           :aria-label="library.followed ? '取消关注' : '关注'"
-          @click="change(library, { op: 'follow', value: !library.followed })"
+          @click="toggleFollow(library)"
         >
           <Star :class="{ star: library.followed }" />
         </button>
@@ -231,6 +233,16 @@ function folder() {
         @focus="($event.target as HTMLInputElement).select()"
     /></SurfaceLayer>
   </div>
+  <ConfirmBox
+    v-if="removing"
+    title="取消关注"
+    accept="确认取消"
+    @close="dismiss"
+    @confirm="unfollow"
+  >
+    <p>确认取消关注「{{ removing.name }}」？</p>
+    <p class="field-error" role="alert" v-if="failure">{{ failure }}</p>
+  </ConfirmBox>
 </template>
 <style scoped>
 .home {

@@ -2,7 +2,12 @@ import { readCatalog, type Snapshot } from './service'
 import { matchArticles } from '../domain/search'
 
 export async function searchArticles(snapshot: Snapshot, term: string) {
-  return matchArticles(await readCatalog(snapshot), term)
+  return matchArticles(
+    (await readCatalog(snapshot)).filter(
+      (d) => !(d.libraryId === 'office' && ['D05', 'D06'].includes(d.id)),
+    ),
+    term,
+  )
 }
 
 export async function loadArticle(

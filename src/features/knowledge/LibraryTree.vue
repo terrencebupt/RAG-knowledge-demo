@@ -90,6 +90,7 @@ function search() {
           ><CodeXml />API 接口</RouterLink
         ></template
       >
+      <RouterLink v-if="library.sample" class="entry" :to="base + '/health'">知识健康</RouterLink>
       <RouterLink class="entry" :to="base + '/setting'"><Settings />基础配置</RouterLink>
     </template>
     <div class="tree-rows">

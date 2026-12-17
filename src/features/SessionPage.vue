@@ -99,6 +99,22 @@ async function download(index: number) {
       <p>↑ ↓ 选择　回车打开　⌘ / Ctrl + 回车新开标签</p>
     </section>
     <section>
+      <template v-if="s.role === 'a'"
+        ><h2>工作台待办</h2>
+        <p>可载入四条虚构任务，体验分类、条件查询和关联文档。</p>
+        <button
+          @click="
+            s.act({ kind: 'board', command: { op: 'tasks', enabled: !s.data?.todos.length } })
+          "
+        >
+          {{ s.data?.todos.length ? '关闭待办样例' : '载入待办样例' }}
+        </button>
+        <div class="row">
+          <label><input type="checkbox" v-model="s.boardFaults.capacity" /> 模拟容量读取失败</label>
+          <label><input type="checkbox" v-model="s.boardFaults.feed" /> 模拟动态加载失败</label>
+        </div>
+        <RouterLink class="result" to="/workbench">查看工作台</RouterLink></template
+      >
       <h2>下载中心</h2>
       <template v-if="s.role === 'b'"
         ><div v-for="(v, i) in s.data!.downloads" :key="i" class="result">

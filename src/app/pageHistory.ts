@@ -8,6 +8,9 @@ type TableState = {
   page: number
   sort: number
   focus?: string
+  task?: string
+  top?: number
+  left?: number
 }
 const tables: InjectionKey<Map<string, TableState>> = Symbol('pageTables')
 export function provideTables() {
@@ -17,5 +20,13 @@ export function provideTables() {
 export function tableHistory(name: string) {
   const cache = inject(tables)
   const key = history.state.aisEntry + ':' + name
-  return { saved: cache?.get(key), save: (state: TableState) => cache?.set(key, state) }
+  const handoff = 'handoff:' + key
+  const previous = cache?.get(handoff)
+  cache?.delete(handoff)
+  return {
+    saved: cache?.get(key) ?? previous,
+    transfer: (state: TableState) =>
+      cache?.set('handoff:' + history.state.aisEntry + ':' + name, state),
+    save: (state: TableState) => cache?.set(key, state),
+  }
 }

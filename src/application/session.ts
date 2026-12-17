@@ -1,12 +1,21 @@
 import { defineStore } from 'pinia'
 import { ref, shallowRef } from 'vue'
-import { tick, snapshot, execute, type Action, type Context, type Snapshot } from './service'
+import {
+  recordVisit,
+  tick,
+  snapshot,
+  execute,
+  type Action,
+  type Context,
+  type Snapshot,
+} from './service'
 import { roles, type Role } from '../domain/model'
 
 export const useSession = defineStore('session', () => {
   const saved = sessionStorage.getItem('ais.role')
   const role = ref<Role>(saved && Object.hasOwn(roles, saved) ? (saved as Role) : 'a')
   const data = shallowRef<Snapshot>()
+  const boardFaults = ref({ capacity: false, feed: false })
   const notice = ref(''),
     error = ref(false),
     blocked = ref(false),
@@ -90,7 +99,20 @@ export const useSession = defineStore('session', () => {
       busy.value = false
     }
   }
+  async function visit(library: string, id: string) {
+    const ctx = data.value?.context
+    if (!ctx) return
+    try {
+      if (await recordVisit(ctx, library, id)) {
+        channel?.postMessage({ kind: 'visit' })
+        await refresh()
+      }
+    } catch {
+      notify('本次访问未保存', true)
+    }
+  }
   async function choose(next: Role) {
+    boardFaults.value = { capacity: false, feed: false }
     role.value = next
     sessionStorage.setItem('ais.role', next)
     data.value = undefined
@@ -118,5 +140,18 @@ export const useSession = defineStore('session', () => {
     blocked.value = true
     notify('数据库已升级，请刷新页面', true)
   })
-  return { role, data, notice, error, blocked, busy, refresh, notify, act, choose }
+  return {
+    boardFaults,
+    role,
+    data,
+    notice,
+    error,
+    blocked,
+    busy,
+    refresh,
+    notify,
+    act,
+    choose,
+    visit,
+  }
 })

@@ -6,6 +6,8 @@ import {
   readable,
   type DocumentCommand,
 } from './documents'
+import { saveBoard, saveVisit, type BoardAction } from './workbench'
+import { initialBoard, inScope } from '../domain/workbench'
 import { published, until } from '../domain/documents'
 import { available, effective, kbHits, kbView } from '../domain/knowledge'
 import { applyKnowledge, type KnowledgeCommand } from '../domain/knowledgeCommands'
@@ -15,7 +17,6 @@ import {
   stamp,
   canCommit,
   canCollect,
-  visible,
   notices,
   type Meta,
   type Role,
@@ -24,6 +25,7 @@ import {
 
 export type Context = { role: Role; epoch: string; session: number }
 export type Action =
+  | { kind: 'board'; command: BoardAction }
   | { kind: 'document'; command: DocumentCommand }
   | { kind: 'knowledge'; command: KnowledgeCommand }
   | { kind: 'read'; ids: string[] }
@@ -58,15 +60,29 @@ export const snapshot = (role: Role) =>
       runs: await count('runs'),
     }
     const allowed = m.sessions[role].active
+    const w = m.workspace!
+    const knowledge = kbView(m.knowledge, allowed ? role : 'c')
+    const keys = new Set(
+      knowledge.libraries.flatMap((l) =>
+        l.items.filter((i) => available(l, i)).map((i) => l.id + '/' + i.id),
+      ),
+    )
     return {
+      board: w.boards[role] ?? initialBoard(role),
+      visits: (w.visits[role] ?? []).filter((v) => keys.has(v.key)),
+      todos: w.tasks.filter((t) => allowed && inScope(t, role, 'all')),
       context: { epoch: m.epoch, role, session: m.sessions[role].revision },
       active: allowed,
       seq: m.seq,
       due: nextJob(m),
       boundary: nextBoundary(m),
       displayName: m.displayNames?.[role],
-      knowledge: kbView(m.knowledge, allowed ? role : 'c'),
-      docs: visible(role, m),
+      knowledge,
+      docs: kbHits(m.knowledge, allowed ? role : 'c').filter(
+        (i) =>
+          ['finance', 'office'].includes(i.libraryId) &&
+          ['D01', 'D02', 'D03', 'D04'].includes(i.id),
+      ),
       unread: allowed
         ? notices.filter((n) => !m.read?.[role]?.includes(n.id)).map((n) => n.id)
         : [],
@@ -94,9 +110,18 @@ export async function readCatalog({ context, authRevision, knowledge }: Snapshot
     validate(m, context)
     if (authRevision !== m.authRevision || knowledge.accessRevision !== m.knowledge.accessRevision)
       throw new StaleSessionError('授权范围已更新')
-    return [...visible(context.role, m), ...kbHits(m.knowledge, context.role)]
+    const hits = kbHits(m.knowledge, context.role)
+    return [
+      ...hits.filter((i) => ['finance', 'office'].includes(i.libraryId)),
+      ...hits.filter((i) => !['finance', 'office'].includes(i.libraryId)),
+    ]
   })
 }
+export const recordVisit = (ctx: Context, library: string, id: string) =>
+  transact('readwrite', async (m) => {
+    validate(m, ctx)
+    return saveVisit(m, ctx.role, library, id)
+  })
 export const collect = (ctx: Context, finance: boolean) =>
   transact('readonly', async (m) => {
     validate(m, ctx)
@@ -129,11 +154,16 @@ export async function execute(ctx: Context, a: Action) {
       a.kind !== 'logout' &&
       a.kind !== 'knowledge' &&
       a.kind !== 'document' &&
+      a.kind !== 'board' &&
       a.kind !== 'read'
     )
       requireRole('a')
     let message = ''
     switch (a.kind) {
+      case 'board': {
+        message = saveBoard(m.workspace!, ctx.role, JSON.parse(JSON.stringify(a.command)))
+        break
+      }
       case 'document': {
         const msg = await applyDocument(m, t, ctx.role, a.command)
         await audit(a.command.intent.op)
@@ -142,7 +172,7 @@ export async function execute(ctx: Context, a: Action) {
       }
       case 'knowledge': {
         const command = a.command
-        const now = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 16).replace('T', ' ')
+        const now = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 23).replace('T', ' ')
         message = applyKnowledge(m.knowledge, ctx.role, JSON.parse(JSON.stringify(command)), now)
         const library =
           'id' in command ? m.knowledge.libraries.find((l) => l.id === command.id) : undefined
@@ -212,6 +242,7 @@ export async function execute(ctx: Context, a: Action) {
           if (a.fail && name === 'versions') throw Error('复位中止，已保留原数据')
         }
         for (const k of ['receipt', 'run', 'read'] as const) delete m[k]
+        delete m.workspace
         Object.assign(m, seed())
         return '已恢复初始样本'
       case 'accept': {

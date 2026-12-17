@@ -278,7 +278,7 @@ onBeforeUnmount(() =>
           style="width: 215px"
           type="search"
           placeholder="文档名称"
-          aria-label="文档名称"
+          :aria-label="library.sample ? '搜索名称' : '文档名称'"
           v-model="draft.term"
         />
         <button class="action"><Search />查询</button>

@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, watch, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ChevronRight, Database, PanelsTopLeft } from 'lucide-vue-next'
+
 import { useSession } from '../application/session'
-import { admin, canEnter, main, modules, modulePath, docPath } from '../app/navigation'
+import { admin, canEnter, main, docPath } from '../app/navigation'
 import { notices, roles, type Role } from '../domain/model'
 import RecordTable, { type RecordItem } from '../ui/RecordTable.vue'
 import SurfaceLayer from '../ui/SurfaceLayer.vue'
@@ -57,21 +57,6 @@ const rows = computed<RecordItem[]>(() => {
       status: s.data?.unread.includes(n.id) ? '未读' : '已读',
       disabled: !s.data?.unread.includes(n.id),
     }))
-  if (page === '/workbench') {
-    if (route.meta.module === 1 && route.query.type !== 'doc')
-      return (s.data?.knowledge.libraries ?? [])
-        .filter((l) => l.followed && l.state === '使用中')
-        .map((l) => row(l.id, l.name, '知识库', '已关注', '', '/knowledge/' + l.id + '/home'))
-    if (route.meta.module === 2 || route.meta.module === 3)
-      return docs.value
-        .filter(
-          (_, i) =>
-            !['me', 'others'].includes(String(route.query.creator)) ||
-            i % 2 === (route.query.creator === 'me' ? 0 : 1),
-        )
-        .map((d) => row(d.id, d.title, d.scope, '可阅读', d.text, docPath(d)))
-    return []
-  }
   if (page === '/knowledge') {
     if (route.path.endsWith('/health'))
       return [row('issues', '待处理任务', name.value ?? '', '查看', '', route.path + '/issues')]
@@ -228,6 +213,10 @@ function open(r: RecordItem) {
   active.value = r
   if (inbox.value && !r.disabled) void s.act({ kind: 'read', ids: [r.id] })
 }
+onMounted(() => {
+  if (area.value === '/agent' && route.query.app)
+    active.value = rows.value.find((r) => r.id === route.query.app)
+})
 async function mark() {
   if (confirm.value && (await s.act({ kind: 'read', ids: confirm.value })))
     confirm.value = undefined
@@ -258,22 +247,12 @@ watch(
         全部标为已读
       </button>
     </div>
-    <div v-if="route.path === '/workbench'" class="tiles">
-      <RouterLink v-if="s.role === 'a'" class="tile pane" to="/knowledge/personal/home"
-        ><Database /><b>个人知识库</b><small class="caption">1 GB</small><ChevronRight
-      /></RouterLink>
-      <RouterLink v-for="m in modules" :key="m.slug" class="tile pane" :to="modulePath(m.slug)"
-        ><PanelsTopLeft /><b>{{ m.label }}</b
-        ><small class="caption">全部</small><ChevronRight
-      /></RouterLink>
-    </div>
     <RecordTable
-      v-else
       :items="rows"
       :selectable="inbox"
       :empty="empty"
       :label="inbox ? '标题' : '名称'"
-      :page-size="inbox || area === '/workbench' ? 24 : 10"
+      :page-size="inbox ? 24 : 10"
       @open="open"
     >
       <template v-if="inbox" #batch="{ selected }"
@@ -313,31 +292,6 @@ watch(
 </template>
 <style scoped>
 .right {
-  margin-left: auto;
-}
-.tiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 16px;
-}
-.tile {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 24px 18px;
-}
-.tile:hover {
-  border-color: var(--zinc-400);
-  background: var(--aside);
-}
-.tile > svg:first-child {
-  color: var(--accent);
-}
-.tile > svg:last-child {
-  width: 16px;
-  color: var(--muted);
-}
-.tile small {
   margin-left: auto;
 }
 </style>

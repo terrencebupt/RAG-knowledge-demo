@@ -53,17 +53,24 @@ export type Item = {
   created: string
   updated: string
   author: string
+  createdBy?: Role
   editor: string
   start: string
   end: string
   process: string
   body: string
+  sample?: string
   views: number
   versions?: Version[]
   published?: number
   labels?: string[]
   metadata?: string
-  marks?: Partial<Record<Role, { favorite?: boolean; watching?: boolean }>>
+  marks?: Partial<
+    Record<
+      Role,
+      { favorite?: boolean; watching?: boolean; favoriteAt?: string; watchingAt?: string }
+    >
+  >
 }
 export type Config = {
   embedding: string
@@ -94,6 +101,8 @@ export type Library = Draft & {
   state: ResourceState
   created: string
   revision: number
+  sample?: boolean
+  financeRevoked?: boolean
   personal: boolean
   items: Item[]
   layout: Layout[]
@@ -106,6 +115,7 @@ export type Knowledge = {
   libraries: Library[]
   categories: string[]
   following: Partial<Record<Role, string[]>>
+  followTimes?: Partial<Record<Role, Record<string, string>>>
   accessRevision: number
 }
 export const initialConfig = (): Config => ({
@@ -236,7 +246,7 @@ export function knowledgeSeed(): Knowledge {
   return { libraries: [a, b, s, r, p], categories: [], following: {}, accessRevision: 0 }
 }
 export function libraryLevel(lib: Library, who: Role) {
-  if (who === 'c') return 0
+  if (who === 'c' || (who === 'b' && lib.financeRevoked)) return 0
   if (lib.owner === who) return 6
   if (lib.personal || (who === 'outside' && (!lib.external || !lib.grants[who]))) return 0
   return (
@@ -320,6 +330,13 @@ export function kbView(k: Knowledge, who: Role, day = beijing()) {
       return [
         {
           ...visible,
+          mine: item.createdBy
+            ? item.createdBy === who
+            : item.author === members[who as keyof typeof members]?.[0],
+          changes:
+            item.versions
+              ?.filter((v) => v.attempts.length && (access >= 4 || !!v.publishedAt))
+              .map(({ n, editor, at }) => ({ n, editor, at })) ?? [],
           marks: { [who]: item.marks?.[who] },
           grants: access >= 5 ? item.grants : {},
           access,
@@ -336,6 +353,7 @@ export function kbView(k: Knowledge, who: Role, day = beijing()) {
         usedMB: (level >= 5 ? lib.items : items).reduce((n, i) => n + sizeOf(i), 0) / MB,
         retainedCount: level >= 5 ? lib.items.length : items.length,
         level,
+        followedAt: k.followTimes?.[who]?.[lib.id],
         followed: k.following[who]?.includes(lib.id) ?? false,
       },
     ]

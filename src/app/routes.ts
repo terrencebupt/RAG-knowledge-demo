@@ -55,12 +55,30 @@ export const routes: RouteRecordRaw[] = [
         ? () => import('../features/HomePage.vue')
         : path === '/knowledge'
           ? list
-          : directory,
+          : path === '/workbench'
+            ? () => import('../features/workbench/WorkbenchPage.vue')
+            : directory,
     ),
   ),
   route('/inbox', '站内信', '/inbox'),
+  route(
+    '/workbench/edit',
+    '展示配置',
+    '/workbench',
+    'editor',
+    () => import('../features/workbench/BoardEditor.vue'),
+  ),
   ...modules.map((m, i) =>
-    route(modulePath(m.slug), m.label, '/workbench', 'modules', directory, i),
+    route(
+      modulePath(
+        i === 2 ? 'WorkbenchComposite-:instance' : i === 3 ? 'SpaceDynamics-:instance' : m.slug,
+      ),
+      m.label,
+      '/workbench',
+      'modules',
+      () => import('../features/workbench/ModulePage.vue'),
+      i,
+    ),
   ),
   {
     path: library,

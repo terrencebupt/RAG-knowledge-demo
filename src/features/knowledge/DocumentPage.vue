@@ -1,8 +1,18 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, nextTick, ref, shallowRef, watch } from 'vue'
+import {
+  onBeforeUnmount,
+  computed,
+  defineAsyncComponent,
+  nextTick,
+  ref,
+  shallowRef,
+  watch,
+} from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ArrowLeft, History, Star, Bell, Share2, Download, Layers } from 'lucide-vue-next'
 import { useSession } from '../../application/session'
+import { loadArticle } from '../../application/articles'
+import ConfirmBox from '../../ui/ConfirmBox.vue'
 import { readVersion } from '../../application/service'
 import { useSearchHistory } from '../../app/searchHistory'
 import { historyOf, periodText, seededParts, type Version } from '../../domain/documents'
@@ -51,20 +61,57 @@ const heading = ref<HTMLElement>(),
   error = ref(''),
   content = shallowRef<Awaited<ReturnType<typeof readVersion>>>()
 const original = computed(() =>
-  current.value?.source === 0
+  !props.item.sample && current.value?.source === 0
     ? seededParts(current.value)
         .map((p) => p.text)
         .join('\n\n')
     : raw.value,
 )
 const raw = ref('')
-let request = 0
+let request = 0,
+  visited = false
+const controller = new AbortController()
+onBeforeUnmount(() => {
+  request++
+  controller.abort()
+})
+const mark = ref<'watching' | 'favorite'>()
+function toggleMark(key: 'watching' | 'favorite') {
+  if (marks.value?.[key]) mark.value = key
+  else void documentAction(props.library, { op: 'mark', item: props.item.id, key, value: true })
+}
+async function unmark() {
+  if (
+    mark.value &&
+    (await documentAction(props.library, {
+      op: 'mark',
+      item: props.item.id,
+      key: mark.value,
+      value: false,
+    }))
+  )
+    mark.value = undefined
+}
+const samplePdf = computed(() => props.item.sample === 'D02' && !current.value?.source)
+const sourcePath = computed(() => (samplePdf.value ? '/samples/D02.pdf' : '/samples/X-v1.pdf'))
+const pdfReady = ref(false)
+function showPdf() {
+  if (samplePdf.value) {
+    pdfReady.value = true
+    void nextTick(rendered)
+  } else rendered()
+}
 function rendered() {
   if (path !== route.path) return
   heading.value?.focus({ preventScroll: true })
   search.rendered(path)
+  if (!visited && !historyMode.value && !chunk && !records && !controller.signal.aborted) {
+    visited = true
+    void s.visit(props.library.id, props.item.id)
+  }
 }
 async function load() {
+  pdfReady.value = false
   const id = ++request
   content.value = undefined
   raw.value = ''
@@ -73,6 +120,12 @@ async function load() {
   if (!v || records) return
   try {
     const result = await readVersion(s.data!.context, props.library.id, props.item.id, v.n)
+    if (props.item.sample && !v.source) {
+      const article = await loadArticle(s.data!, props.library.id, props.item.id, controller.signal)
+      if (!article) throw Error('文章暂时无法打开')
+      result.snapshot = article.body
+      if (!v.attempts.length) result.text = article.body
+    }
     if (v.source && !result.blob) throw Error('原件不可用')
     const source = v.format === 'txt' && result.blob ? await result.blob.text() : result.text
     if (id !== request) return
@@ -80,7 +133,7 @@ async function load() {
     content.value = result
     if (!chunk && v.format !== 'pdf') await nextTick(rendered)
   } catch (e) {
-    if (id === request) error.value = (e as Error).message
+    if (id === request) error.value = props.item.sample ? '文章暂时无法打开' : (e as Error).message
   }
 }
 watch(
@@ -109,11 +162,13 @@ async function download(md = false) {
     const ctx = s.data!.context
     let local: Blob | undefined
     if (!md && !v.source && v.format === 'pdf') {
-      const res = await fetch('/samples/X-v1.pdf')
+      const res = await fetch(sourcePath.value)
       if (!res.ok) throw Error('原件不可用')
       local = await res.blob()
     }
     const result = await readVersion(ctx, props.library.id, props.item.id, v.n, true)
+    if (props.item.sample && !v.source && !v.attempts.length && content.value)
+      result.text = content.value.text
     if (current.value?.n !== v.n || path !== route.path || s.role !== ctx.role)
       throw Error('版本或身份已变化')
     if (md && (!result.parts.length || !result.text)) throw Error('暂无解析结果')
@@ -121,7 +176,7 @@ async function download(md = false) {
       ? new Blob(['# ' + v.title + '\n\n' + result.text], { type: 'text/markdown;charset=utf-8' })
       : v.source
         ? result.blob
-        : (local ?? new Blob([seededParts(v)[0].text]))
+        : (local ?? new Blob([props.item.sample ? raw.value : seededParts(v)[0].text]))
     if (!blob) throw Error('原件不可用')
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
@@ -190,7 +245,15 @@ function subpage(suffix: string) {
 }
 </script>
 <template>
-  <div class="doc">
+  <div class="doc" :class="{ sample: item.sample && mode === '源文件' && !chunk && !records }">
+    <ConfirmBox
+      v-if="mark"
+      :title="mark === 'watching' ? '取消关注' : '取消收藏'"
+      accept="确认取消"
+      @close="mark = undefined"
+      @confirm="unmark"
+      >确认取消{{ mark === 'watching' ? '关注' : '收藏' }}「{{ item.name }}」？</ConfirmBox
+    >
     <header class="fields toolbar">
       <button class="icon-btn" aria-label="← 返回" title="返回" @click="back"><ArrowLeft /></button>
       <div class="title">
@@ -214,7 +277,7 @@ function subpage(suffix: string) {
           :aria-label="label"
           :title="label"
           :aria-pressed="!!marks?.[key]"
-          @click="documentAction(library, { op: 'mark', item: item.id, key })"
+          @click="toggleMark(key)"
         >
           <component :is="icon" />
         </button>
@@ -340,13 +403,18 @@ function subpage(suffix: string) {
         </div>
         <div class="panels" :class="{ split: mode === '对比' }">
           <div v-show="mode !== 'Markdown'" class="pane">
+            <article class="stack sample-heading" v-if="samplePdf && pdfReady">
+              <h1 ref="heading" tabindex="-1">{{ current.title }}</h1>
+              <p>{{ original }}</p>
+            </article>
             <Pdf
+              :sample-url="sourcePath"
               v-if="current.format === 'pdf'"
               :key="current.n"
               embedded
               :source="content.blob"
               :initial="initial"
-              @ready="rendered"
+              @ready="showPdf"
             />
             <article v-else class="stack">
               <h1 ref="heading" tabindex="-1">{{ current.title }}</h1>
@@ -468,6 +536,21 @@ function subpage(suffix: string) {
   display: flex;
   flex-direction: column;
   overflow: auto;
+}
+.doc.sample {
+  height: auto;
+  min-height: 100dvh;
+  overflow: visible;
+}
+.sample .panels,
+.sample .pane {
+  overflow: visible;
+}
+.sample-heading {
+  padding-block: 18px;
+}
+.sample-heading p {
+  font-size: 14px;
 }
 .toolbar,
 .switcher,
