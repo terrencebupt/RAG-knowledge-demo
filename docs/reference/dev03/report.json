@@ -1,0 +1,120 @@
+{
+  "source": "c3b96a05631804f93ac037ffed7b044a6dc7d63c",
+  "platform": "darwin-arm64",
+  "os": "macOS 27.2.1",
+  "chrome": "159.0.8154.59",
+  "node": "v24.21.0",
+  "seed": 1,
+  "schema": 2,
+  "sha256": "130edcc2e18d23be772d844791289ba28cb226505e0d0980b18f0fa2cdc72bc0",
+  "shell": {
+    "started": "2026-12-17T00:14:07.774Z",
+    "elapsedMs": 9165.638,
+    "checks": [
+      {
+        "name": "T04 首页四视口收展及侧栏坐标",
+        "status": "passed",
+        "durationMs": 947
+      },
+      {
+        "name": "主站 11 项、库内双栏和工作台参数",
+        "status": "passed",
+        "durationMs": 1450
+      },
+      {
+        "name": "后台长菜单、角色详情、表格翻页与返回",
+        "status": "passed",
+        "durationMs": 2041
+      },
+      {
+        "name": "未授权直达、未知地址和阅读者菜单",
+        "status": "passed",
+        "durationMs": 486
+      },
+      {
+        "name": "表单校验、上下层 Esc、后退取消和确认",
+        "status": "passed",
+        "durationMs": 357
+      },
+      {
+        "name": "通知半选、禁选、时间校验与持久化",
+        "status": "passed",
+        "durationMs": 480
+      },
+      {
+        "name": "全局搜索、浏览器返回及列表已提交条件恢复",
+        "status": "passed",
+        "durationMs": 659
+      },
+      {
+        "name": "搜索和账号浮层定位、焦点循环与遮罩关闭",
+        "status": "passed",
+        "durationMs": 376
+      },
+      {
+        "name": "共享会话撤权，移除详情、浮层、历史和搜索结果",
+        "status": "passed",
+        "durationMs": 1294
+      },
+      {
+        "name": "退出确认、选择身份及返回首页",
+        "status": "passed",
+        "durationMs": 335
+      }
+    ]
+  },
+  "bundle": {
+    "started": "2026-12-17T00:14:46.695Z",
+    "elapsedMs": 22644.162,
+    "checks": {
+      "M2V01": {
+        "status": "passed",
+        "durationMs": 446,
+        "external": [],
+        "errors": []
+      },
+      "M2V02": {
+        "status": "passed",
+        "durationMs": 641,
+        "external": [],
+        "errors": []
+      },
+      "M2V03": {
+        "status": "passed",
+        "durationMs": 16571,
+        "external": [],
+        "errors": []
+      },
+      "M2V04": {
+        "status": "passed",
+        "durationMs": 718,
+        "external": [],
+        "errors": []
+      },
+      "M2V05": {
+        "status": "passed",
+        "durationMs": 703,
+        "external": [],
+        "errors": []
+      },
+      "M2V06": {
+        "status": "passed",
+        "durationMs": 928,
+        "external": [],
+        "errors": []
+      },
+      "M2V07": {
+        "status": "passed",
+        "durationMs": 738,
+        "external": [],
+        "errors": []
+      },
+      "M2V08": {
+        "status": "passed",
+        "durationMs": 433,
+        "external": [],
+        "errors": []
+      }
+    }
+  }
+}
