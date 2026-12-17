@@ -14,6 +14,23 @@ const s = useSession(),
   issue = ref(''),
   busy = ref(false),
   scenario = ref('成功')
+const topics = {
+  知识检索: 'search',
+  'Dify 接入': 'dify/retrieval',
+  建库: 'libraries',
+  召回示例: 'recall',
+  错误说明: 'errors',
+}
+const topic = ref<keyof typeof topics>('知识检索')
+function requestSample() {
+  return JSON.stringify(
+    topic.value === '建库'
+      ? { name: 'sample' }
+      : topic.value === 'Dify 接入'
+        ? { knowledge_id: 'sample', query: '归档要求', retrieval_setting: { top_k: 3 } }
+        : { library: 'sample', question: '归档要求', limit: 3 },
+  )
+}
 const limit = ref(20),
   weight = ref(0.5),
   context = ref(15),
@@ -109,16 +126,40 @@ async function run() {
         </button>
       </div>
       <div class="section stack">
-        <strong>POST /example/search</strong>
+        <div class="chips">
+          <button
+            v-for="(_, label) in topics"
+            :key="label"
+            :aria-pressed="topic === label"
+            @click="topic = label"
+          >
+            {{ label }}
+          </button>
+        </div>
+        <strong>POST /example/{{ topics[topic] }}</strong>
+        <code>Authorization: Bearer &lt;TOKEN&gt;</code>
+        <p v-if="topic === '错误说明'">400 参数错误　403 无访问权限　404 资源不可用</p>
+        <code v-else>{{ requestSample() }}</code>
         <pre>{{
           JSON.stringify(
             scenario === '无权限'
               ? { status: 403, message: '无权限' }
-              : {
-                  status: 200,
-                  hits:
-                    scenario === '成功' ? [{ id: 'sample', version: 1, page: 3, score: 0.91 }] : [],
-                },
+              : scenario === '成功' && topic === '建库'
+                ? { status: 201, id: 'sample' }
+                : topic === 'Dify 接入'
+                  ? {
+                      records:
+                        scenario === '成功'
+                          ? [{ title: 'sample', content: '归档要求', score: 0.91 }]
+                          : [],
+                    }
+                  : {
+                      status: 200,
+                      hits:
+                        scenario === '成功'
+                          ? [{ id: 'sample', version: 1, page: 3, score: 0.91 }]
+                          : [],
+                    },
             null,
             2,
           )
@@ -216,14 +257,23 @@ async function run() {
           <span class="caption">命中 {{ result.rows.length }} 条</span>
           <section v-for="r in result.rows" :key="r.id + r.ordinal" class="section stack">
             <div class="fields">
+              <strong v-if="library.type === '数据库直连'">模型 · {{ r.title }}　开放字段</strong>
               <RouterLink
+                v-else
                 class="text-action"
                 :to="{
                   path: '/knowledge/' + library.id + '/' + r.id + (r.qa ? '/qa' : '/preview'),
-                  query: { v: r.version, page: r.page },
+                  query: {
+                    v: r.version,
+                    page: r.page,
+                    row: library.type === '结构化知识库' ? r.ordinal : undefined,
+                  },
                 }"
-                >{{ r.title }}</RouterLink><span class="caption"
-                >v{{ r.version }} · 切片 #{{ r.ordinal }} · 第 {{ r.page }} 页</span
+                >{{ r.title }}</RouterLink><span class="caption">{{
+                library.type === '通用知识库'
+                  ? 'v' + r.version + ' · 切片 #' + r.ordinal + ' · 第 ' + r.page + ' 页'
+                  : '记录 #' + r.ordinal
+              }}</span
               ><span class="tag push">样例分值 {{ r.score.toFixed(2) }}</span>
             </div>
             <p>{{ r.text }}</p>

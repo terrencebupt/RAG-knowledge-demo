@@ -1,4 +1,4 @@
-import type { Item } from './knowledge'
+import type { Item, Config } from './knowledge'
 import type { Role } from './model'
 export const MB = 1024 ** 2
 export const batchMax = 100 * MB
@@ -30,7 +30,13 @@ export type Version = Period & {
   reason?: string
   retryStage?: '发布中' | '待处理'
   batch?: string
-  submission?: Period & { title: string; labels: string[]; metadata: string }
+  config?: Config
+  submission?: Period & {
+    attributes?: Record<string, string>
+    title: string
+    labels: string[]
+    metadata: string
+  }
 }
 export type Upload = Period & {
   name: string
@@ -60,7 +66,9 @@ export function periodText(p: Period) {
   return p.start ? p.start.replace('T', ' ') + ' 至 ' + p.end.replace('T', ' ') : '永久有效'
 }
 export function sizeOf(i: Item) {
-  return i.kind === 'folder' ? 0 : (i.versions?.at(-1)?.bytes ?? 2 * MB)
+  return i.kind === 'folder' || i.table || i.versions?.length === 0
+    ? 0
+    : (i.versions?.at(-1)?.bytes ?? 2 * MB)
 }
 export function sizeText(bytes: number) {
   return bytes < 1024
@@ -89,7 +97,7 @@ export function qaError(name: string, text: string, similar: string[]) {
 export function seeded(i: Item): Version {
   const pdf = i.id === 'X' || i.sample === 'D02'
   return {
-    n: 1,
+    n: i.table?.version ?? 1,
     title: i.name,
     filename: i.name + (pdf ? '.pdf' : '.txt'),
     format: pdf ? 'pdf' : 'txt',
@@ -130,7 +138,11 @@ export function seededParts(v: Version): Part[] {
 }
 export const historyOf = (i: Item) => i.versions ?? [seeded(i)]
 export const published = (i: Item) =>
-  i.versions ? i.versions.find((v) => v.n === i.published) : seeded(i)
+  i.table && !i.table.live
+    ? undefined
+    : i.versions
+      ? i.versions.find((v) => v.n === i.published)
+      : seeded(i)
 export function attempt(v: Version) {
   return v.attempts.at(-1)
 }

@@ -6,6 +6,11 @@ import LibraryHome from './LibraryHome.vue'
 import FolderPage from './FolderPage.vue'
 import BasicSettings from './BasicSettings.vue'
 import AccessEditor from './AccessEditor.vue'
+const TablePage = defineAsyncComponent(() => import('./TablePage.vue'))
+const ConnectionPage = defineAsyncComponent(() => import('./ConnectionPage.vue'))
+const AnalyzePage = defineAsyncComponent(() => import('./AnalyzePage.vue'))
+const MapPage = defineAsyncComponent(() => import('./MapPage.vue'))
+import OnlineEditor from './OnlineEditor.vue'
 const Directory = defineAsyncComponent(() => import('../DirectoryPage.vue'))
 const Article = defineAsyncComponent(() => import('../ArticlePage.vue'))
 const Reader = defineAsyncComponent(() => import('./DocumentPage.vue'))
@@ -16,16 +21,27 @@ const route = useRoute()
 <template>
   <template v-if="!lib"><Article v-if="route.params.item" /><Directory v-else /></template>
   <div v-else class="kb">
-    <LibraryHome v-if="route.path.endsWith('/home')" :library="lib" />
+    <ConnectionPage
+      v-if="lib.type === '数据库直连' && /\/(db-home|home)$/.test(route.path)"
+      :library="lib"
+    />
+    <AnalyzePage v-else-if="route.path.endsWith('/analyze') && lib.config" :library="lib" />
+    <MapPage v-else-if="route.path.endsWith('/map-index')" :library="lib" />
+    <TablePage v-else-if="item?.table" :library="lib" :item="item" />
+    <OnlineEditor
+      v-else-if="item?.online && !item.versions?.length"
+      :library="lib"
+      :item="item"
+      :parent="item.parent"
+      @close="$router.push('/knowledge/' + lib.id + '/' + item.parent + '/folder')"
+    />
+    <LibraryHome v-else-if="route.path.endsWith('/home')" :library="lib" />
     <FolderPage v-else-if="route.params.folder || route.path.endsWith('/recycle')" :library="lib" />
     <AccessEditor v-else-if="route.path.endsWith('/permission')" class="inner" :library="lib" />
     <BasicSettings v-else-if="route.path.endsWith('/setting')" :library="lib" />
     <Reader v-else-if="item" :item="item" :library="lib" />
     <Debug
-      v-else-if="
-        lib.type === '通用知识库' &&
-        (route.path.endsWith('/debug') || route.path.endsWith('/open-api'))
-      "
+      v-else-if="route.path.endsWith('/debug') || route.path.endsWith('/open-api')"
       :library="lib"
     />
     <Directory v-else />

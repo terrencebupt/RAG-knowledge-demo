@@ -23,6 +23,12 @@ import { useSession } from '../../application/session'
 import { tableHistory } from '../../app/pageHistory'
 import { sizeOf, sizeText, periodText } from '../../domain/documents'
 import ConfirmBox from '../../ui/ConfirmBox.vue'
+import { stale } from '../../domain/advanced'
+import CreateMenu from './CreateMenu.vue'
+import CreateTable from './CreateTable.vue'
+import RowImport from './RowImport.vue'
+import ComposeDialog from './ComposeDialog.vue'
+import BulkMenu from './BulkMenu.vue'
 import ImportDialog from './ImportDialog.vue'
 import QaDialog from './QaDialog.vue'
 import TaskControl from './TaskControl.vue'
@@ -40,6 +46,10 @@ const s = useSession(),
 const parent = String(route.params.folder ?? '0'),
   trash = route.path.endsWith('/recycle')
 const mode = ref('')
+function choose(label: string) {
+  if (label === '创建文件夹') openDialog('新建文件夹')
+  else mode.value = label
+}
 function purge(id: string) {
   target.value = id
   mode.value = '彻底移除'
@@ -231,6 +241,10 @@ function values(i: ItemView) {
   ]
 }
 onMounted(async () => {
+  if (history.state.create) {
+    choose(history.state.create)
+    history.replaceState({ ...history.state, create: null }, '')
+  }
   if (writable.value && history.state.upload) {
     mode.value = '上传文件'
     history.replaceState({ ...history.state, upload: false }, '')
@@ -292,21 +306,32 @@ onBeforeUnmount(() =>
           <Settings2 />高级筛选
         </button>
         <button type="button" class="plain" @click="reset">重置</button>
-        <button v-if="writable" class="action push" type="button" @click="openDialog('新建文件夹')">
-          <Plus />新建文件夹
-        </button>
-        <template v-if="writable"
-          ><button
-            v-for="label in ['新建 QA 对', '上传文件夹', '上传文件']"
-            :key="label"
-            type="button"
-            class="action"
-            :class="{ primary: label === '上传文件' }"
-            @click="mode = label"
-          >
-            {{ label }}
-          </button></template
+        <button
+          v-if="!trash && library.level >= 4 && library.type === '结构化知识库'"
+          type="button"
+          class="action primary push"
+          @click="choose('创建结构表')"
         >
+          <Plus />创建结构表
+        </button>
+        <div v-if="writable" class="fields push">
+          <CreateMenu @choose="choose" />
+          <button v-if="writable" class="action" type="button" @click="openDialog('新建文件夹')">
+            <Plus />新建文件夹
+          </button>
+          <template v-if="writable"
+            ><button
+              v-for="label in ['新建 QA 对', '上传文件夹', '上传文件']"
+              :key="label"
+              type="button"
+              class="action"
+              :class="{ primary: label === '上传文件' }"
+              @click="mode = label"
+            >
+              {{ label }}
+            </button></template
+          >
+        </div>
         <button type="button" class="icon-btn" aria-label="表头设置" popovertarget="columns">
           <Columns3 />
         </button>
@@ -352,9 +377,23 @@ onBeforeUnmount(() =>
       </div>
       <p v-if="issue" class="field-error" role="alert">{{ issue }}</p>
     </form>
-    <div v-if="selected.length" class="fields caption">
-      已选 {{ selected.length }} 项
-      <button class="text-action" @click="selected = []">取消选择</button>
+    <div class="fields caption" v-if="!trash && library.type === '通用知识库'">
+      <BulkMenu
+        :library="library"
+        :items="shown.filter((i) => selected.includes(i.id))"
+        @clear="selected = []"
+      />
+      <button class="plain" @click="selected = shown.map((i) => i.id)">全选</button
+      ><button
+        class="plain"
+        @click="selected = shown.filter((i) => i.kind === 'qa').map((i) => i.id)"
+      >
+        只选 QA 对
+      </button>
+      <template v-if="selected.length">
+        已选 {{ selected.length }} 项
+        <button class="text-action" @click="selected = []">取消选择</button></template
+      >
     </div>
     <div class="folder-table">
       <table>
@@ -411,7 +450,13 @@ onBeforeUnmount(() =>
                 /><span class="cut">{{ i.name }}</span></button
               ><small v-if="i.state === '已归档'"> 已归档</small>
             </td>
-            <td><TaskControl :item="i" :library="library" /></td>
+            <td>
+              <TaskControl :item="i" :library="library" /><small
+                class="field-error"
+                v-if="stale(library, i)"
+                >需重新处理</small
+              >
+            </td>
             <td v-if="library.type !== '结构化知识库'">
               <span class="tag-small">{{
                 i.kind === 'folder' ? '—' : (i.versions?.at(-1)?.admission ?? '免准入')
@@ -450,6 +495,29 @@ onBeforeUnmount(() =>
       <StatePanel v-if="!rows.length" :text="trash ? '回收区为空' : '暂无匹配的目录项'" />
     </div>
     <Pager v-model="page" :size="10" :total="rows.length" />
+    <CreateTable
+      v-if="mode === '创建结构表' && library.level >= 4"
+      :library="library"
+      @done="finish"
+      @close="mode = ''"
+    />
+    <RowImport
+      v-if="mode === '批量导入 QA 对' && writable"
+      :library="library"
+      :parent="parent"
+      @close="finish"
+    />
+    <ComposeDialog
+      v-if="
+        writable &&
+        ['创建空白文档', '模板创建文档', '创建在线 Excel', '网页', '导入为在线文档'].includes(mode)
+      "
+      :library="library"
+      :mode="mode"
+      :parent="parent"
+      @close="mode = ''"
+      @done="finish"
+    />
     <ImportDialog
       v-if="writable && mode.startsWith('上传')"
       :folder="mode === '上传文件夹'"

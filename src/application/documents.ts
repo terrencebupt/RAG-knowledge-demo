@@ -1,3 +1,4 @@
+import { advanceMap, splitText } from '../domain/advanced'
 import {
   advance,
   attempt,
@@ -32,6 +33,7 @@ import type { WriteTable, ReadTable } from '../infra/database'
 export type DocumentIntent =
   | { op: 'upload'; parent: string; files: Upload[]; target?: string }
   | { op: 'retry' | 'cancel'; item: string; run: string }
+  | { op: 'reprocess'; item: string }
   | { op: 'revise'; item: string; n: number; parts: Part[] }
   | { op: 'properties'; item: string; labels: string[]; metadata: string; period: Period }
   | { op: 'mark'; item: string; key: 'favorite' | 'watching'; value?: boolean }
@@ -43,7 +45,7 @@ const conflict = '内容已更新，请重新打开后核对'
 function writable(l: Library, i: Item, who: Role) {
   return available(l, i) && itemLevel(l, i, who) >= 4
 }
-function checkName(l: Library, parent: string, name: string, ignore?: Item) {
+export function checkName(l: Library, parent: string, name: string, ignore?: Item) {
   if (
     l.items.some(
       (j) =>
@@ -90,6 +92,7 @@ function begin(i: Item, v: Version, who: Role, now: number) {
     start: v.start,
     end: v.end,
     labels: [...(i.labels ?? [])],
+    attributes: { ...i.attributes },
     metadata: i.metadata ?? '',
   }
   startAttempt(v, who, now)
@@ -101,7 +104,13 @@ function begin(i: Item, v: Version, who: Role, now: number) {
 type Content = { text: string; pending?: Part[] }
 export async function applyDocument(m: Meta, t: WriteTable, who: Role, command: DocumentCommand) {
   const l = m.knowledge.libraries.find((l) => l.id === command.library)
-  if (!l || l.state !== '使用中' || l.type !== '通用知识库' || libraryLevel(l, who) < 2)
+  if (
+    !l ||
+    l.state !== '使用中' ||
+    (l.type !== '通用知识库' &&
+      !(l.type === '结构化知识库' && ['mark', 'purge'].includes(command.intent.op))) ||
+    libraryLevel(l, who) < 2
+  )
     throw Error('知识库不可用')
   const now = Date.now(),
     at = beijing(now),
@@ -169,6 +178,7 @@ export async function applyDocument(m: Meta, t: WriteTable, who: Role, command: 
       i.name = title
       const n = i.versions.length + 1
       const v: Version = {
+        config: l.config,
         title,
         filename: u.file.name,
         format,
@@ -198,7 +208,8 @@ export async function applyDocument(m: Meta, t: WriteTable, who: Role, command: 
     }
   } else {
     if (!item || !writable(l, item, who) || item.kind === 'folder') throw Error('资料不可编辑')
-    const v = historyOf(item).at(-1)!
+    const v = historyOf(item).at(-1)
+    if (!v) throw Error('草稿尚未提交')
     if (x.op === 'properties') {
       if (!validPeriod(x.period) || !v.publishedAt) throw Error('请核对有效期，或等待当前任务结束')
       item.labels = [...new Set(x.labels.map((s) => s.trim()).filter(Boolean))]
@@ -207,6 +218,34 @@ export async function applyDocument(m: Meta, t: WriteTable, who: Role, command: 
       Object.assign(item, x.period)
       const live = item.versions?.find((ver) => ver.n === item.published)
       if (live) Object.assign(live, x.period)
+    } else if (x.op === 'reprocess') {
+      if (!v.publishedAt || v.due || item.kind !== 'file') throw Error('仅可重处理已发布文件')
+      const source = historyOf(item).find((s) => s.n === (v.source || 1))!
+      const { text, parts } = await contentFor(m, t, l, item, source, false)
+      if (!text.trim()) throw Error('缺少可处理的原文')
+      item.versions ??= [v]
+      item.published ??= v.n
+      const next: Version = {
+        ...v,
+        n: v.n + 1,
+        config: l.config,
+        at,
+        editor,
+        summary: text.slice(0, 180),
+        note: '重新处理原件',
+        attempts: [],
+        batch: crypto.randomUUID(),
+        publishedAt: undefined,
+        reviewed: undefined,
+        count: 0,
+        admission: v.admission === '免准入' ? '免准入' : '未提交',
+      }
+      begin(item, next, who, now)
+      await t('versions').add(
+        { text, pending: source.format === 'pdf' ? parts : splitText(text, l.config) },
+        key(m, l, item, next.n),
+      )
+      l.events.unshift('重新处理文档 · ' + at)
     } else if (x.op === 'revise') {
       if (!v.publishedAt || v.n !== x.n || v.due || item.kind !== 'file') throw Error(conflict)
       if (!x.parts.length || x.parts.some((p) => !p.text.trim())) throw Error('切片不能为空')
@@ -214,6 +253,7 @@ export async function applyDocument(m: Meta, t: WriteTable, who: Role, command: 
       item.published ??= v.n
       const next = {
         ...v,
+        config: l.config,
         n: v.n + 1,
         at,
         editor,
@@ -260,13 +300,24 @@ export async function applyDocument(m: Meta, t: WriteTable, who: Role, command: 
 }
 export function nextJob(m: Meta) {
   let due = Infinity
-  for (const l of m.knowledge.libraries)
+  for (const l of m.knowledge.libraries) {
     for (const i of l.items) due = Math.min(due, i.versions?.at(-1)?.due ?? Infinity)
+    for (const n of l.nodes ?? []) due = Math.min(due, n.due ?? Infinity)
+  }
   return due
 }
 // 每次仅推进事务内重新读取、已经到期的一步。重试和取消都会使上一尝试失效。
 export async function processDue(m: Meta, t: WriteTable, now: number) {
   let changed = false
+  for (const l of m.knowledge.libraries)
+    if (
+      advanceMap(
+        l,
+        now,
+        (who) => m.sessions[who]?.active && l.state === '使用中' && libraryLevel(l, who) >= 5,
+      )
+    )
+      changed = true
   for (const l of m.knowledge.libraries)
     for (const i of l.items) {
       const v = i.versions?.at(-1)
@@ -310,7 +361,7 @@ export async function processDue(m: Meta, t: WriteTable, now: number) {
 }
 export async function contentFor(
   m: Meta,
-  t: ReadTable,
+  t: ReadTable | WriteTable,
   l: Library,
   i: Item,
   v: Version,

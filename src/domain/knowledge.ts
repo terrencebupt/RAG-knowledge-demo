@@ -1,3 +1,4 @@
+import type { Sheet, Template, Connection, MapNode } from './advanced'
 import { beijing, sizeOf, MB, published, type Version, type Period } from './documents'
 import type { Role, ArticleSummary } from './model'
 
@@ -47,7 +48,11 @@ export type Item = {
   id: string
   name: string
   parent: string
-  kind: 'folder' | 'file' | 'qa'
+  kind: 'folder' | 'file' | 'qa' | 'table'
+  table?: Sheet
+  online?: 'text' | 'sheet'
+  saved?: string
+  attributes?: Record<string, string>
   state: ResourceState
   grants: Grants
   created: string
@@ -110,6 +115,14 @@ export type Library = Draft & {
   events: string[]
   summary?: string
   source?: string
+  fields?: string[]
+  templates?: Template[]
+  mapBatch?: string
+  nodes?: MapNode[]
+  initialized?: boolean
+  connection?: Connection
+  configHistory?: Config[]
+  qaBatches?: string[]
 }
 export type Knowledge = {
   libraries: Library[]
@@ -330,6 +343,11 @@ export function kbView(k: Knowledge, who: Role, day = beijing()) {
       return [
         {
           ...visible,
+          process: access < 4 && item.table ? '处理完成' : visible.process,
+          table:
+            access < 4 && item.table
+              ? { ...item.table, rows: item.table.live ?? [], imported: [] }
+              : item.table,
           mine: item.createdBy
             ? item.createdBy === who
             : item.author === members[who as keyof typeof members]?.[0],
@@ -346,6 +364,9 @@ export function kbView(k: Knowledge, who: Role, day = beijing()) {
     return [
       {
         ...lib,
+        connection: level >= 5 ? lib.connection : undefined,
+        templates: level >= 4 ? lib.templates : undefined,
+        nodes: level >= 5 ? lib.nodes : undefined,
         grants: level >= 5 ? lib.grants : {},
         events: level >= 5 ? lib.events : [],
         items,

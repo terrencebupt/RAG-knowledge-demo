@@ -18,6 +18,7 @@ import {
   CodeXml,
 } from 'lucide-vue-next'
 import { ancestors, available, itemPath, type LibraryView } from '../../domain/knowledge'
+import MoreMenu from './MoreMenu.vue'
 import { capacity } from './library'
 const props = defineProps<{ library: LibraryView }>()
 const route = useRoute(),
@@ -70,7 +71,7 @@ function search() {
   <aside class="kb library-tree">
     <RouterLink to="/knowledge" class="plain"><ArrowLeft :size="15" />知识库</RouterLink>
     <h2 class="cut" :title="library.name">{{ library.name }}</h2>
-    <form class="tree-search" @submit.prevent="search">
+    <form v-if="library.type !== '数据库直连'" class="tree-search" @submit.prevent="search">
       <Search :size="15" /><input
         type="search"
         placeholder="快速搜索文档标题"
@@ -84,16 +85,24 @@ function search() {
       <RouterLink v-if="!library.personal" class="entry" :to="base + '/permission'"
         ><ShieldCheck />权限配置</RouterLink
       >
-      <template v-if="library.type === '通用知识库'">
+      <template v-if="library.level >= 5">
         <RouterLink class="entry" :to="base + '/debug'"><ScanSearch />知识调试</RouterLink>
         <RouterLink class="entry" :to="base + '/open-api'"
           ><CodeXml />API 接口</RouterLink
         ></template
       >
-      <RouterLink v-if="library.sample" class="entry" :to="base + '/health'">知识健康</RouterLink>
+      <RouterLink
+        v-if="library.sample && library.type === '通用知识库'"
+        class="entry"
+        :to="base + '/health'"
+        >知识健康</RouterLink
+      >
       <RouterLink class="entry" :to="base + '/setting'"><Settings />基础配置</RouterLink>
     </template>
-    <div class="tree-rows">
+    <div v-if="library.type === '数据库直连'" class="tree-rows">
+      <RouterLink class="entry" :to="base + '/db-home'"><Files />数据模型</RouterLink>
+    </div>
+    <div v-else class="tree-rows">
       <RouterLink class="entry" :to="base + '/0/folder'"><Files />全部</RouterLink>
       <div
         class="node-row"
@@ -117,7 +126,22 @@ function search() {
       </div>
       <p class="caption" v-if="!rows.length">{{ term ? '没有匹配的文档' : '暂无文档' }}</p>
     </div>
-    <RouterLink v-if="library.level >= 5" class="entry" :to="base + '/recycle'"
+    <div v-if="library.level >= 5" class="tree-settings">
+      <MoreMenu label="知识库设置" text
+        ><template #trigger><Settings />知识库设置</template>
+        <RouterLink :to="base + '/setting'">基础配置</RouterLink
+        ><template v-if="library.config"
+          ><RouterLink :to="base + '/analyze'">解析配置</RouterLink
+          ><RouterLink :to="base + '/map-index'">地图索引</RouterLink></template
+        ><RouterLink v-if="!library.personal" :to="base + '/permission'"
+          >权限配置</RouterLink
+        ></MoreMenu
+      >
+    </div>
+    <RouterLink
+      v-if="library.level >= 5 && library.type !== '数据库直连'"
+      class="entry"
+      :to="base + '/recycle'"
       ><Trash2 />回收区</RouterLink
     >
     <div class="fields caption"><HardDrive :size="15" />{{ capacity(library) }}</div>

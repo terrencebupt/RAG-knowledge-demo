@@ -66,3 +66,10 @@ export function useFollowing() {
   }
   return { removing, toggleFollow, unfollow, failure, dismiss: () => (target.value = '') }
 }
+export function saveAdvanced(
+  lib: LibraryView,
+  intent: import('../../application/advanced').AdvancedIntent,
+  revision = lib.revision,
+) {
+  return useSession().act({ kind: 'advanced', command: { library: lib.id, revision, intent } })
+}

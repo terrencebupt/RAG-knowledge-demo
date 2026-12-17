@@ -1,4 +1,5 @@
 import { openDB, type IDBPDatabase, type IDBPObjectStore } from 'idb'
+import { initialize } from '../domain/advanced'
 import { prepareWorkspace } from '../application/workbench'
 import { seed, type Meta } from '../domain/model'
 export const dbName = 'ais-knowledge-demo'
@@ -72,6 +73,7 @@ export async function transact<T, Mode extends 'readonly' | 'readwrite'>(
       meta.sessions = { ...defaults.sessions, ...meta.sessions }
     }
     prepareWorkspace(meta)
+    initialize(meta.knowledge)
     const result = await fn(meta, (key) => tx.objectStore(key))
     const table = tx.objectStore('meta')
     if (mode === 'readwrite' && table.put) await table.put(meta, 'active')

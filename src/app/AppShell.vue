@@ -87,6 +87,15 @@ const permitted = computed(() => {
         ) ||
         (session.role === 'a' && route.path.endsWith('/health/issues')))
     )
+  if (route.path.endsWith('/db-home')) return lib.type === '数据库直连'
+  if (
+    lib.type === '数据库直连' &&
+    (route.params.folder || /\/(analyze|map-index|recycle|home\/edit)$/.test(route.path))
+  )
+    return false
+  if (lib.type !== '通用知识库' && route.path.includes('/health')) return false
+  if (item.value?.table || item.value?.versions?.length === 0)
+    return route.path.endsWith('/preview')
   if (route.params.item)
     return (
       !!item.value &&

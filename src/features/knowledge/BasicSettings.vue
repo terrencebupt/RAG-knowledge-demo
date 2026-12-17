@@ -5,7 +5,8 @@ import { useSession } from '../../application/session'
 import { tags, validateDraft, charCount, type LibraryView } from '../../domain/knowledge'
 import { useDirtyGuard } from '../../ui/useDirtyGuard'
 import ConfirmBox from '../../ui/ConfirmBox.vue'
-import { change } from './library'
+import { metadataFields } from '../../domain/advanced'
+import { saveAdvanced, change } from './library'
 const props = defineProps<{ library: LibraryView }>()
 const s = useSession(),
   router = useRouter()
@@ -41,6 +42,33 @@ function load() {
   original.value = values()
   revision.value = props.library.revision
   issue.value = ''
+}
+const field = ref('部门'),
+  warning = ref(''),
+  removing = ref('')
+const affected = computed(
+  () => props.library.items.filter((i) => i.attributes?.[removing.value]).length,
+)
+async function updateFields(remove = false) {
+  const list = props.library.fields ?? ['来源说明']
+  if (!remove && list.includes(field.value)) {
+    warning.value = '该字段已添加，请勿重复添加'
+    return
+  }
+  warning.value = ''
+  if (
+    await saveAdvanced(
+      props.library,
+      {
+        op: 'fields',
+        names: remove ? list.filter((f) => f !== removing.value) : [...list, field.value],
+      },
+      revision.value,
+    )
+  ) {
+    revision.value = props.library.revision
+    removing.value = ''
+  } else warning.value = s.notice
 }
 function submit() {
   issue.value =
@@ -95,6 +123,38 @@ async function write() {
         </button>
       </div>
     </div>
+    <div class="section stack" v-if="library.config">
+      <h2>元数据</h2>
+      <div class="fields">
+        <select aria-label="元数据字段" v-model="field" class="field" style="width: 180px">
+          <option v-for="f in metadataFields" :key="f">{{ f }}</option></select
+        ><button type="button" class="action" :disabled="s.busy" @click="updateFields()">
+          添加字段
+        </button>
+      </div>
+      <div class="fields">
+        <span class="tag" v-for="f in library.fields" :key="f"
+          >{{ f
+          }}<button
+            v-if="f !== '来源说明'"
+            type="button"
+            :aria-label="'移除 ' + f"
+            @click="removing = f"
+          >
+            　×
+          </button></span
+        >
+      </div>
+      <p v-if="warning" class="field-error">{{ warning }}</p>
+    </div>
+    <ConfirmBox
+      v-if="removing"
+      title="移除字段"
+      accept="确认移除"
+      @close="removing = ''"
+      @confirm="updateFields(true)"
+      >移除「{{ removing }}」将清空 {{ affected }} 项现值，已提交的历史快照保留。</ConfirmBox
+    >
     <div class="section stack" v-if="library.config">
       <h2>当前解析配置</h2>
       <p>

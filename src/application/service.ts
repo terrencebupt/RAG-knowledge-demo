@@ -24,7 +24,10 @@ import {
 } from '../domain/model'
 
 export type Context = { role: Role; epoch: string; session: number }
+import { applyAdvanced, draftKey, type AdvancedCommand } from './advanced'
+import { queryModels, recordText, stale, type Online } from '../domain/advanced'
 export type Action =
+  | { kind: 'advanced'; command: AdvancedCommand }
   | { kind: 'board'; command: BoardAction }
   | { kind: 'document'; command: DocumentCommand }
   | { kind: 'knowledge'; command: KnowledgeCommand }
@@ -153,6 +156,7 @@ export async function execute(ctx: Context, a: Action) {
       a.kind !== 'login' &&
       a.kind !== 'logout' &&
       a.kind !== 'knowledge' &&
+      a.kind !== 'advanced' &&
       a.kind !== 'document' &&
       a.kind !== 'board' &&
       a.kind !== 'read'
@@ -163,6 +167,12 @@ export async function execute(ctx: Context, a: Action) {
       case 'board': {
         message = saveBoard(m.workspace!, ctx.role, JSON.parse(JSON.stringify(a.command)))
         break
+      }
+      case 'advanced': {
+        message = await applyAdvanced(m, t, ctx.role, JSON.parse(JSON.stringify(a.command)))
+        await audit(a.command.intent.op)
+        m.seq++
+        return message
       }
       case 'document': {
         const msg = await applyDocument(m, t, ctx.role, a.command)
@@ -349,6 +359,26 @@ export const readVersion = (
     const { l, i, v } = readable(m, ctx.role, library, id, n, download)
     return contentFor(m, t, l, i, v)
   })
+export const readTableRows = (ctx: Context, library: string, id: string, live: boolean) =>
+  transact('readonly', async (m) => {
+    validate(m, ctx)
+    const l = kbView(m.knowledge, ctx.role).libraries.find((l) => l.id === library)
+    const i = l?.items.find((i) => i.id === id)
+    if (!l || !i?.table || i.access < 3 || !available(l, i)) throw Error('无法下载结构表')
+    const rows = live || i.access < 4 ? i.table.live : i.table.rows
+    if (!rows) throw Error('暂无可下载记录')
+    return { title: i.name, rows: [i.table.fields.map((f) => f.name), ...rows] }
+  })
+export const readDraft = (ctx: Context, library: string, id: string) =>
+  transact('readonly', async (m, t) => {
+    validate(m, ctx)
+    const l = kbView(m.knowledge, ctx.role).libraries.find((l) => l.id === library)
+    const i = l?.items.find((i) => i.id === id)
+    if (!l || !i?.online || i.access < 4 || !available(l, i)) throw Error('无权访问草稿')
+    const value: Online = await t('versions').get(draftKey(m, l, i))
+    if (!value) throw Error('草稿不可用')
+    return { value, revision: l.revision }
+  })
 export const retrieve = (
   ctx: Context,
   library: string,
@@ -363,12 +393,21 @@ export const retrieve = (
     const term = question.trim().toLowerCase()
     if (!term || !Number.isInteger(limit) || limit < 1 || !(weight >= 0 && weight <= 1))
       throw Error('请检查调试参数')
+    if (l.type === '数据库直连') {
+      if (!l.connection?.active) throw Error('请先连接可用的数据源')
+      return queryModels(l.connection, term).slice(0, limit)
+    }
     const results = []
     for (const i of l.items) {
       if (i.kind === 'folder' || !available(l, i)) continue
       const v = published(i)
-      if (!v || !effective(v)) continue
-      const { parts } = await contentFor(m, t, l, i, v, false)
+      if (!v || !effective(v) || stale(l, i)) continue
+      const parts = i.table
+        ? (i.table.live?.map((r, index) => ({
+            page: Math.floor(index / 10) + 1,
+            text: recordText(i.table!, r),
+          })) ?? [])
+        : (await contentFor(m, t, l, i, v, false)).parts
       const title = [v.title, ...v.similar].some((s) => s.toLowerCase().includes(term))
       for (const [index, p] of parts.entries()) {
         const match = p.text.toLowerCase().includes(term)

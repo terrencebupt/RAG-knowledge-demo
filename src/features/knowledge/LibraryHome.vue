@@ -12,6 +12,8 @@ import {
   Sparkles,
   CalendarDays,
 } from 'lucide-vue-next'
+import ComposeDialog from './ComposeDialog.vue'
+import CreateMenu from './CreateMenu.vue'
 import { grids, available, itemPath, members, type LibraryView } from '../../domain/knowledge'
 import { calendar, profile } from '../../app/navigation'
 import { useSession } from '../../application/session'
@@ -36,6 +38,11 @@ const ranked = computed(() =>
     .filter((i) => i.views && i.name.toLowerCase().includes(query.value.trim().toLowerCase()))
     .sort((a, b) => b.views - a.views),
 )
+const showTemplates = ref(false)
+function create(label: string) {
+  if (label === '模板创建文档') showTemplates.value = true
+  else router.push({ path: base.value + '/0/folder', state: { create: label } })
+}
 const base = computed(() => '/knowledge/' + props.library.id)
 const notice = ref('')
 const cited = computed(() => docs.value.some((d) => d.id === 'X') && props.library.id === 'A')
@@ -66,6 +73,14 @@ function folder() {
 </script>
 <template>
   <div class="inner stack home">
+    <ComposeDialog
+      v-if="showTemplates && library.level >= 4"
+      :library="library"
+      parent="0"
+      mode="模板创建文档"
+      @close="showTemplates = false"
+      @done="showTemplates = false"
+    />
     <div class="line">
       <div class="fields muted">
         <CalendarDays :size="16" />{{ calendar(now, profile[s.role].name).hello }}　{{
@@ -87,6 +102,15 @@ function folder() {
           <Star :class="{ star: library.followed }" />
         </button>
         <span class="tag">{{ library.type }}</span>
+        <template v-if="library.level >= 4"
+          ><CreateMenu v-if="library.type === '通用知识库'" @choose="create" /><button
+            v-else
+            class="action"
+            @click="router.push({ path: base + '/0/folder', state: { create: '创建结构表' } })"
+          >
+            创建结构表
+          </button></template
+        >
         <button class="action push" @click="dialog = 'AI 生成摘要'"><Sparkles />AI 生成摘要</button>
       </div>
       <div class="fields caption">

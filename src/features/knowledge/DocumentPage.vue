@@ -13,6 +13,8 @@ import { ArrowLeft, History, Star, Bell, Share2, Download, Layers } from 'lucide
 import { useSession } from '../../application/session'
 import { loadArticle } from '../../application/articles'
 import ConfirmBox from '../../ui/ConfirmBox.vue'
+import { saveAdvanced } from './library'
+import OnlineEditor from './OnlineEditor.vue'
 import { readVersion } from '../../application/service'
 import { useSearchHistory } from '../../app/searchHistory'
 import { historyOf, periodText, seededParts, type Version } from '../../domain/documents'
@@ -190,6 +192,7 @@ async function download(md = false) {
 const name = ref(''),
   period = ref({ start: '', end: '' }),
   labels = ref<string[]>([]),
+  attributes = ref<Record<string, string>>({}),
   metadata = ref(''),
   revision = ref(0)
 const fields = ref<InstanceType<typeof PeriodFields>>()
@@ -200,6 +203,7 @@ function edit(label: string) {
   revision.value = props.library.revision
   period.value = { start: props.item.start, end: props.item.end }
   labels.value = [...(props.item.labels ?? [])]
+  attributes.value = { ...props.item.attributes }
   metadata.value = props.item.metadata ?? ''
 }
 async function save() {
@@ -208,23 +212,33 @@ async function save() {
     return
   }
   const ok =
-    dialog.value === '重命名'
-      ? await change(
-          props.library,
-          { op: 'rename', item: props.item.id, name: name.value },
-          revision.value,
-        )
-      : await documentAction(
+    dialog.value === '元数据设置'
+      ? await saveAdvanced(
           props.library,
           {
-            op: 'properties',
-            item: props.item.id,
-            period: { ...period.value },
-            metadata: metadata.value,
-            labels: [...labels.value],
+            op: 'info',
+            id: props.item.id,
+            values: { ...attributes.value, 来源说明: metadata.value },
           },
           revision.value,
         )
+      : dialog.value === '重命名'
+        ? await change(
+            props.library,
+            { op: 'rename', item: props.item.id, name: name.value },
+            revision.value,
+          )
+        : await documentAction(
+            props.library,
+            {
+              op: 'properties',
+              item: props.item.id,
+              period: { ...period.value },
+              metadata: metadata.value,
+              labels: [...labels.value],
+            },
+            revision.value,
+          )
   if (ok) dialog.value = ''
   else issue.value = s.notice
 }
@@ -254,6 +268,13 @@ function subpage(suffix: string) {
       @confirm="unmark"
       >确认取消{{ mark === 'watching' ? '关注' : '收藏' }}「{{ item.name }}」？</ConfirmBox
     >
+    <OnlineEditor
+      v-if="dialog === '编辑文档' && item.access >= 4"
+      :library="library"
+      :item="item"
+      :parent="item.parent"
+      @close="dialog = ''"
+    />
     <header class="fields toolbar">
       <button class="icon-btn" aria-label="← 返回" title="返回" @click="back"><ArrowLeft /></button>
       <div class="title">
@@ -282,6 +303,13 @@ function subpage(suffix: string) {
           <component :is="icon" />
         </button>
         <button class="icon-btn" title="分享" aria-label="分享" @click="share"><Share2 /></button>
+        <button
+          class="action primary"
+          v-if="item.online && item.access >= 4 && !latest.due"
+          @click="dialog = '编辑文档'"
+        >
+          编辑文档
+        </button>
         <button v-if="!qa && item.access >= 3" class="action" @click="download()">
           <Download />{{ current.format === 'txt' ? '下载文本' : '下载源文件' }}
         </button>
@@ -296,6 +324,13 @@ function subpage(suffix: string) {
           <History />历史版本
         </button>
         <MoreMenu label="文档">
+          <button
+            class="action primary"
+            v-if="item.online && item.access >= 4 && !latest.due"
+            @click="dialog = '编辑文档'"
+          >
+            编辑文档
+          </button>
           <button v-if="!qa && item.access >= 3" @click="download(true)">下载 Markdown</button>
           <template v-if="editable && current.publishedAt">
             <button
@@ -336,6 +371,8 @@ function subpage(suffix: string) {
           }}</span
         >
         <span class="caption"
+          ><span v-for="(value, field) in v.submission?.attributes" :key="field"
+            >{{ field }}　{{ value }}　</span
           >提交人 {{ v.editor }}　{{ v.at.replace('T', ' ') }}　{{
             periodText(v.submission ?? v)
           }}　{{ v.stage }}</span
@@ -440,7 +477,11 @@ function subpage(suffix: string) {
       <div class="kb stack">
         <div class="line">
           <strong>共 {{ versions.length }} 个版本</strong
-          ><button v-if="!qa && !latest.due" class="action primary" @click="dialog = '更新文件'">
+          ><button
+            v-if="!qa && !item.online && !latest.due"
+            class="action primary"
+            @click="dialog = '更新文件'"
+          >
             更新文件
           </button>
         </div>
@@ -502,7 +543,8 @@ function subpage(suffix: string) {
       <div class="stack" v-else>
         <strong>{{ current.filename }}</strong><span>{{ periodText(current) }}</span
         ><span>标签　{{ item.labels?.join('、') || '无' }}</span
-        ><span>元数据　{{ item.metadata || '无' }}</span>
+        ><span>元数据　{{ item.metadata || '无' }}</span
+        ><span v-for="(v, k) in item.attributes" :key="k">{{ k }}　{{ v || '无' }}</span>
       </div></SurfaceLayer
     >
     <SurfaceLayer
@@ -518,9 +560,20 @@ function subpage(suffix: string) {
             ><input type="checkbox" :value="tag" v-model="labels" /> {{ tag }}</label
           >
         </div>
-        <label v-else class="label"
-          >来源说明<textarea class="field" maxlength="200" v-model="metadata" />
-        </label>
+        <template v-else
+          ><label class="label"
+            >来源说明<textarea class="field" maxlength="200" v-model="metadata" /></label
+          ><label
+            class="label"
+            v-for="f in library.fields?.filter((f) => f !== '来源说明')"
+            :key="f"
+            >{{ f
+            }}<input
+              class="field"
+              v-model="attributes[f]"
+              maxlength="200"
+              :type="f === '生效日期' ? 'date' : 'text'" /></label
+        ></template>
         <p class="field-error" v-if="issue">{{ issue }}</p>
         <div class="actions">
           <button type="button" class="action" @click="dialog = ''">取消</button

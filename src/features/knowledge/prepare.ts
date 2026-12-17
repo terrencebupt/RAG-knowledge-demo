@@ -1,3 +1,4 @@
+import { splitText } from '../../domain/advanced'
 import { openPdf } from '../../infra/pdf'
 import type { Part } from '../../domain/documents'
 import type { Config } from '../../domain/knowledge'
@@ -65,8 +66,6 @@ export async function prepare(file: File, config?: Config) {
   const text = pages.join('\n\n')
   if (!text.trim()) throw Error('未提取到文字，请选择带文本的文件')
   const parts: Part[] = []
-  const length = config?.length || 500
-  const step = Math.max(1, length - (config?.overlap || 0))
   const fixture = pages.length === 12 && ext === 'pdf' && (await same(file, await sample('pdf')))
   if (fixture) {
     for (const [start, end] of [
@@ -77,11 +76,7 @@ export async function prepare(file: File, config?: Config) {
       parts.push({ page: start, text: pages.slice(start - 1, end).join('\n') })
   } else
     pages.forEach((body, index) => {
-      for (let n = 0; n < body.length; n += step) {
-        const section = body.slice(n, n + length).trim()
-        if (section) parts.push({ page: index + 1, text: section })
-        if (n + length >= body.length) break
-      }
+      parts.push(...splitText(body, config, index + 1))
     })
   const preview = fixture
     ? [parts[0], { page: 6, text: pages.slice(5, 10).join('\n') }]

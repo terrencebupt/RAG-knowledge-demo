@@ -81,6 +81,13 @@ export const routes: RouteRecordRaw[] = [
     ),
   ),
   {
+    path: '/db-home',
+    redirect: (to) =>
+      to.query.id
+        ? '/knowledge/' + encodeURIComponent(String(to.query.id)) + '/db-home'
+        : '/knowledge',
+  },
+  {
     path: library,
     redirect: (to) => '/knowledge/' + encodeURIComponent(String(to.params.library)) + '/home',
   },
@@ -99,6 +106,9 @@ export const routes: RouteRecordRaw[] = [
     'library',
     () => import('../features/knowledge/LayoutEditor.vue'),
   ),
+  route(library + '/db-home', '数据库直连', '/knowledge', 'library', inside),
+  route(library + '/map-index', '地图索引', '/knowledge', 'library', inside),
+  route(library + '/analyze', '解析配置', '/knowledge', 'library', inside),
   route(library + '/permission', '权限配置', '/knowledge', 'library', inside),
   route(library + '/recycle', '回收区', '/knowledge', 'library', inside),
   route(library + '/:item/chunk', '知识切片', '/knowledge', 'library', inside),

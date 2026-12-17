@@ -1,21 +1,21 @@
 <script setup lang="ts">
 import { ref, useId } from 'vue'
 import { Ellipsis } from 'lucide-vue-next'
-defineProps<{ label: string }>()
+defineProps<{ label: string; text?: boolean }>()
 const id = useId(),
   trigger = ref<HTMLElement>(),
   menu = ref<HTMLElement>()
 function position() {
   const rect = trigger.value!.getBoundingClientRect()
   const el = menu.value!
-  el.style.left = Math.max(8, rect.right - 156) + 'px'
+  el.style.left = Math.max(8, rect.right - 168) + 'px'
   el.style.top = rect.bottom + 4 + 'px'
   if (rect.bottom + el.offsetHeight > innerHeight - 8)
-    el.style.top = rect.top - el.offsetHeight - 4 + 'px'
+    el.style.top = Math.max(8, rect.top - el.offsetHeight - 4) + 'px'
 }
 function move(e: KeyboardEvent) {
-  const list = Array.from(menu.value!.querySelectorAll('button:enabled')) as HTMLButtonElement[]
-  const i = list.indexOf(document.activeElement as HTMLButtonElement)
+  const list = Array.from(menu.value!.querySelectorAll('button:enabled,a[href]')) as HTMLElement[]
+  const i = list.indexOf(document.activeElement as HTMLElement)
   if (['ArrowUp', 'ArrowDown'].includes(e.key)) {
     e.preventDefault()
     list[(i + list.length + (e.key === 'ArrowDown' ? 1 : -1)) % list.length]?.focus()
@@ -25,12 +25,13 @@ function move(e: KeyboardEvent) {
 <template>
   <button
     ref="trigger"
-    class="icon-btn"
-    :aria-label="'更多操作 ' + label"
+    type="button"
+    :class="text ? 'action' : 'icon-btn'"
+    :aria-label="text ? label : '更多操作 ' + label"
     :popovertarget="id"
     @click="position"
   >
-    <Ellipsis />
+    <slot name="trigger"><Ellipsis /></slot>
   </button>
   <div
     ref="menu"
@@ -52,9 +53,12 @@ function move(e: KeyboardEvent) {
   border: 1px solid var(--line);
   padding: 5px;
   border-radius: 12px;
-  width: 156px;
+  width: 168px;
+  max-height: calc(100vh - 16px);
+  overflow: auto;
   box-shadow: 0 6px 20px #11182717;
 }
+.more :deep(a),
 .more :deep(button) {
   display: flex;
   align-items: center;
@@ -64,6 +68,11 @@ function move(e: KeyboardEvent) {
   border-radius: 6px;
   text-align: left;
 }
+.more :deep(button:disabled) {
+  color: var(--muted);
+  opacity: 0.55;
+}
+.more :deep(a:hover),
 .more :deep(button:hover) {
   background: var(--subtle);
 }

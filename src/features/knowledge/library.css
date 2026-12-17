@@ -1,3 +1,38 @@
+.kb .matrix {
+  overflow: auto;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.kb .matrix table {
+  border-spacing: 0;
+  width: 100%;
+  font-size: 13px;
+  text-align: left;
+  white-space: nowrap;
+}
+.kb .matrix td,
+.kb .matrix th {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.kb .matrix th {
+  font-weight: 500;
+  background: var(--aside);
+  color: var(--secondary);
+}
+.kb .matrix tr:last-child td {
+  border-bottom: 0;
+}
+.kb .matrix tr:hover td {
+  background: var(--soft);
+}
+.kb .matrix tr.highlight td {
+  background: var(--tint);
+}
+.kb .matrix .field {
+  min-width: 94px;
+}
 .kb {
   --kb-accent: #345bd1;
   --tint: #eef3ff;
