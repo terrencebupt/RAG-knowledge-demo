@@ -2,11 +2,15 @@
 
 目标是还原指定 TorchV 部署的整个知识管理网站。首页是首个模块。全站需要可导航、可操作、跨页数据一致，并支持本地离线演示。
 
-## 当前阶段 · M3 公共框架已完成，下一步为 DEV04 首页与搜索
+## 当前阶段 · M3 首页与全局搜索已完成，下一步为 M4 / DEV05 知识库管理
+
+**DEV04 已接通四篇只读文章。** 在首页按 ⌘K 或 Ctrl+K，搜索“报销”，按 ↓ 选择第二条。回车在当前标签打开，⌘ + 回车或 Ctrl + 回车在新标签打开。普通打开后，后退再唤起搜索会重查并定位。按 Esc 主动关闭后，再打开可以使用最近五个成功查阅的搜索词。刷新清空临时历史。
+
+[搜索引导](docs/reference/dev04/guide.png) · [结果与选择](docs/reference/dev04/results-masked.png) · [文章预览](docs/reference/dev04/preview.png) · [首页验收](docs/04-验收记录.md)
 
 **DEV03 已完成公共框架。** 从 `/home` 进入四组 11 项主导航，左下角头像可打开管理中心。工作台全部页、库内双栏、后台六组 27 项入口已接入。未进入开发批次的业务页使用样例列表或空态，完整业务验收跟随各工作包进行。请勿导入真实业务数据。
 
-[首页收起截图](docs/reference/dev03/collapsed.png) · [展开截图](docs/reference/dev03/expanded.png) · [本轮验收结果](docs/04A-公共框架验收.md)
+[首页收起截图](docs/reference/dev03/collapsed.png) · [展开截图](docs/reference/dev03/expanded.png) · [公共框架验收](docs/04A-公共框架验收.md)
 
 ### 启动
 
@@ -45,10 +49,11 @@ npm run lint
 npm run test:unit
 npm run build
 npm run test:shell
+npm run test:home
 npm run test:integration
 ```
 
-浏览器测试使用本机 Chrome 和临时用户配置，默认单进程串行。公共框架回归和集成测试使用已构建的 dist 和宿主 Node。四组桌面尺寸、首页截图和浏览器结果写入 `artifacts/dev03`。完整离线验证还需在 Apple Silicon Mac 上执行以下命令。若已备好运行时压缩包可跳过下载。
+浏览器测试使用本机 Chrome 和临时用户配置，默认单进程串行。公共框架回归和集成测试使用已构建的 dist 和宿主 Node。公共框架结果写入 `artifacts/dev03`，首页与全局搜索专项结果写入 `artifacts/dev04`。完整离线验证还需在 Apple Silicon Mac 上执行以下命令。若已备好运行时压缩包可跳过下载。
 
 ```sh
 mkdir -p tmp
@@ -60,14 +65,20 @@ npm run evidence
 
 脚本核对预置的运行时 SHA-256。`release/latest.txt` 指向最新独立包。完整测试先将包复制到临时目录并核对文件清单，测试结果在 `artifacts/dev02`。如仅需本机 Node 回归可运行 `AIS_HOST_NODE=1 npm run test:e2e`，该模式不作为独立包验收证据。测试会操作临时副本中的 Worker 文件，不触碰原包。当前锁定的 ESLint 9 和 lucide-vue-next 有弃用提示，升级检查工具和图标包时需重跑构建与界面回归。
 
-PDF 样本已随仓库提供。只有重新制作样本才需要 Python、ReportLab 和支持中文的本地字体，见 [生成脚本](scripts/fixture.py)。
+要用独立包复测首页，在项目根目录执行以下命令。也可将 `AIS_HOME_BUNDLE` 指向已解压、含启动脚本的目录。该模式会多执行一项 A10 双轮复位测试。测试前请关闭已有的 4173 实例。
+
+```sh
+AIS_HOME_BUNDLE="$(cat release/latest.txt)" npm run test:home
+```
+
+正文与 PDF 样本均为本地虚构文件。演示身份只模拟应用内可见范围，不能用于保护真实资料。只有重新制作样本才需要 Python、ReportLab 和支持中文的本地字体，见 [生成脚本](scripts/fixture.py)。
 
 - [03 技术方案文档](docs/03-技术方案文档.md)定义 Vue 3 单页应用、路由与布局、本地数据服务、权限、模拟任务和离线交付。
 - [04I M2 技术验证记录](docs/04I-M2技术验证记录.md)记录 8 项验证通过结果和 X01–X16 的业务回归方法。完整证据见[独立包记录](docs/reference/dev02/report.json)。
 
 ## 需求基线与估算
 
-**2026-12-16 · v0.10 需求基线候选。** 技术设计以此为依据。M2–M8 原估 72–115 人日。扣除 M2 和 DEV03 原排期后，DEV04 至 DEV22 合计 66–106 人日，另留 2–4 人日补查原站证据。
+**2026-12-16 · v0.10 需求基线候选。** 技术设计以此为依据。M2–M8 原估 72–115 人日。扣除 M2 和 M3 原排期后，DEV05 至 DEV22 合计 64–103 人日，另留 2–4 人日补查原站证据。
 
 - [02H 审查结论](docs/02H-全站审查与需求基线.md)按 15 个入口核对范围，记录规则修订和 8 组待核事项。
 - [02I 数据与状态](docs/02I-全站数据与状态约定.md)统一六条演示链路的对象、标识、统计和恢复规则。

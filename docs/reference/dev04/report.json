@@ -1,0 +1,202 @@
+{
+  "source": "457fd6720e81ad0c4aadfc7bee24eb5426a6d867",
+  "platform": "darwin-arm64",
+  "os": "macOS 27.2.1",
+  "node": "v24.21.0",
+  "chrome": "159.0.8154.59",
+  "seed": 1,
+  "schema": 2,
+  "sha256": "d1a19631e109a71cc39bbbf1d5d618f0bdfcfcbe6ac5544a3ddd5a3e92c5f38d",
+  "homeBundle": {
+    "startTime": "2026-12-17T00:46:16.841Z",
+    "elapsedMs": 22097,
+    "checks": [
+      {
+        "name": "A01 根地址、品牌和首页回顶、刷新复位",
+        "status": "passed",
+        "durationMs": 499
+      },
+      {
+        "name": "A02 鼠标、键盘收展与 11 项提示",
+        "status": "passed",
+        "durationMs": 1100
+      },
+      {
+        "name": "A03 问候跨整点、午夜、空姓名和长姓名",
+        "status": "passed",
+        "durationMs": 354
+      },
+      {
+        "name": "A04 两处空态、缺图保留占位和说明",
+        "status": "passed",
+        "durationMs": 337
+      },
+      {
+        "name": "A05.1–2 两种侧栏、快捷键、焦点和空面板",
+        "status": "passed",
+        "durationMs": 318
+      },
+      {
+        "name": "A06.1 首尾选择、鼠标打开、返回与最近词",
+        "status": "passed",
+        "durationMs": 911
+      },
+      {
+        "name": "A06.2 标题摘要、大小写、四条结果和滚动恢复",
+        "status": "passed",
+        "durationMs": 1524
+      },
+      {
+        "name": "A06.3 合成输入、慢查询与关闭期间的过期响应",
+        "status": "passed",
+        "durationMs": 1650
+      },
+      {
+        "name": "A07.1 空白、无匹配、清空和重查",
+        "status": "passed",
+        "durationMs": 755
+      },
+      {
+        "name": "A07.2 组合表情、截断与纯文本回显",
+        "status": "passed",
+        "durationMs": 504
+      },
+      {
+        "name": "A07.3 列表失败重试，空正文返回且不记入历史",
+        "status": "passed",
+        "durationMs": 1017
+      },
+      {
+        "name": "T08–10 工作台、组合回车、独立会话确认与弹窗拦截",
+        "status": "passed",
+        "durationMs": 882
+      },
+      {
+        "name": "A09 四视口收展下的长结果、长正文和返回",
+        "status": "passed",
+        "durationMs": 5028
+      },
+      {
+        "name": "新标签正文失败、重试确认和来源历史隔离",
+        "status": "passed",
+        "durationMs": 621
+      },
+      {
+        "name": "连续跨文章跳转后，分别返回对应搜索来源",
+        "status": "passed",
+        "durationMs": 1022
+      },
+      {
+        "name": "A10 独立包两轮搜索与刷新复位",
+        "status": "passed",
+        "durationMs": 3053
+      }
+    ]
+  },
+  "shell": {
+    "startTime": "2026-12-17T00:44:29.481Z",
+    "elapsedMs": 9273,
+    "checks": [
+      {
+        "name": "T04 首页四视口收展及侧栏坐标",
+        "status": "passed",
+        "durationMs": 938
+      },
+      {
+        "name": "主站 11 项、库内双栏和工作台参数",
+        "status": "passed",
+        "durationMs": 1342
+      },
+      {
+        "name": "后台长菜单、角色详情、表格翻页与返回",
+        "status": "passed",
+        "durationMs": 2213
+      },
+      {
+        "name": "未授权直达、未知地址和阅读者菜单",
+        "status": "passed",
+        "durationMs": 466
+      },
+      {
+        "name": "表单校验、上下层 Esc、后退取消和确认",
+        "status": "passed",
+        "durationMs": 367
+      },
+      {
+        "name": "通知半选、禁选、时间校验与持久化",
+        "status": "passed",
+        "durationMs": 517
+      },
+      {
+        "name": "全局搜索、浏览器返回及列表已提交条件恢复",
+        "status": "passed",
+        "durationMs": 681
+      },
+      {
+        "name": "搜索和账号浮层定位、焦点循环与遮罩关闭",
+        "status": "passed",
+        "durationMs": 380
+      },
+      {
+        "name": "共享会话撤权，移除详情、浮层、历史和搜索结果",
+        "status": "passed",
+        "durationMs": 1315
+      },
+      {
+        "name": "退出确认、选择身份及返回首页",
+        "status": "passed",
+        "durationMs": 384
+      }
+    ]
+  },
+  "technical": {
+    "M2V01": {
+      "status": "passed",
+      "durationMs": 459,
+      "external": [],
+      "errors": []
+    },
+    "M2V02": {
+      "status": "passed",
+      "durationMs": 650,
+      "external": [],
+      "errors": []
+    },
+    "M2V03": {
+      "status": "passed",
+      "durationMs": 16607,
+      "external": [],
+      "errors": []
+    },
+    "M2V04": {
+      "status": "passed",
+      "durationMs": 738,
+      "external": [],
+      "errors": []
+    },
+    "M2V05": {
+      "status": "passed",
+      "durationMs": 677,
+      "external": [],
+      "errors": []
+    },
+    "M2V06": {
+      "status": "passed",
+      "durationMs": 947,
+      "external": [],
+      "errors": []
+    },
+    "M2V07": {
+      "status": "passed",
+      "durationMs": 711,
+      "external": [],
+      "errors": []
+    },
+    "M2V08": {
+      "status": "passed",
+      "durationMs": 425,
+      "external": [],
+      "errors": []
+    }
+  }
+}
