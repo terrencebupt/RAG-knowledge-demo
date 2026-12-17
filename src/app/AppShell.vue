@@ -82,7 +82,9 @@ const permitted = computed(() => {
     return (
       !!item.value &&
       item.value.kind !== 'folder' &&
-      (item.value.kind === 'qa') === route.path.endsWith('/qa')
+      (route.path.endsWith('/admission-records')
+        ? item.value.access >= 4
+        : (item.value.kind === 'qa') === route.path.endsWith('/qa'))
     )
   if (route.params.folder)
     return (

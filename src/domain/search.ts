@@ -15,7 +15,10 @@ export function matchArticles(rows: ArticleSummary[], raw: string) {
   const keys = new Set<string>()
   return rows.filter((d) => {
     const key = d.libraryId + '/' + d.id
-    if (keys.has(key) || ![d.title, d.text].some((field) => field.toLowerCase().includes(word)))
+    if (
+      keys.has(key) ||
+      ![d.title, d.text, ...(d.similar ?? [])].some((field) => field.toLowerCase().includes(word))
+    )
       return false
     keys.add(key)
     return true

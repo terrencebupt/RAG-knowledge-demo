@@ -3,6 +3,7 @@ import { useRoute } from 'vue-router'
 import { useSession } from '../../application/session'
 import type { Intent } from '../../domain/knowledgeCommands'
 import { available, type LibraryView } from '../../domain/knowledge'
+import { sizeText, MB } from '../../domain/documents'
 import './library.css'
 export function useLibrary() {
   const s = useSession(),
@@ -23,7 +24,7 @@ export function change(lib: LibraryView, intent: Intent, revision = lib.revision
   })
 }
 export const capacity = (lib: LibraryView) =>
-  lib.usedMB + ' MB / ' + (lib.personal ? '1' : '10') + ' GB'
+  (lib.usedMB ? sizeText(lib.usedMB * MB) : '0 MB') + ' / ' + (lib.personal ? '1' : '10') + ' GB'
 export function useCopy() {
   const fallback = ref('')
   async function copy(value: string) {
@@ -36,4 +37,11 @@ export function useCopy() {
     }
   }
   return { copy, fallback }
+}
+export function documentAction(
+  lib: LibraryView,
+  intent: import('../../application/documents').DocumentIntent,
+  revision = lib.revision,
+) {
+  return useSession().act({ kind: 'document', command: { library: lib.id, revision, intent } })
 }

@@ -61,7 +61,7 @@ await writeFile(
 )
 await writeFile(
   join(out, '使用说明.txt'),
-  '在 Apple Silicon Mac 上打开 启动.command，然后用 Chrome 打开 http://127.0.0.1:4173/home 。停止请在终端按 Ctrl+C。\n打开 http://127.0.0.1:4173/knowledge 体验知识库。可先进入差旅制度库查看目录和权限，或创建通用库。文件上传目前只提供操作指引。\n按 ⌘K 搜索“报销”，点左下角头像进入管理中心。切换演示身份可打开 http://127.0.0.1:4173/demo/tools 。\n仅供虚构数据演示。浏览器本地保存数据，复位会清除本项目修改。\n',
+  '在 Apple Silicon Mac 上打开 启动.command，然后用 Chrome 打开 http://127.0.0.1:4173/home 。停止请在终端按 Ctrl+C。\n打开 http://127.0.0.1:4173/knowledge 体验知识库。可先进入差旅制度库查看目录和权限，或创建通用库。进入「全部」上传文件，选择 12 页 PDF 样例，确认导入后可在头像的任务队列查看进度。DOCX、XLSX 仅支持内置样例。\n按 ⌘K 搜索“报销”，点左下角头像进入管理中心。切换演示身份可打开 http://127.0.0.1:4173/demo/tools 。\n仅供虚构数据演示。浏览器本地保存数据，复位会清除本项目修改。\n',
 )
 const manifest = {
   platform: target,

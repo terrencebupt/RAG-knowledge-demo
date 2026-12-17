@@ -37,6 +37,11 @@ const ranked = computed(() =>
 const base = computed(() => '/knowledge/' + props.library.id)
 const notice = ref('')
 const cited = computed(() => docs.value.some((d) => d.id === 'X') && props.library.id === 'A')
+const success = computed(() => docs.value.filter((i) => i.process === '处理完成').length)
+const failures = computed(() => docs.value.filter((i) => i.process === '处理失败').length)
+const parsed = computed(
+  () => docs.value.filter((i) => !i.versions || !!i.versions.at(-1)?.count).length,
+)
 const metrics = computed(() => {
   const total = docs.value.length
   const shown = props.library.id === 'A' && props.library.level >= 5
@@ -45,7 +50,7 @@ const metrics = computed(() => {
     shown ? (cited.value ? 2 : 0) : '—',
     shown ? Number(cited.value) : '—',
     shown && total ? Math.round((Number(cited.value) * 100) / total) + '%' : '—',
-    total ? '100%' : '—',
+    total ? Math.round((100 * parsed.value) / total) + '%' : '—',
   ]
 })
 async function task() {
@@ -98,7 +103,7 @@ function folder() {
         </div>
       </div>
       <div class="caption">
-        处理成功 {{ docs.length }}　失败 0　 ·　{{ capacity(library) }}　 ·　样例统计
+        处理成功 {{ success }}　失败 {{ failures }}　 ·　{{ capacity(library) }}　 ·　样例统计
       </div>
     </section>
     <div v-if="library.task" class="subtle line">
@@ -112,7 +117,12 @@ function folder() {
       class="subtle line"
     >
       <span>暂无文档，可先创建文件夹或上传资料。</span
-      ><button class="action" @click="dialog = '上传指引'"><Upload />上传指引</button>
+      ><button
+        class="action"
+        @click="router.push({ path: base + '/0/folder', state: { upload: true } })"
+      >
+        <Upload />上传文件
+      </button>
     </div>
     <div
       v-for="(row, index) in library.layout"
@@ -133,11 +143,11 @@ function folder() {
               <FolderPlus />新建文件夹
             </button>
             <button
-              v-if="library.level >= 4 && library.type === '通用知识库'"
+              v-if="docs.length && library.level >= 4 && library.type === '通用知识库'"
               class="action"
-              @click="dialog = '上传指引'"
+              @click="router.push({ path: base + '/0/folder', state: { upload: true } })"
             >
-              <Upload />上传指引
+              <Upload />上传文件
             </button>
             <button v-if="library.level >= 5" class="action" @click="dialog = '数据源同步'">
               <RefreshCw />数据源同步
@@ -210,19 +220,8 @@ function folder() {
             ><p>{{ library.summary }}</p>
             <small class="caption">本地样例 · {{ library.created }}</small></template
           ><StatePanel v-else text="暂无摘要样例"
-        /></template>
-        <template v-else
-          ><p>
-            请先确定资料存放的目录和可见范围。通用库支持的样例格式包括 PDF、DOCX、TXT 和
-            XLSX，单批合计不超过 100 MB。
-          </p>
-          <p class="muted">
-            请使用虚构资料。本地演示保存在当前浏览器中，本页仅提供上传前的目录准备。
-          </p>
-          <button class="action" @click="folder">新建文件夹</button></template
-        >
-      </div></SurfaceLayer
-    >
+        /></template></div
+    ></SurfaceLayer>
     <SurfaceLayer v-if="fallback" title="请手动复制 ID" @close="fallback = ''"
       ><input
         class="field"

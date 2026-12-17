@@ -55,7 +55,7 @@ export const docs = [
     text: '演示如何选择会议室和时段。',
   },
 ]
-export type ArticleSummary = (typeof docs)[number]
+export type ArticleSummary = (typeof docs)[number] & { qa?: boolean; similar?: string[] }
 export type Run = {
   id: 'R1' | 'R2'
   state: '失败' | '待提交' | '成功'

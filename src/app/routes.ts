@@ -83,6 +83,8 @@ export const routes: RouteRecordRaw[] = [
   ),
   route(library + '/permission', '权限配置', '/knowledge', 'library', inside),
   route(library + '/recycle', '回收区', '/knowledge', 'library', inside),
+  route(library + '/:item/chunk', '知识切片', '/knowledge', 'library', inside),
+  route(library + '/:item/admission-records', '审核记录', '/knowledge', 'library', inside),
   route(library + '/:item/qa', '问答详情', '/knowledge', 'library', inside),
   ...libraryNav
     .filter(([, suffix]) => suffix !== '0/folder')

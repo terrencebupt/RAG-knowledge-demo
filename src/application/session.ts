@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref, shallowRef } from 'vue'
-import { snapshot, execute, type Action, type Context, type Snapshot } from './service'
+import { tick, snapshot, execute, type Action, type Context, type Snapshot } from './service'
 import { roles, type Role } from '../domain/model'
 
 export const useSession = defineStore('session', () => {
@@ -22,6 +22,25 @@ export const useSession = defineStore('session', () => {
     error.value = fail
     if (!fail) timer = window.setTimeout(() => (notice.value = ''), 4000)
   }
+  let wake: number | undefined
+  function schedule(snap: Snapshot) {
+    clearTimeout(wake)
+    const next = Math.min(snap.due, snap.boundary)
+    if (!snap.active || !Number.isFinite(next)) return
+    wake = window.setTimeout(
+      async () => {
+        if (document.hidden || data.value !== snap) return
+        try {
+          if (snap.due <= Date.now() && (await tick(snap.context)))
+            channel?.postMessage({ kind: 'document' })
+          await refresh(snap.boundary <= Date.now())
+        } catch {
+          notify('处理暂停，请刷新后重试', true)
+        }
+      },
+      Math.min(2147483647, Math.max(5, next - Date.now())),
+    )
+  }
   async function refresh(mask = false) {
     const id = ++request
     if (mask) blocked.value = true
@@ -38,6 +57,7 @@ export const useSession = defineStore('session', () => {
       }
       epoch = next.context.epoch
       data.value = next
+      schedule(next)
       blocked.value = false
     } catch (e) {
       if (id === request) {

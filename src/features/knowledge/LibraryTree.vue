@@ -14,6 +14,8 @@ import {
   Files,
   Settings,
   HardDrive,
+  ScanSearch,
+  CodeXml,
 } from 'lucide-vue-next'
 import { ancestors, available, itemPath, type LibraryView } from '../../domain/knowledge'
 import { capacity } from './library'
@@ -81,6 +83,12 @@ function search() {
     <template v-if="library.level >= 5">
       <RouterLink v-if="!library.personal" class="entry" :to="base + '/permission'"
         ><ShieldCheck />权限配置</RouterLink
+      >
+      <template v-if="library.type === '通用知识库'">
+        <RouterLink class="entry" :to="base + '/debug'"><ScanSearch />知识调试</RouterLink>
+        <RouterLink class="entry" :to="base + '/open-api'"
+          ><CodeXml />API 接口</RouterLink
+        ></template
       >
       <RouterLink class="entry" :to="base + '/setting'"><Settings />基础配置</RouterLink>
     </template>

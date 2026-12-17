@@ -1,4 +1,13 @@
-import { kbHits, kbView } from '../domain/knowledge'
+import {
+  applyDocument,
+  contentFor,
+  nextJob,
+  processDue,
+  readable,
+  type DocumentCommand,
+} from './documents'
+import { published, until } from '../domain/documents'
+import { available, effective, kbHits, kbView } from '../domain/knowledge'
 import { applyKnowledge, type KnowledgeCommand } from '../domain/knowledgeCommands'
 import { transact } from '../infra/database'
 import {
@@ -15,6 +24,7 @@ import {
 
 export type Context = { role: Role; epoch: string; session: number }
 export type Action =
+  | { kind: 'document'; command: DocumentCommand }
   | { kind: 'knowledge'; command: KnowledgeCommand }
   | { kind: 'read'; ids: string[] }
   | { kind: 'save'; revision: number; title: string; commandId: string }
@@ -52,6 +62,8 @@ export const snapshot = (role: Role) =>
       context: { epoch: m.epoch, role, session: m.sessions[role].revision },
       active: allowed,
       seq: m.seq,
+      due: nextJob(m),
+      boundary: nextBoundary(m),
       displayName: m.displayNames?.[role],
       knowledge: kbView(m.knowledge, allowed ? role : 'c'),
       docs: visible(role, m),
@@ -116,11 +128,18 @@ export async function execute(ctx: Context, a: Action) {
       a.kind !== 'login' &&
       a.kind !== 'logout' &&
       a.kind !== 'knowledge' &&
+      a.kind !== 'document' &&
       a.kind !== 'read'
     )
       requireRole('a')
     let message = ''
     switch (a.kind) {
+      case 'document': {
+        const msg = await applyDocument(m, t, ctx.role, a.command)
+        await audit(a.command.intent.op)
+        m.seq++
+        return msg
+      }
       case 'knowledge': {
         const command = a.command
         const now = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 16).replace('T', ' ')
@@ -267,3 +286,73 @@ export async function execute(ctx: Context, a: Action) {
     return message
   })
 }
+function nextBoundary(m: Meta) {
+  const now = Date.now()
+  let next = Infinity
+  for (const l of m.knowledge.libraries)
+    for (const i of l.items) {
+      if (i.kind === 'folder') continue
+      const v = published(i)
+      if (!v) continue
+      const start = Date.parse(v.start + (v.start.length === 10 ? 'T00:00' : '') + '+08:00')
+      if (start > now) next = Math.min(next, start)
+      const end = until(v.end)
+      if (end > now) next = Math.min(next, end)
+    }
+  return next
+}
+export const tick = (ctx: Context) =>
+  transact('readwrite', async (m, t) => {
+    validate(m, ctx)
+    return processDue(m, t, Date.now())
+  })
+export const readVersion = (
+  ctx: Context,
+  library: string,
+  id: string,
+  n: number,
+  download = false,
+) =>
+  transact('readonly', async (m, t) => {
+    validate(m, ctx)
+    const { l, i, v } = readable(m, ctx.role, library, id, n, download)
+    return contentFor(m, t, l, i, v)
+  })
+export const retrieve = (
+  ctx: Context,
+  library: string,
+  question: string,
+  limit: number,
+  weight: number,
+) =>
+  transact('readonly', async (m, t) => {
+    validate(m, ctx)
+    const l = kbView(m.knowledge, ctx.role).libraries.find((l) => l.id === library)
+    if (!l || l.level < 5 || l.state !== '使用中') throw Error('无调试权限')
+    const term = question.trim().toLowerCase()
+    if (!term || !Number.isInteger(limit) || limit < 1 || !(weight >= 0 && weight <= 1))
+      throw Error('请检查调试参数')
+    const results = []
+    for (const i of l.items) {
+      if (i.kind === 'folder' || !available(l, i)) continue
+      const v = published(i)
+      if (!v || !effective(v)) continue
+      const { parts } = await contentFor(m, t, l, i, v, false)
+      const title = [v.title, ...v.similar].some((s) => s.toLowerCase().includes(term))
+      for (const [index, p] of parts.entries()) {
+        const match = p.text.toLowerCase().includes(term)
+        const related = /本次归档|归档要交/.test(term) && p.text.includes('本次归档需交')
+        if (!match && !related && !(title && index === 0)) continue
+        results.push({
+          title: v.title,
+          id: i.id,
+          qa: i.kind === 'qa',
+          version: v.n,
+          ordinal: index + 1,
+          ...p,
+          score: related ? 0.99 : match ? 0.86 + weight * 0.1 : 0.8 - weight * 0.1,
+        })
+      }
+    }
+    return results.sort((a, b) => b.score - a.score).slice(0, limit)
+  })

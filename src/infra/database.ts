@@ -11,6 +11,8 @@ const stores = [
   'receipts',
   'commands',
 ] as const
+export type WriteTable = (name: Table) => IDBPObjectStore<unknown, Table[], Table, 'readwrite'>
+export type ReadTable = (name: Table) => IDBPObjectStore<unknown, Table[], Table, 'readonly'>
 type Table = (typeof stores)[number]
 let conn: Promise<IDBPDatabase> | undefined
 export function database() {

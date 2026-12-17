@@ -1,3 +1,4 @@
+import { beijing, sizeOf, MB, published, type Version, type Period } from './documents'
 import type { Role, ArticleSummary } from './model'
 
 export const types = ['通用知识库', '数据库直连', '结构化知识库'] as const
@@ -58,6 +59,11 @@ export type Item = {
   process: string
   body: string
   views: number
+  versions?: Version[]
+  published?: number
+  labels?: string[]
+  metadata?: string
+  marks?: Partial<Record<Role, { favorite?: boolean; watching?: boolean }>>
 }
 export type Config = {
   embedding: string
@@ -269,22 +275,22 @@ export function available(lib: Library, item: Item) {
     !!ancestors(lib, item.parent)?.every((i) => i.state === '使用中')
   )
 }
-export function effective(i: Item, day: string) {
-  return (!i.start || i.start <= day) && (!i.end || i.end >= day)
+export function effective(i: Period, day = beijing()) {
+  return (
+    (!i.start || i.start <= day) &&
+    (!i.end || (i.end.length === 10 ? i.end >= day.slice(0, 10) : day < i.end))
+  )
 }
-export function kbView(
-  k: Knowledge,
-  who: Role,
-  day = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10),
-) {
+export function kbView(k: Knowledge, who: Role, day = beijing()) {
   const libraries = k.libraries.flatMap((lib) => {
     const level = libraryLevel(lib, who)
     if (level < 2 || (lib.state !== '使用中' && level < 5)) return []
     const items = lib.items.flatMap((item) => {
       const access = itemLevel(lib, item, who)
+      const live = published(item)
       if (
         access < 2 ||
-        (access < 4 && !effective(item, day)) ||
+        (access < 4 && (!live || !effective(live, day))) ||
         (item.state === '已删除' && access < 5)
       )
         return []
@@ -298,7 +304,27 @@ export function kbView(
         )
       )
         return []
-      return [{ ...item, grants: access >= 5 ? item.grants : {}, access }]
+      const visible =
+        access < 4 && live && item.versions
+          ? {
+              ...item,
+              versions: [live],
+              name: live.title,
+              start: live.start,
+              end: live.end,
+              process: live.stage,
+              editor: live.editor,
+              updated: live.at.slice(0, 10),
+            }
+          : item
+      return [
+        {
+          ...visible,
+          marks: { [who]: item.marks?.[who] },
+          grants: access >= 5 ? item.grants : {},
+          access,
+        },
+      ]
     })
     return [
       {
@@ -307,7 +333,7 @@ export function kbView(
         events: level >= 5 ? lib.events : [],
         items,
         // 归档或回收后保留占用量，停用的正文不返回给目录。
-        usedMB: (level >= 5 ? lib.items : items).filter((i) => i.kind !== 'folder').length * 2,
+        usedMB: (level >= 5 ? lib.items : items).reduce((n, i) => n + sizeOf(i), 0) / MB,
         retainedCount: level >= 5 ? lib.items.length : items.length,
         level,
         followed: k.following[who]?.includes(lib.id) ?? false,
@@ -326,15 +352,24 @@ export function kbView(
 }
 export type LibraryView = ReturnType<typeof kbView>['libraries'][number]
 export type ItemView = LibraryView['items'][number]
-export function kbHits(
-  k: Knowledge,
-  who: Role,
-  day = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10),
-): ArticleSummary[] {
+export function kbHits(k: Knowledge, who: Role, day = beijing()): ArticleSummary[] {
   return kbView(k, who, day).libraries.flatMap((lib) =>
-    lib.items
-      .filter((i) => i.kind !== 'folder' && available(lib, i) && effective(i, day))
-      .map((i) => ({ libraryId: lib.id, id: i.id, scope: lib.name, title: i.name, text: i.body })),
+    lib.items.flatMap((i) => {
+      const v = published(i)
+      return i.kind !== 'folder' && available(lib, i) && v && effective(v, day)
+        ? [
+            {
+              libraryId: lib.id,
+              id: i.id,
+              scope: lib.name,
+              title: v.title,
+              text: v.summary,
+              qa: i.kind === 'qa',
+              similar: v.similar,
+            },
+          ]
+        : []
+    }),
   )
 }
 export function itemPath(lib: string, i: Item) {

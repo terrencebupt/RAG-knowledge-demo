@@ -55,7 +55,7 @@ function createHistory() {
       }
     }
   watch(
-    () => session.data?.knowledge.accessRevision,
+    () => session.data?.knowledge.accessRevision + '-' + session.data?.boundary,
     () => {
       if (session.data) snapshot = session.data
       positions.clear()
@@ -136,5 +136,13 @@ function createHistory() {
       incoming = null
     }
   }
-  return { recent, take, navigate, newTab, rendered }
+  return {
+    recent,
+    take,
+    navigate,
+    newTab,
+    rendered,
+    fromSearch: (path: string) =>
+      pending?.path === path || (!!incoming && history.state.aisEntry === initialEntry),
+  }
 }

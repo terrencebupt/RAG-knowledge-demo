@@ -22,6 +22,31 @@ import SurfaceLayer from '../ui/SurfaceLayer.vue'
 import ConfirmBox from '../ui/ConfirmBox.vue'
 import StatePanel from '../ui/StatePanel.vue'
 import { collect } from '../application/service'
+import TaskControl from '../features/knowledge/TaskControl.vue'
+import { available, itemPath } from '../domain/knowledge'
+const tasks = computed(
+  () =>
+    s.data?.knowledge.libraries.flatMap((l) =>
+      l.items
+        .filter((i) => i.access >= 4 && i.versions?.at(-1)?.attempts.length && available(l, i))
+        .map((i) => ({ l, i })),
+    ) ?? [],
+)
+const batches = computed(() => {
+  const groups = new Map<string, typeof tasks.value>()
+  for (const entry of tasks.value) {
+    const key = entry.i.versions!.at(-1)!.batch ?? entry.i.id
+    if (!groups.has(key)) groups.set(key, [])
+    groups.get(key)!.push(entry)
+  }
+  return Array.from(groups, ([id, rows]) => {
+    const count = (stage: string) => rows.filter(({ i }) => i.process === stage).length
+    const success = count('处理完成'),
+      fail = count('处理失败'),
+      cancel = count('已取消')
+    return { id, rows, success, fail, cancel, pending: rows.length - success - fail - cancel }
+  })
+})
 const emit = defineEmits<{ close: [] }>()
 const s = useSession(),
   router = useRouter()
@@ -176,7 +201,21 @@ function ask() {
           <p>{{ s.data.production.run.id }} · {{ s.data.production.run.state }}</p>
           <RouterLink to="/demo/workspace" class="text-action">查看入库任务</RouterLink></template
         >
-        <StatePanel v-else text="暂无任务"
+        <section class="stack" v-for="batch in batches" :key="batch.id">
+          <small class="caption" v-if="batch.rows.length > 1"
+            >本批 {{ batch.rows.length }} 项 · 成功 {{ batch.success }} · 失败 {{ batch.fail }} ·
+            进行中 {{ batch.pending }} · 取消 {{ batch.cancel }} · 跳过 0</small
+          >
+          <div class="kb stack" v-for="{ l, i } in batch.rows" :key="i.id">
+            <RouterLink class="text-action" :to="itemPath(l.id, i)" @click="emit('close')">{{
+              i.name
+            }}</RouterLink><small class="caption"
+              >{{ l.name }} · {{ i.versions?.at(-1)?.at.replace('T', ' ') }} ·
+              {{ i.versions?.at(-1)?.attempts.at(-1)?.id.slice(0, 8) }}</small
+            ><TaskControl detail :item="i" :library="l" />
+          </div>
+        </section>
+        <StatePanel v-if="!tasks.length && !s.data?.production?.run" text="暂无任务"
       /></template>
       <form v-else-if="action === 'AI 助手'" class="stack" @submit.prevent="ask">
         <p>本地帮助 · 预设问答</p>

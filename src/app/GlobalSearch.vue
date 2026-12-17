@@ -42,7 +42,13 @@ function close() {
   show.value = false
   field.value = searchInput('')
 }
-watch([() => route.fullPath, () => session.data?.knowledge.accessRevision], close)
+watch(
+  [
+    () => route.fullPath,
+    () => session.data?.knowledge.accessRevision + '-' + session.data?.boundary,
+  ],
+  close,
+)
 onBeforeUnmount(invalidate)
 function highlight(index: number) {
   active.value = Math.max(0, Math.min(index, matches.value.length - 1))

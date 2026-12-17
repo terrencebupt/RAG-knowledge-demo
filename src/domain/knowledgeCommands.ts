@@ -1,6 +1,7 @@
 import type { Role } from './model'
 import {
   available,
+  ancestors,
   libraryLevel,
   itemLevel,
   makeLibrary,
@@ -96,6 +97,14 @@ function change(lib: Library, who: Role, x: Intent, day: string, categories: str
     case 'delete':
       if (!item && lib.personal) throw Error('个人知识库不可归档或删除')
       if (lib.task) throw Error('存在进行中的同步任务，请先结束任务')
+      if (
+        lib.items.some(
+          (i) =>
+            i.versions?.at(-1)?.due &&
+            (!item || item === i || ancestors(lib, i.parent)?.includes(item)),
+        )
+      )
+        throw Error('请先结束进行中的文档任务')
       if (item) item.state = x.op === 'archive' ? '已归档' : '已删除'
       else lib.state = x.op === 'archive' ? '已归档' : '已删除'
       return x.op === 'archive' ? '已归档' : '已移入回收站'
@@ -108,7 +117,8 @@ function change(lib: Library, who: Role, x: Intent, day: string, categories: str
           throw Error('无法写入此目录')
       }
       const name = x.name.trim()
-      if (!name || charCount(name) > 100) throw Error('请输入 1–100 个字符')
+      const max = item?.kind === 'file' ? 1000 : 100
+      if (!name || charCount(name) > max) throw Error('请输入 1–' + max + ' 个字符')
       if (
         lib.items.some(
           (i) => i !== item && i.parent === parent && i.name === name && i.state !== '已删除',
@@ -121,6 +131,9 @@ function change(lib: Library, who: Role, x: Intent, day: string, categories: str
         return '已创建文件夹'
       }
       item!.name = name
+      for (const version of item!.versions ?? [])
+        if (version.n === item!.published || version === item!.versions?.at(-1))
+          version.title = name
       item!.updated = day
       item!.editor = members[who as keyof typeof members][0]
       return '已重命名'

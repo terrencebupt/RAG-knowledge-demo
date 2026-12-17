@@ -265,12 +265,12 @@ export function calendar(now: Date, name: string) {
     date: `${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日 星期${'日一二三四五六'[now.getDay()]}`,
   }
 }
-export function docPath(d: { libraryId: string; id: string }) {
+export function docPath(d: { libraryId: string; id: string; qa?: boolean }) {
   return (
     '/knowledge/' +
     encodeURIComponent(d.libraryId) +
     '/' +
     encodeURIComponent(d.id) +
-    (d.libraryId === 'A' && d.id === 'Q' ? '/qa' : '/preview')
+    (d.qa || (d.libraryId === 'A' && d.id === 'Q') ? '/qa' : '/preview')
   )
 }

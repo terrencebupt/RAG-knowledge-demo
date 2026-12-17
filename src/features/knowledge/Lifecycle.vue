@@ -1,14 +1,17 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { ancestors, available, type LibraryView, type ItemView } from '../../domain/knowledge'
 import { change } from './library'
 import SurfaceLayer from '../../ui/SurfaceLayer.vue'
 import { useSession } from '../../application/session'
 const props = defineProps<{
   library: LibraryView
+  returnTo?: string
   item?: ItemView
   op: 'archive' | 'restore' | 'delete'
 }>()
+const router = useRouter()
 const close = defineEmits<{ close: [] }>()
 const s = useSession()
 const revision = props.library.revision
@@ -30,6 +33,7 @@ const pick = computed(
     !props.library.items.some((i) => i.id === props.item?.parent && available(props.library, i)),
 )
 async function save() {
+  const path = router.currentRoute.value.fullPath
   if (
     await change(
       props.library,
@@ -40,9 +44,11 @@ async function save() {
       },
       revision,
     )
-  )
+  ) {
+    if (props.returnTo && router.currentRoute.value.fullPath === path)
+      await router.replace(props.returnTo)
     close('close')
-  else error.value = s.notice
+  } else error.value = s.notice
 }
 </script>
 <template>

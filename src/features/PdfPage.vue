@@ -1,22 +1,24 @@
 <script setup lang="ts">
 import { ref, computed, onUnmounted, watch } from 'vue'
-import {
-  getDocument,
-  GlobalWorkerOptions,
-  type PDFDocumentLoadingTask,
-  type RenderTask,
-} from 'pdfjs-dist'
-import workerURL from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
+import { type PDFDocumentLoadingTask, type RenderTask } from 'pdfjs-dist'
+import { workerURL, openPdf } from '../infra/pdf'
 import { ChevronLeft, ChevronRight, Quote, FileText } from 'lucide-vue-next'
 import { useSession } from '../application/session'
-GlobalWorkerOptions.workerSrc = workerURL
+
+const props = defineProps<{
+  source?: Blob
+  embedded?: boolean
+  preview?: boolean
+  initial?: number
+}>()
+const pages = ref(12)
 const emit = defineEmits<{ ready: [] }>()
 const s = useSession()
 const version = ref('v1'),
-  page = ref(1),
-  limited = ref(false),
+  page = ref(props.initial ?? 1),
+  limited = ref(!!props.preview),
   canvas = ref<HTMLCanvasElement>()
-const limit = computed(() => (limited.value ? 10 : 12))
+const limit = computed(() => (limited.value ? Math.min(10, pages.value) : pages.value))
 const state = ref(''),
   text = ref(''),
   retry = ref(0)
@@ -56,10 +58,17 @@ watch(
         if (!check.ok || !check.headers.get('content-type')?.includes('javascript'))
           throw Error('Worker unavailable')
         loadedKey = key
-        task = getDocument({ url: '/samples/X-' + version.value + '.pdf' })
+        const data = await props.source?.arrayBuffer()
+        if (seq !== generation) return
+        task = openPdf(data ? { data } : { url: '/samples/X-' + version.value + '.pdf' })
       }
       const doc = await task.promise
       if (seq !== generation) return
+      pages.value = doc.numPages
+      if (page.value > limit.value) {
+        page.value = limit.value
+        return
+      }
       const current = await doc.getPage(page.value)
       if (seq !== generation) return
       const viewport = current.getViewport({ scale: 1.6 })
@@ -90,7 +99,7 @@ onUnmounted(() => {
 })
 </script>
 <template>
-  <div class="heading">
+  <div v-if="!embedded" class="heading">
     <div>
       <h1>文档预览</h1>
       <p>差旅制度库　/　文件 X</p>
@@ -100,13 +109,25 @@ onUnmounted(() => {
       ><button :class="{ primary: !limited }" @click="limited = false">完整阅读</button>
     </div>
   </div>
-  <div v-if="available" class="grid pdf">
+  <div v-if="available" :class="embedded ? 'embedded' : 'grid pdf'">
     <section class="paper">
-      <div class="bar">
+      <div v-if="!embedded" class="bar">
         <FileText />出差样例甲.pdf<span class="spacer"></span
         ><button aria-label="上一页" :disabled="page === 1" @click="page--"><ChevronLeft /></button
         ><span>{{ page }} / {{ limit }}</span
         ><button aria-label="下一页" :disabled="page === limit" @click="page++">
+          <ChevronRight />
+        </button>
+      </div>
+      <div v-if="embedded" class="fields pdfnav">
+        <button class="icon-btn" aria-label="上一页" :disabled="page <= 1" @click="page--">
+          <ChevronLeft />
+        </button>
+        <select class="field" aria-label="选择页码" v-model="page">
+          <option v-for="n in limit" :key="n" :value="n">{{ n }}</option>
+        </select>
+        <span>/ {{ limit }} 页</span
+        ><button class="icon-btn" aria-label="下一页" :disabled="page >= limit" @click="page++">
           <ChevronRight />
         </button>
       </div>
@@ -116,7 +137,7 @@ onUnmounted(() => {
       </div>
       <canvas v-show="state === '就绪'" ref="canvas" :aria-label="text"></canvas>
     </section>
-    <div class="stack">
+    <div v-if="!embedded" class="stack">
       <section>
         <div class="sectionTop">
           <h2>文档版本</h2>
@@ -141,3 +162,33 @@ onUnmounted(() => {
   </div>
   <section v-else>资料暂不可访问</section>
 </template>
+<style scoped>
+.embedded {
+  background: #f3f4f7;
+  min-height: 100%;
+  padding-bottom: 14px;
+}
+.pdfnav {
+  position: sticky;
+  top: 0;
+  justify-content: center;
+  background: white;
+  border-bottom: 1px solid var(--line);
+  padding: 5px;
+  font-size: 13px;
+}
+.pdfnav .field {
+  width: auto;
+  height: 30px;
+}
+.embedded canvas {
+  display: block;
+  width: min(94%, 760px);
+  margin: 12px auto;
+  box-shadow: 0 1px 6px #26335424;
+}
+.empty {
+  text-align: center;
+  padding: 24px;
+}
+</style>

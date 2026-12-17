@@ -21,7 +21,12 @@ import {
 } from '../../domain/knowledge'
 import { useSession } from '../../application/session'
 import { tableHistory } from '../../app/pageHistory'
-import { change } from './library'
+import { sizeOf, sizeText, periodText } from '../../domain/documents'
+import ConfirmBox from '../../ui/ConfirmBox.vue'
+import ImportDialog from './ImportDialog.vue'
+import QaDialog from './QaDialog.vue'
+import TaskControl from './TaskControl.vue'
+import { change, documentAction } from './library'
 import MoreMenu from './MoreMenu.vue'
 import Pager from './Pager.vue'
 import Lifecycle from './Lifecycle.vue'
@@ -34,6 +39,22 @@ const s = useSession(),
   router = useRouter()
 const parent = String(route.params.folder ?? '0'),
   trash = route.path.endsWith('/recycle')
+const mode = ref('')
+function purge(id: string) {
+  target.value = id
+  mode.value = '彻底移除'
+}
+async function confirmPurge() {
+  if (
+    current.value &&
+    (await documentAction(props.library, { op: 'purge', item: current.value.id }))
+  )
+    mode.value = ''
+}
+function finish() {
+  mode.value = ''
+  reset()
+}
 const path = computed(() => ancestors(props.library, parent) ?? [])
 const dir = computed(() => props.library.items.find((i) => i.id === parent))
 const writable = computed(
@@ -110,13 +131,15 @@ const rows = computed(() => {
         : i.parent === parent &&
           i.state !== '已删除' &&
           (q.status === '全部' || i.state === q.status)) &&
-      i.name.toLowerCase().includes(q.term.toLowerCase()) &&
+      [i.name, ...(i.versions?.at(-1)?.similar ?? [])].some((t) =>
+        t.toLowerCase().includes(q.term.toLowerCase()),
+      ) &&
       (!q.editor || [i.author, i.editor].some((n) => n.includes(q.editor))) &&
       (q.process === '全部' || q.process === i.process) &&
       range(i.created, q.created, q.createdEnd) &&
       range(i.updated, q.updated, q.updatedEnd) &&
       (!q.start || !i.end || i.end >= q.start) &&
-      (!q.end || !i.start || i.start <= q.end),
+      (!q.end || !i.start || i.start.slice(0, 10) <= q.end),
   )
   if (sort.value) {
     const field = Math.abs(sort.value) === 1 ? 'created' : 'updated'
@@ -195,19 +218,23 @@ function values(i: ItemView) {
   return [
     i.created,
     i.updated,
-    i.start ? i.start + ' 至 ' + i.end : '永久有效',
+    periodText(i),
     i.author,
     i.editor,
-    i.kind === 'folder' ? '—' : '2 MB',
+    i.kind === 'folder' ? '—' : sizeText(sizeOf(i)),
     Object.keys(i.grants).length ? '单独设置' : '继承',
-    0,
+    Number(!!i.marks?.[s.role]?.watching),
     i.views,
     0,
     0,
-    0,
+    Number(!!i.marks?.[s.role]?.favorite),
   ]
 }
 onMounted(async () => {
+  if (writable.value && history.state.upload) {
+    mode.value = '上传文件'
+    history.replaceState({ ...history.state, upload: false }, '')
+  }
   if (writable.value && history.state.newFolder) {
     history.replaceState({ ...history.state, newFolder: false }, '')
     openDialog('新建文件夹')
@@ -265,14 +292,21 @@ onBeforeUnmount(() =>
           <Settings2 />高级筛选
         </button>
         <button type="button" class="plain" @click="reset">重置</button>
-        <button
-          v-if="writable"
-          class="action primary push"
-          type="button"
-          @click="openDialog('新建文件夹')"
-        >
+        <button v-if="writable" class="action push" type="button" @click="openDialog('新建文件夹')">
           <Plus />新建文件夹
         </button>
+        <template v-if="writable"
+          ><button
+            v-for="label in ['新建 QA 对', '上传文件夹', '上传文件']"
+            :key="label"
+            type="button"
+            class="action"
+            :class="{ primary: label === '上传文件' }"
+            @click="mode = label"
+          >
+            {{ label }}
+          </button></template
+        >
         <button type="button" class="icon-btn" aria-label="表头设置" popovertarget="columns">
           <Columns3 />
         </button>
@@ -377,9 +411,11 @@ onBeforeUnmount(() =>
                 /><span class="cut">{{ i.name }}</span></button
               ><small v-if="i.state === '已归档'"> 已归档</small>
             </td>
-            <td>{{ i.process }}</td>
+            <td><TaskControl :item="i" :library="library" /></td>
             <td v-if="library.type !== '结构化知识库'">
-              <span class="tag-small">{{ i.kind === 'folder' ? '—' : '已发布' }}</span>
+              <span class="tag-small">{{
+                i.kind === 'folder' ? '—' : (i.versions?.at(-1)?.admission ?? '免准入')
+              }}</span>
             </td>
             <template v-for="(value, index) in values(i)" :key="index"
               ><td v-if="columns.includes(index)">{{ value }}</td></template
@@ -392,6 +428,13 @@ onBeforeUnmount(() =>
               >
                 恢复
               </button>
+              <button
+                v-if="trash && i.kind !== 'folder' && i.access >= 5"
+                class="text-action danger"
+                @click="purge(i.id)"
+              >
+                彻底移除
+              </button>
               <MoreMenu v-else-if="i.access >= 4 && i.state === '使用中'" :label="i.name"
                 ><button @click="openDialog('重命名', i)">重命名</button>
                 <template v-if="i.access >= 5"
@@ -399,7 +442,7 @@ onBeforeUnmount(() =>
                   ><button @click="setLife('archive', i)">归档</button
                   ><button class="danger" @click="setLife('delete', i)">删除</button></template
                 > </MoreMenu
-              ><span v-else>—</span>
+              ><span v-else-if="i.state === '使用中'">—</span>
             </td>
           </tr>
         </tbody>
@@ -407,6 +450,29 @@ onBeforeUnmount(() =>
       <StatePanel v-if="!rows.length" :text="trash ? '回收区为空' : '暂无匹配的目录项'" />
     </div>
     <Pager v-model="page" :size="10" :total="rows.length" />
+    <ImportDialog
+      v-if="writable && mode.startsWith('上传')"
+      :folder="mode === '上传文件夹'"
+      :library="library"
+      :parent="parent"
+      @close="mode = ''"
+      @done="finish"
+    />
+    <QaDialog
+      v-if="writable && mode === '新建 QA 对'"
+      :library="library"
+      :parent="parent"
+      @close="mode = ''"
+      @done="router.push(root + '/' + $event + '/qa')"
+    />
+    <ConfirmBox
+      v-if="mode === '彻底移除' && current"
+      title="彻底移除"
+      accept="确认移除"
+      @close="mode = ''"
+      @confirm="confirmPurge"
+      >永久移除「{{ current.name }}」及其全部版本，无法恢复。</ConfirmBox
+    >
     <AccessWindow
       v-if="dialog === '权限' && current && current.access >= 5"
       :library="library"
