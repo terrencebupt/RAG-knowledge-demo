@@ -180,7 +180,9 @@ test('未授权直达、未知地址和阅读者菜单', async ({ page }) => {
   await page.addInitScript(() => sessionStorage.setItem('ais.role', 'b'))
   for (const path of [
     '/setting/role/a',
-    '/knowledge/A/X/preview',
+    // DEV05 中乙通过团队继承 A 的阅读权，S 仍是仅甲可见的库。
+    '/knowledge/S/X/preview',
+    '/knowledge/A/permission',
     '/knowledge/finance/setting',
     '/flow/add/P',
   ]) {

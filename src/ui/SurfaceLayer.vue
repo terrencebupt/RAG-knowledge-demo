@@ -5,6 +5,7 @@ const props = withDefaults(
   defineProps<{
     title: string
     mode?: 'modal' | 'drawer' | 'search' | 'menu'
+    height?: number
     width?: number
     locked?: boolean
   }>(),
@@ -14,6 +15,10 @@ const emit = defineEmits<{ close: [] }>()
 const dialog = ref<HTMLDialogElement>()
 const trigger = document.activeElement
 const entry = history.state?.aisEntry
+const composing = ref(false)
+function cancel() {
+  if (!composing.value) emit('close')
+}
 function dismiss(e: MouseEvent) {
   if (props.locked || e.target !== dialog.value) return
   const r = dialog.value.getBoundingClientRect()
@@ -78,10 +83,12 @@ onBeforeUnmount(() => {
     <dialog
       ref="dialog"
       :class="['surface', mode]"
-      :style="{ width: props.width + 'px' }"
+      :style="{ width: props.width + 'px', height: props.height ? props.height + 'px' : undefined }"
       :aria-label="title"
       @keydown="key"
-      @cancel.prevent
+      @compositionstart="composing = true"
+      @compositionend="composing = false"
+      @cancel.prevent="cancel"
       @click="dismiss"
     >
       <template v-if="mode === 'modal' || mode === 'drawer'">
@@ -155,6 +162,7 @@ footer {
   outline: none;
 }
 .layer-body {
+  flex: 1 1 auto;
   overflow: auto;
   overscroll-behavior: contain;
   padding: 22px;

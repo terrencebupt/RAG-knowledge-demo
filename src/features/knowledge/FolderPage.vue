@@ -1,0 +1,494 @@
+<script setup lang="ts">
+import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import {
+  Folder,
+  FileText,
+  MessageSquare,
+  ChevronRight,
+  Search,
+  Settings2,
+  RefreshCw,
+  Plus,
+  Columns3,
+} from 'lucide-vue-next'
+import {
+  ancestors,
+  itemPath,
+  processes,
+  type LibraryView,
+  type ItemView,
+} from '../../domain/knowledge'
+import { useSession } from '../../application/session'
+import { tableHistory } from '../../app/pageHistory'
+import { change } from './library'
+import MoreMenu from './MoreMenu.vue'
+import Pager from './Pager.vue'
+import Lifecycle from './Lifecycle.vue'
+import AccessWindow from './AccessWindow.vue'
+import SurfaceLayer from '../../ui/SurfaceLayer.vue'
+import StatePanel from '../../ui/StatePanel.vue'
+const props = defineProps<{ library: LibraryView }>()
+const s = useSession(),
+  route = useRoute(),
+  router = useRouter()
+const parent = String(route.params.folder ?? '0'),
+  trash = route.path.endsWith('/recycle')
+const path = computed(() => ancestors(props.library, parent) ?? [])
+const dir = computed(() => props.library.items.find((i) => i.id === parent))
+const writable = computed(
+  () =>
+    !trash &&
+    props.library.type === '通用知识库' &&
+    (dir.value?.access ?? props.library.level) >= 4,
+)
+const root = '/knowledge/' + props.library.id
+const cache = tableHistory('folder'),
+  saved = cache.saved
+const defaults = () => ({
+  term: '',
+  editor: '',
+  status: '使用中',
+  process: '全部',
+  start: '',
+  end: '',
+  created: '',
+  createdEnd: '',
+  updated: '',
+  updatedEnd: '',
+})
+const committed = ref<ReturnType<typeof defaults>>(saved ? JSON.parse(saved.term) : defaults())
+const draft = ref({ ...committed.value }),
+  advanced = ref(false),
+  issue = ref(''),
+  page = ref(saved?.page ?? 1),
+  sort = ref(saved?.sort ?? 0),
+  selected = ref<string[]>([])
+const columnNames = [
+  '创建时间',
+  '更新时间',
+  '生效时间',
+  '创建者',
+  '修改人',
+  '文件大小',
+  '继承状态',
+  '关注',
+  '阅读',
+  '评论',
+  '点赞',
+  '收藏',
+]
+const key = 'ais.columns.' + s.data!.context.epoch + '.' + s.role + '.' + props.library.type
+function columnChoices() {
+  try {
+    const stored: unknown = JSON.parse(localStorage.getItem(key) ?? 'null')
+    if (
+      Array.isArray(stored) &&
+      stored.every((n) => Number.isInteger(n) && n >= 0 && n < columnNames.length)
+    )
+      return stored as number[]
+  } catch {
+    /* 偏好损坏不影响目录读取 */
+  }
+  return [0, 1, 2, 3, 4, 5]
+}
+const columns = ref(columnChoices())
+watch(columns, (value) => localStorage.setItem(key, JSON.stringify(value)), { deep: true })
+const ranges = [
+  ['生效时间', 'start', 'end'],
+  ['创建时间', 'created', 'createdEnd'],
+  ['更新时间', 'updated', 'updatedEnd'],
+] as const
+const rows = computed(() => {
+  const q = committed.value
+  const range = (value: string, from: string, to: string) =>
+    (!from || value >= from) && (!to || value <= to)
+  const list = props.library.items.filter(
+    (i) =>
+      (trash
+        ? i.state === '已删除'
+        : i.parent === parent &&
+          i.state !== '已删除' &&
+          (q.status === '全部' || i.state === q.status)) &&
+      i.name.toLowerCase().includes(q.term.toLowerCase()) &&
+      (!q.editor || [i.author, i.editor].some((n) => n.includes(q.editor))) &&
+      (q.process === '全部' || q.process === i.process) &&
+      range(i.created, q.created, q.createdEnd) &&
+      range(i.updated, q.updated, q.updatedEnd) &&
+      (!q.start || !i.end || i.end >= q.start) &&
+      (!q.end || !i.start || i.start <= q.end),
+  )
+  if (sort.value) {
+    const field = Math.abs(sort.value) === 1 ? 'created' : 'updated'
+    list.sort((a, b) => sort.value * a[field].localeCompare(b[field]))
+  }
+  return list
+})
+const shown = computed(() => rows.value.slice((page.value - 1) * 10, page.value * 10))
+const target = ref(''),
+  name = ref(''),
+  dialog = ref(''),
+  revision = ref(0)
+const current = computed(() => props.library.items.find((i) => i.id === target.value))
+const lifecycle = ref<'archive' | 'delete' | 'restore'>()
+const focused = ref<string>()
+watch([page, committed, sort], () => (selected.value = []))
+watch(shown, (items) => {
+  selected.value = selected.value.filter((id) => items.some((i) => i.id === id))
+})
+function submit() {
+  for (const [label, from, to] of ranges)
+    if (draft.value[from] && draft.value[to] && draft.value[from] > draft.value[to]) {
+      issue.value = label + '结束日期不能早于开始日期'
+      advanced.value = true
+      return
+    }
+  issue.value = ''
+  committed.value = {
+    ...draft.value,
+    term: draft.value.term.trim(),
+    editor: draft.value.editor.trim(),
+  }
+  page.value = 1
+}
+function reset() {
+  draft.value = defaults()
+  sort.value = 0
+  submit()
+}
+function order(index: number) {
+  sort.value = sort.value === -index ? index : -index
+  page.value = 1
+}
+function openDialog(text: string, item?: ItemView) {
+  target.value = item?.id ?? ''
+  name.value = item?.name ?? ''
+  revision.value = props.library.revision
+  dialog.value = text
+}
+function setLife(op: NonNullable<typeof lifecycle.value>, item: ItemView) {
+  target.value = item.id
+  lifecycle.value = op
+}
+async function save() {
+  if (
+    await change(
+      props.library,
+      dialog.value === '新建文件夹'
+        ? { op: 'folder', name: name.value, key: crypto.randomUUID(), parent }
+        : { op: 'rename', item: target.value, name: name.value },
+      revision.value,
+    )
+  )
+    dialog.value = ''
+}
+async function refresh() {
+  await s.refresh()
+  if (!s.blocked) s.notify('处理状态已刷新')
+}
+function go(i: ItemView) {
+  if (i.state !== '使用中') return
+  focused.value = i.id
+  router.push(itemPath(props.library.id, i))
+}
+function values(i: ItemView) {
+  return [
+    i.created,
+    i.updated,
+    i.start ? i.start + ' 至 ' + i.end : '永久有效',
+    i.author,
+    i.editor,
+    i.kind === 'folder' ? '—' : '2 MB',
+    Object.keys(i.grants).length ? '单独设置' : '继承',
+    0,
+    i.views,
+    0,
+    0,
+    0,
+  ]
+}
+onMounted(async () => {
+  if (writable.value && history.state.newFolder) {
+    history.replaceState({ ...history.state, newFolder: false }, '')
+    openDialog('新建文件夹')
+  }
+  page.value = Math.max(1, Math.min(page.value, Math.ceil(rows.value.length / 10)))
+  await nextTick()
+  if (saved?.focus)
+    document
+      .querySelector<HTMLElement>('[data-kb-row="' + CSS.escape(saved.focus) + '"]')
+      ?.focus({ preventScroll: true })
+})
+onBeforeUnmount(() =>
+  cache.save({
+    term: JSON.stringify(committed.value),
+    from: '',
+    to: '',
+    size: 10,
+    page: page.value,
+    sort: sort.value,
+    focus: focused.value,
+  }),
+)
+</script>
+<template>
+  <div class="inner stack">
+    <div class="fields">
+      <h1 v-if="trash">回收区</h1>
+      <template v-else
+        ><RouterLink :to="root + '/0/folder'">全部</RouterLink>
+        <template v-for="f in path" :key="f.id"
+          ><ChevronRight :size="14" /><RouterLink :to="itemPath(library.id, f)">{{
+            f.name
+          }}</RouterLink></template
+        >
+      </template>
+    </div>
+    <form class="stack" @submit.prevent="submit">
+      <div class="fields">
+        <input
+          class="field"
+          style="width: 215px"
+          type="search"
+          placeholder="文档名称"
+          aria-label="文档名称"
+          v-model="draft.term"
+        />
+        <button class="action"><Search />查询</button>
+        <button
+          v-if="!trash"
+          type="button"
+          class="action"
+          :aria-expanded="advanced"
+          @click="advanced = !advanced"
+        >
+          <Settings2 />高级筛选
+        </button>
+        <button type="button" class="plain" @click="reset">重置</button>
+        <button
+          v-if="writable"
+          class="action primary push"
+          type="button"
+          @click="openDialog('新建文件夹')"
+        >
+          <Plus />新建文件夹
+        </button>
+        <button type="button" class="icon-btn" aria-label="表头设置" popovertarget="columns">
+          <Columns3 />
+        </button>
+        <div popover="auto" id="columns">
+          <label v-for="(c, i) in columnNames" :key="c"
+            ><input type="checkbox" :value="i" v-model="columns" /> {{ c }}</label
+          >
+        </div>
+      </div>
+      <div v-if="advanced" class="subtle stack">
+        <div class="fields">
+          <input
+            class="field"
+            style="width: 180px"
+            v-model="draft.editor"
+            placeholder="编辑者"
+            aria-label="编辑者"
+          />
+          <label
+            >可用状态
+            <select v-model="draft.status" class="field" aria-label="可用状态">
+              <option>全部</option>
+              <option>使用中</option>
+              <option>已归档</option>
+            </select></label
+          >
+          <label
+            >处理状态
+            <select v-model="draft.process" class="field" aria-label="处理状态">
+              <option v-for="v in processes" :key="v">{{ v }}</option>
+            </select></label
+          >
+        </div>
+        <div class="fields" v-for="[label, from, to] in ranges" :key="from">
+          {{ label
+          }}<input
+            class="field"
+            type="date"
+            :aria-label="label + '开始'"
+            v-model="draft[from]"
+          />至<input class="field" type="date" :aria-label="label + '结束'" v-model="draft[to]" />
+        </div>
+      </div>
+      <p v-if="issue" class="field-error" role="alert">{{ issue }}</p>
+    </form>
+    <div v-if="selected.length" class="fields caption">
+      已选 {{ selected.length }} 项
+      <button class="text-action" @click="selected = []">取消选择</button>
+    </div>
+    <div class="folder-table">
+      <table>
+        <thead>
+          <tr>
+            <th>
+              <input
+                type="checkbox"
+                aria-label="全选本页"
+                :disabled="!shown.length"
+                :checked="shown.length > 0 && shown.length === selected.length"
+                :indeterminate="!!selected.length && selected.length < shown.length"
+                @change="selected = selected.length === shown.length ? [] : shown.map((i) => i.id)"
+              />
+            </th>
+            <th>名称</th>
+            <th>
+              处理状态<button class="icon-btn" aria-label="刷新处理状态" @click="refresh">
+                <RefreshCw />
+              </button>
+            </th>
+            <th v-if="library.type !== '结构化知识库'">准入状态</th>
+            <template v-for="(v, index) in columnNames" :key="v"
+              ><th v-if="columns.includes(index)">
+                <button v-if="index < 2" @click="order(index + 1)">
+                  {{ v }} {{ Math.abs(sort) === index + 1 ? (sort > 0 ? '↑' : '↓') : '↕' }}</button
+                ><template v-else>{{ v }}</template>
+              </th></template
+            >
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="i in shown" :key="i.id">
+            <td>
+              <input
+                v-model="selected"
+                type="checkbox"
+                :value="i.id"
+                :aria-label="'选择 ' + i.name"
+              />
+            </td>
+            <td>
+              <button
+                class="plain"
+                :disabled="i.state !== '使用中'"
+                :data-kb-row="i.id"
+                :title="i.name"
+                @click="go(i)"
+              >
+                <component
+                  :is="i.kind === 'folder' ? Folder : i.kind === 'qa' ? MessageSquare : FileText"
+                  :size="16"
+                /><span class="cut">{{ i.name }}</span></button
+              ><small v-if="i.state === '已归档'"> 已归档</small>
+            </td>
+            <td>{{ i.process }}</td>
+            <td v-if="library.type !== '结构化知识库'">
+              <span class="tag-small">{{ i.kind === 'folder' ? '—' : '已发布' }}</span>
+            </td>
+            <template v-for="(value, index) in values(i)" :key="index"
+              ><td v-if="columns.includes(index)">{{ value }}</td></template
+            >
+            <td>
+              <button
+                class="text-action"
+                v-if="i.state !== '使用中' && i.access >= 5"
+                @click="setLife('restore', i)"
+              >
+                恢复
+              </button>
+              <MoreMenu v-else-if="i.access >= 4 && i.state === '使用中'" :label="i.name"
+                ><button @click="openDialog('重命名', i)">重命名</button>
+                <template v-if="i.access >= 5"
+                  ><button @click="openDialog('权限', i)">权限</button
+                  ><button @click="setLife('archive', i)">归档</button
+                  ><button class="danger" @click="setLife('delete', i)">删除</button></template
+                > </MoreMenu
+              ><span v-else>—</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <StatePanel v-if="!rows.length" :text="trash ? '回收区为空' : '暂无匹配的目录项'" />
+    </div>
+    <Pager v-model="page" :size="10" :total="rows.length" />
+    <AccessWindow
+      v-if="dialog === '权限' && current && current.access >= 5"
+      :library="library"
+      :target="current"
+      @close="dialog = ''"
+    />
+    <SurfaceLayer v-if="dialog && dialog !== '权限'" :title="dialog" @close="dialog = ''">
+      <form class="stack" @submit.prevent="save">
+        <input class="field" aria-label="名称" data-first placeholder="请输入名称" v-model="name" />
+        <p v-if="s.error" class="field-error" role="alert">{{ s.notice }}</p>
+        <button class="action solid" :disabled="s.busy">保存</button>
+      </form>
+    </SurfaceLayer>
+    <Lifecycle
+      v-if="lifecycle && current"
+      :item="current"
+      :library="library"
+      :op="lifecycle"
+      @close="lifecycle = undefined"
+    />
+  </div>
+</template>
+<style scoped>
+.subtle .field {
+  width: 158px;
+}
+.folder-table {
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+table {
+  width: 100%;
+  border-spacing: 0;
+  text-align: left;
+  white-space: nowrap;
+  font-size: 13px;
+}
+td,
+th {
+  padding: 9px 13px;
+  border-bottom: 1px solid var(--line);
+}
+th {
+  background: var(--aside);
+  color: var(--muted);
+  font-weight: 500;
+}
+tr:last-child td {
+  border: 0;
+}
+td {
+  height: 49px;
+  background: white;
+}
+tr:hover td {
+  background: var(--aside);
+}
+td:last-child,
+th:last-child {
+  position: sticky;
+  right: 0;
+  box-shadow: -6px 0 8px -7px #18181b44;
+  text-align: center;
+}
+td:nth-child(2) {
+  min-width: 190px;
+}
+td .cut {
+  max-width: 235px;
+}
+#columns {
+  width: 155px;
+  margin: 0;
+  inset: 110px 32px auto auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px;
+  box-shadow: 0 4px 16px #1112;
+}
+#columns label {
+  display: block;
+  padding: 5px;
+}
+</style>

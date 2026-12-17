@@ -12,6 +12,7 @@ import samples from '../../docs/reference/02f-samples.json'
 const s = useSession(),
   route = useRoute(),
   router = useRouter()
+const asked = ref(false)
 const active = ref<RecordItem>(),
   confirm = ref<string[]>()
 const area = computed(() => String(route.meta.menu)),
@@ -25,7 +26,13 @@ const libraries = computed(() =>
       id,
       count: docs.value.filter((d) => d.libraryId === id).length,
     }))
-    .concat(s.role === 'a' ? [{ name: '差旅制度库', id: 'A', count: 1 }] : []),
+    .concat(
+      (s.data?.knowledge.libraries ?? []).map((l) => ({
+        name: l.name,
+        id: l.id,
+        count: l.items.length,
+      })),
+    ),
 )
 const name = computed(() =>
   route.params.library ? libraries.value.find((l) => l.id === route.params.library)?.name : '',
@@ -52,8 +59,8 @@ const rows = computed<RecordItem[]>(() => {
     }))
   if (page === '/workbench') {
     if (route.meta.module === 1 && route.query.type !== 'doc')
-      return libraries.value
-        .slice(0, 1)
+      return (s.data?.knowledge.libraries ?? [])
+        .filter((l) => l.followed && l.state === '使用中')
         .map((l) => row(l.id, l.name, '知识库', '已关注', '', '/knowledge/' + l.id + '/home'))
     if (route.meta.module === 2 || route.meta.module === 3)
       return docs.value
@@ -69,17 +76,6 @@ const rows = computed<RecordItem[]>(() => {
     if (route.path.endsWith('/health'))
       return [row('issues', '待处理任务', name.value ?? '', '查看', '', route.path + '/issues')]
     if (route.path.endsWith('/home') || route.path.endsWith('/folder')) {
-      if (route.params.library === 'A')
-        return [
-          row(
-            'X',
-            s.data?.production?.title ?? '出差样例甲',
-            'PDF',
-            'v1',
-            '',
-            '/knowledge/A/X/preview',
-          ),
-        ]
       return docs.value
         .filter((d) => d.libraryId === route.params.library)
         .map((d) => row(d.id, d.title, d.scope, '可阅读', d.text, docPath(d)))
@@ -104,7 +100,7 @@ const rows = computed<RecordItem[]>(() => {
       ),
     ]
   }
-  if (page === '/agent')
+  if (page === '/agent' && s.data?.knowledge.canAsk)
     return ['差旅助手', '办公助手'].map((label, i) =>
       row(
         'GH'[i],
@@ -114,6 +110,7 @@ const rows = computed<RecordItem[]>(() => {
         i ? '查询会议室预约与远程办公说明。' : '核对差旅申请与归档材料。',
       ),
     )
+  if (page === '/agent') return []
   if (route.meta.layout === 'admin') {
     if (page === '/setting/role') {
       if (!route.params.id)
@@ -227,6 +224,7 @@ function open(r: RecordItem) {
     router.push(r.path)
     return
   }
+  asked.value = false
   active.value = r
   if (inbox.value && !r.disabled) void s.act({ kind: 'read', ids: [r.id] })
 }
@@ -235,7 +233,7 @@ async function mark() {
     confirm.value = undefined
 }
 watch(
-  () => s.data?.authRevision,
+  () => [s.data?.authRevision, s.data?.knowledge.accessRevision],
   () => (active.value = undefined),
 )
 </script>
@@ -260,17 +258,10 @@ watch(
         全部标为已读
       </button>
     </div>
-    <div v-if="route.path === '/knowledge'" class="tiles">
-      <RouterLink
-        v-for="l in libraries"
-        :key="l.id"
-        class="tile pane"
-        :to="'/knowledge/' + l.id + '/home'"
-        ><Database /><b>{{ l.name }}</b
-        ><small class="caption">{{ l.count }} 篇文档</small><ChevronRight
+    <div v-if="route.path === '/workbench'" class="tiles">
+      <RouterLink v-if="s.role === 'a'" class="tile pane" to="/knowledge/personal/home"
+        ><Database /><b>个人知识库</b><small class="caption">1 GB</small><ChevronRight
       /></RouterLink>
-    </div>
-    <div v-else-if="route.path === '/workbench'" class="tiles">
       <RouterLink v-for="m in modules" :key="m.slug" class="tile pane" :to="modulePath(m.slug)"
         ><PanelsTopLeft /><b>{{ m.label }}</b
         ><small class="caption">全部</small><ChevronRight
@@ -295,6 +286,19 @@ watch(
       <div class="stack">
         <div class="muted">{{ active.category }} · {{ active.date ?? active.id }}</div>
         <p>{{ active.detail }}</p>
+        <template v-if="area === '/agent' && s.data?.knowledge.canAsk">
+          <button class="action" @click="asked = true">
+            {{ active.id === 'G' ? '出行前要做哪些准备？' : '如何预约会议室？' }}
+          </button>
+          <p v-if="asked" role="status">
+            本地样例答复 ·
+            {{
+              active.id === 'G'
+                ? '请提前申请，核对行程与预算，返程后按流程归档。'
+                : '请选择可用时段并确认参会人数。'
+            }}
+          </p>
+        </template>
       </div>
     </SurfaceLayer>
     <ConfirmBox

@@ -63,6 +63,11 @@ export async function transact<T, Mode extends 'readonly' | 'readwrite'>(
   try {
     const meta: Meta = await tx.objectStore('meta').get('active')
     if (!meta?.epoch) throw Error('样本结构异常，已停止写入')
+    if (!meta.knowledge) {
+      const defaults = seed()
+      meta.knowledge = defaults.knowledge
+      meta.sessions = { ...defaults.sessions, ...meta.sessions }
+    }
     const result = await fn(meta, (key) => tx.objectStore(key))
     const table = tx.objectStore('meta')
     if (mode === 'readwrite' && table.put) await table.put(meta, 'active')

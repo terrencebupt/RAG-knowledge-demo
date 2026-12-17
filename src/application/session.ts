@@ -1,11 +1,11 @@
 import { defineStore } from 'pinia'
 import { ref, shallowRef } from 'vue'
 import { snapshot, execute, type Action, type Context, type Snapshot } from './service'
-import type { Role } from '../domain/model'
+import { roles, type Role } from '../domain/model'
 
 export const useSession = defineStore('session', () => {
   const saved = sessionStorage.getItem('ais.role')
-  const role = ref<Role>(saved === 'b' || saved === 'c' ? saved : 'a')
+  const role = ref<Role>(saved && Object.hasOwn(roles, saved) ? (saved as Role) : 'a')
   const data = shallowRef<Snapshot>()
   const notice = ref(''),
     error = ref(false),
@@ -31,7 +31,7 @@ export const useSession = defineStore('session', () => {
       if (epoch && epoch !== next.context.epoch) {
         role.value = 'a'
         sessionStorage.removeItem('ais.role')
-        for (const role of ['a', 'b', 'c']) sessionStorage.removeItem('ais.sidebar.' + role)
+        for (const role of Object.keys(roles)) sessionStorage.removeItem('ais.sidebar.' + role)
         epoch = next.context.epoch
         window.location.replace('/home')
         return
@@ -79,7 +79,7 @@ export const useSession = defineStore('session', () => {
   }
   if (channel)
     channel.onmessage = (ev) =>
-      void refresh(['grant', 'reset', 'logout', 'login'].includes(ev.data?.kind))
+      void refresh(['grant', 'reset', 'logout', 'login', 'knowledge'].includes(ev.data?.kind))
   else window.setInterval(() => void refresh(), 1500)
   window.addEventListener('focus', () => void refresh())
   window.addEventListener('pageshow', () => void refresh(true))

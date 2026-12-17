@@ -1,3 +1,5 @@
+import { kbHits, kbView } from '../domain/knowledge'
+import { applyKnowledge, type KnowledgeCommand } from '../domain/knowledgeCommands'
 import { transact } from '../infra/database'
 import {
   seed,
@@ -13,6 +15,7 @@ import {
 
 export type Context = { role: Role; epoch: string; session: number }
 export type Action =
+  | { kind: 'knowledge'; command: KnowledgeCommand }
   | { kind: 'read'; ids: string[] }
   | { kind: 'save'; revision: number; title: string; commandId: string }
   | { kind: 'accept'; fault?: 'abort' | 'quota' }
@@ -50,6 +53,7 @@ export const snapshot = (role: Role) =>
       active: allowed,
       seq: m.seq,
       displayName: m.displayNames?.[role],
+      knowledge: kbView(m.knowledge, allowed ? role : 'c'),
       docs: visible(role, m),
       unread: allowed
         ? notices.filter((n) => !m.read?.[role]?.includes(n.id)).map((n) => n.id)
@@ -73,11 +77,12 @@ export const snapshot = (role: Role) =>
   })
 export type Snapshot = Awaited<ReturnType<typeof snapshot>>
 // 搜索、打开及跨标签确认都以事务中的最新授权为准。
-export async function readCatalog({ context, authRevision }: Snapshot) {
+export async function readCatalog({ context, authRevision, knowledge }: Snapshot) {
   return transact('readonly', async (m) => {
     validate(m, context)
-    if (authRevision !== m.authRevision) throw new StaleSessionError('授权范围已更新')
-    return visible(context.role, m)
+    if (authRevision !== m.authRevision || knowledge.accessRevision !== m.knowledge.accessRevision)
+      throw new StaleSessionError('授权范围已更新')
+    return [...visible(context.role, m), ...kbHits(m.knowledge, context.role)]
   })
 }
 export const collect = (ctx: Context, finance: boolean) =>
@@ -107,9 +112,33 @@ export async function execute(ctx: Context, a: Action) {
       if (ctx.role !== role) throw Error('当前角色无权操作')
     }
     if (a.kind === 'grant') requireRole('c')
-    else if (a.kind !== 'login' && a.kind !== 'logout' && a.kind !== 'read') requireRole('a')
+    else if (
+      a.kind !== 'login' &&
+      a.kind !== 'logout' &&
+      a.kind !== 'knowledge' &&
+      a.kind !== 'read'
+    )
+      requireRole('a')
     let message = ''
     switch (a.kind) {
+      case 'knowledge': {
+        const command = a.command
+        const now = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 16).replace('T', ' ')
+        message = applyKnowledge(m.knowledge, ctx.role, JSON.parse(JSON.stringify(command)), now)
+        const library =
+          'id' in command ? m.knowledge.libraries.find((l) => l.id === command.id) : undefined
+        await t('audit').put(
+          {
+            action: command.op === 'change' ? command.intent.op : command.op,
+            libraryId: library?.id,
+            revision: library?.revision,
+            actor: ctx.role,
+            at: now,
+          },
+          key(String(++m.seq)),
+        )
+        return message
+      }
       case 'read': {
         const previous = m.read?.[ctx.role] ?? []
         const valid = notices.filter((n) => a.ids.includes(n.id) && !previous.includes(n.id))

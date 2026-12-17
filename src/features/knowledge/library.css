@@ -1,0 +1,149 @@
+.kb {
+  --kb-accent: #345bd1;
+  --tint: #eef3ff;
+  --soft: #f7f8fa;
+}
+.kb h1,
+.kb h2,
+.kb h3 {
+  font-weight: 600;
+}
+.kb h1 {
+  font-size: 22px;
+  line-height: 32px;
+}
+.kb h2 {
+  font-size: 17px;
+  line-height: 26px;
+}
+.kb h3 {
+  font-size: 14px;
+  line-height: 21px;
+}
+.kb .fields {
+  gap: 8px;
+}
+.kb .push {
+  margin-left: auto;
+}
+.kb .primary {
+  background: var(--kb-accent);
+  color: white;
+  border-color: transparent;
+}
+.kb .action.primary:hover:not(:disabled) {
+  background: var(--accent);
+}
+.kb .label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+.kb .subtle {
+  background: var(--soft);
+  padding: 16px;
+  border-radius: 12px;
+}
+.kb .cut {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kb .danger {
+  color: #b5283e;
+}
+.kb .section {
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: white;
+  min-width: 0;
+}
+.kb .two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.kb .tag {
+  display: inline-flex;
+  align-items: center;
+  background: var(--tint);
+  color: var(--kb-accent);
+  border-radius: 6px;
+  font: var(--caption);
+  padding: 4px 8px;
+}
+.kb .line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.kb .plain {
+  color: var(--secondary);
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.kb .plain:hover,
+.kb .plain.selected {
+  color: var(--kb-accent);
+}
+.kb .field {
+  height: 36px;
+}
+.kb textarea.field {
+  height: 86px;
+  resize: vertical;
+}
+.kb .paging {
+  font-size: 13px;
+  color: var(--secondary);
+  justify-content: flex-end;
+}
+.kb .paging input {
+  width: 60px;
+  text-align: center;
+}
+.kb .paging select {
+  width: auto;
+}
+.kb .paging .action {
+  min-height: 30px;
+  padding-inline: 10px;
+}
+.kb .icon-btn:disabled {
+  opacity: 0.35;
+}
+.kb .chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.kb .chips button {
+  padding: 6px 11px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--secondary);
+}
+.kb .chips button[aria-pressed='true'] {
+  background: var(--tint);
+  border-color: var(--kb-accent);
+  color: var(--kb-accent);
+}
+.kb .inner {
+  padding: 26px 24px;
+  min-width: 0;
+}
+.kb .field:focus {
+  outline: 2px solid #94adef;
+  outline-offset: 0;
+}
+.kb :is(input, select) {
+  accent-color: var(--kb-accent);
+}
+.kb [aria-invalid='true'] {
+  border-color: #b5283e;
+}

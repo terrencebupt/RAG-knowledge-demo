@@ -1,5 +1,6 @@
-import { provide, inject, onScopeDispose, ref, type InjectionKey } from 'vue'
+import { watch, provide, inject, onScopeDispose, ref, type InjectionKey } from 'vue'
 import { useRouter } from 'vue-router'
+import { roles } from '../domain/model'
 import { useSession } from '../application/session'
 import { readCatalog, StaleSessionError } from '../application/service'
 import { remember } from '../domain/search'
@@ -19,7 +20,7 @@ export function useSearchHistory() {
 function createHistory() {
   const session = useSession(),
     router = useRouter()
-  const snapshot = session.data!
+  let snapshot = session.data!
   const { role, epoch, session: revision } = snapshot.context
   const recent = ref<string[]>([])
   const positions = new Map<string, SearchPosition>()
@@ -53,6 +54,17 @@ function createHistory() {
         if (error instanceof StaleSessionError) void session.refresh(true)
       }
     }
+  watch(
+    () => session.data?.knowledge.accessRevision,
+    () => {
+      if (session.data) snapshot = session.data
+      positions.clear()
+      pending = undefined
+      recent.value = []
+      openedPath = ''
+      for (const id of waiting.keys()) forget(id)
+    },
+  )
   onScopeDispose(() => {
     for (const id of waiting.keys()) forget(id)
     channel?.close()
@@ -93,7 +105,7 @@ function createHistory() {
       child = window.open('about:blank', '_blank')
       if (!child) return false
       const storage = child.sessionStorage
-      for (const r of ['a', 'b', 'c']) storage.removeItem('ais.sidebar.' + r)
+      for (const r of Object.keys(roles)) storage.removeItem('ais.sidebar.' + r)
       storage.setItem('ais.role', role)
       storage.setItem(ticketKey, ticket)
       child.opener = null

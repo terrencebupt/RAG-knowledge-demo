@@ -1,4 +1,13 @@
-export const roles = { a: '甲 · 维护者', b: '乙 · 阅读者', c: '丙 · 管理员' } as const
+import { knowledgeSeed, type Knowledge } from './knowledge'
+export const roles = {
+  a: '甲 · 维护者',
+  b: '乙 · 阅读者',
+  c: '后台管理员',
+  editor: '丙 · 编辑者',
+  qa: '丁 · 问答用户',
+  guest: '戊 · 普通成员',
+  outside: '外部协作者',
+} as const
 export type Role = keyof typeof roles
 export const notices = [
   { id: 'N1', name: '文档归档提醒', category: '业务通知', detail: '请在工作台核对本次归档材料。' },
@@ -55,6 +64,7 @@ export type Run = {
   until: number
 }
 export type Meta = {
+  knowledge: Knowledge
   displayNames?: Partial<Record<Role, string>>
   read?: Partial<Record<Role, string[]>>
   epoch: string
@@ -73,6 +83,7 @@ export type Meta = {
 }
 export function seed(): Meta {
   return {
+    knowledge: knowledgeSeed(),
     epoch: crypto.randomUUID(),
     seq: 0,
     seedVersion: 1,
@@ -87,11 +98,15 @@ export function seed(): Meta {
       a: { active: true, revision: 1 },
       b: { active: true, revision: 1 },
       c: { active: true, revision: 1 },
+      editor: { active: true, revision: 1 },
+      qa: { active: true, revision: 1 },
+      guest: { active: true, revision: 1 },
+      outside: { active: true, revision: 1 },
     },
   }
 }
 export function visible(role: Role, m: Meta) {
-  if (!m.sessions[role].active || role === 'c') return []
+  if (!m.sessions[role].active || !['a', 'b'].includes(role)) return []
   return docs.filter((d) => role !== 'b' || m.finance || d.libraryId !== 'finance')
 }
 export function canCollect(role: Role, m: Meta, finance: boolean) {

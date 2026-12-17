@@ -14,6 +14,8 @@ import {
   profile,
   docPath,
 } from './navigation'
+import { useLibrary } from '../features/knowledge/library'
+import LibraryTree from '../features/knowledge/LibraryTree.vue'
 import StatePanel from '../ui/StatePanel.vue'
 import AccountMenu from './AccountMenu.vue'
 import GlobalSearch from './GlobalSearch.vue'
@@ -55,23 +57,44 @@ const scope = computed(() => route.params.library)
 const libraryDocs = computed(
   () => session.data?.docs.filter((d) => d.libraryId === scope.value) ?? [],
 )
-const libraryName = computed(() =>
-  scope.value === 'A' && session.role === 'a' ? '差旅制度库' : libraryDocs.value[0]?.scope,
-)
+const libraryName = computed(() => libraryDocs.value[0]?.scope)
 const libraryItems = computed(() =>
   libraryNav.filter(([, part]) => session.role === 'a' || ['home', '0/folder'].includes(part)),
 )
-const permitted = computed(
-  () =>
-    canEnter(session.role, menu.value) &&
-    (layout.value !== 'library' ||
-      (!!libraryName.value &&
-        (session.role === 'a' ||
-          route.params.item !== undefined ||
-          libraryItems.value.some(
-            ([, path]) => route.path === '/knowledge/' + scope.value + '/' + path,
-          )))),
-)
+const { library, item } = useLibrary()
+const editor = computed(() => route.path.endsWith('/home/edit') && layout.value === 'library')
+const permitted = computed(() => {
+  if (!canEnter(session.role, menu.value)) return false
+  if (route.path === '/knowledge/create') return session.role === 'a'
+  if (layout.value !== 'library') return true
+  const lib = library.value
+  if (!lib)
+    return (
+      !!libraryName.value &&
+      ['finance', 'office'].includes(String(scope.value)) &&
+      ((!!route.params.item && route.path.endsWith('/preview')) ||
+        libraryItems.value.some(
+          ([, part]) => route.path === '/knowledge/' + scope.value + '/' + part,
+        ) ||
+        (session.role === 'a' && route.path.endsWith('/health/issues')))
+    )
+  if (route.params.item)
+    return (
+      !!item.value &&
+      item.value.kind !== 'folder' &&
+      (item.value.kind === 'qa') === route.path.endsWith('/qa')
+    )
+  if (route.params.folder)
+    return (
+      route.params.folder === '0' ||
+      lib.items.some(
+        (i) => i.id === route.params.folder && i.kind === 'folder' && i.state === '使用中',
+      )
+    )
+  if (lib.personal && route.path.endsWith('/permission')) return false
+  if (route.path.endsWith('/home')) return true
+  return lib.level >= 5
+})
 const panel = ref<HTMLElement>(),
   global = ref<InstanceType<typeof GlobalSearch>>(),
   account = ref(false)
@@ -94,6 +117,7 @@ function home() {
 }
 function shortcut(e: KeyboardEvent) {
   if (
+    editor.value ||
     (route.meta.searchMode === 'off' && permitted.value) ||
     e.isComposing ||
     e.defaultPrevented ||
@@ -150,6 +174,7 @@ onBeforeUnmount(() => {
 <template>
   <div class="shell" :class="{ wide }" :data-layout="layout" @focusout="tip = undefined">
     <aside
+      v-if="!editor || !permitted"
       class="rail"
       @focusin="showTip($event, ($event.target as HTMLElement).getAttribute('aria-label') || '')"
       @mouseleave="tip = undefined"
@@ -276,7 +301,8 @@ onBeforeUnmount(() => {
         <span />
       </button>
     </aside>
-    <div v-if="layout === 'library' && permitted" class="tree">
+    <LibraryTree v-if="library && permitted && !editor" :library="library" :key="library.id" />
+    <div v-else-if="layout === 'library' && permitted && !editor" class="tree">
       <RouterLink to="/knowledge" class="fields"><ArrowLeft :size="16" />知识库</RouterLink>
       <h2>{{ libraryName }}</h2>
       <RouterLink
@@ -289,9 +315,6 @@ onBeforeUnmount(() => {
       <hr />
       <RouterLink v-for="d in libraryDocs" :key="d.id" class="tree-item" :to="docPath(d)">{{
         d.title
-      }}</RouterLink>
-      <RouterLink v-if="scope === 'A'" class="tree-item" to="/knowledge/A/X/preview">{{
-        session.data?.production?.title
       }}</RouterLink>
     </div>
     <main ref="panel" class="shell-body" tabindex="-1">

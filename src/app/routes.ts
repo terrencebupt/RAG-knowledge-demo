@@ -37,6 +37,8 @@ function route(
     },
   }
 }
+const list = () => import('../features/knowledge/LibraryList.vue')
+const inside = () => import('../features/knowledge/InsideLibrary.vue')
 const library = '/knowledge/:library'
 const settings = (path: string, title: string, parent = path) =>
   route('/setting/' + path, title, '/setting/' + parent, 'admin')
@@ -49,7 +51,11 @@ export const routes: RouteRecordRaw[] = [
       label,
       path,
       'main',
-      path === '/home' ? () => import('../features/HomePage.vue') : directory,
+      path === '/home'
+        ? () => import('../features/HomePage.vue')
+        : path === '/knowledge'
+          ? list
+          : directory,
     ),
   ),
   route('/inbox', '站内信', '/inbox'),
@@ -60,16 +66,30 @@ export const routes: RouteRecordRaw[] = [
     path: library,
     redirect: (to) => '/knowledge/' + encodeURIComponent(String(to.params.library)) + '/home',
   },
-  ...libraryNav.map(([title, suffix]) =>
-    route(library + '/' + suffix, title, '/knowledge', 'library'),
-  ),
   route(
-    library + '/:item/preview',
-    '文档预览',
+    '/knowledge/create',
+    '创建知识库',
+    '/knowledge',
+    'main',
+    () => import('../features/knowledge/CreateLibrary.vue'),
+  ),
+  route(library + '/:folder/folder', '全部', '/knowledge', 'library', inside),
+  route(
+    library + '/home/edit',
+    '配置主页',
     '/knowledge',
     'library',
-    () => import('../features/ArticlePage.vue'),
+    () => import('../features/knowledge/LayoutEditor.vue'),
   ),
+  route(library + '/permission', '权限配置', '/knowledge', 'library', inside),
+  route(library + '/recycle', '回收区', '/knowledge', 'library', inside),
+  route(library + '/:item/qa', '问答详情', '/knowledge', 'library', inside),
+  ...libraryNav
+    .filter(([, suffix]) => suffix !== '0/folder')
+    .map(([title, suffix]) =>
+      route(library + '/' + suffix, title, '/knowledge', 'library', inside),
+    ),
+  route(library + '/:item/preview', '文档预览', '/knowledge', 'library', inside),
   route(library + '/health/issues', '待处理任务', '/knowledge', 'library'),
   route('/flow/add/P', '资料入库', '/flow', 'editor', flow),
   route('/knowledge-production/processing/runs', '运行日志', '/flow'),

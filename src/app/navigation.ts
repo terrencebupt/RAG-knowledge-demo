@@ -67,7 +67,7 @@ export const main: Entry[] = [
     path: '/agent',
     group: '知识消费',
     icon: Bot,
-    roles: ['a', 'b'],
+    roles: ['a', 'b', 'editor', 'qa', 'guest', 'outside'],
   },
   {
     pageId: 'P04',
@@ -76,7 +76,7 @@ export const main: Entry[] = [
     path: '/knowledge',
     group: '知识生产',
     icon: Database,
-    roles: ['a', 'b'],
+    roles: ['a', 'b', 'editor', 'qa', 'guest', 'outside'],
   },
   {
     pageId: 'P05',
@@ -239,6 +239,10 @@ export const profile = {
   a: { name: '演示用户', code: 'DEMO-001' },
   b: { name: '阅读用户', code: 'DEMO-002' },
   c: { name: '管理用户', code: 'DEMO-003' },
+  editor: { name: '编辑用户', code: 'DEMO-004' },
+  qa: { name: '问答用户', code: 'DEMO-005' },
+  guest: { name: '普通成员', code: 'DEMO-006' },
+  outside: { name: '外部协作者', code: 'DEMO-007' },
 }
 export function groups<T extends { group: string }>(rows: T[]) {
   return Array.from(new Set(rows.map((item) => item.group)), (label) => ({
@@ -248,7 +252,8 @@ export function groups<T extends { group: string }>(rows: T[]) {
 }
 export function canEnter(role: Role, menu: string) {
   if (menu === '/inbox') return true
-  if (menu.startsWith('/setting/')) return role !== 'b' && admin.some((i) => i.path === menu)
+  if (menu.startsWith('/setting/'))
+    return (role === 'a' || role === 'c') && admin.some((i) => i.path === menu)
   const entry = main.find((i) => i.path === menu)
   return !!entry && (!entry.roles || entry.roles.includes(role))
 }
@@ -262,6 +267,10 @@ export function calendar(now: Date, name: string) {
 }
 export function docPath(d: { libraryId: string; id: string }) {
   return (
-    '/knowledge/' + encodeURIComponent(d.libraryId) + '/' + encodeURIComponent(d.id) + '/preview'
+    '/knowledge/' +
+    encodeURIComponent(d.libraryId) +
+    '/' +
+    encodeURIComponent(d.id) +
+    (d.libraryId === 'A' && d.id === 'Q' ? '/qa' : '/preview')
   )
 }

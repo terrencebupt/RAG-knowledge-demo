@@ -10,6 +10,7 @@ import workerURL from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import { ChevronLeft, ChevronRight, Quote, FileText } from 'lucide-vue-next'
 import { useSession } from '../application/session'
 GlobalWorkerOptions.workerSrc = workerURL
+const emit = defineEmits<{ ready: [] }>()
 const s = useSession()
 const version = ref('v1'),
   page = ref(1),
@@ -75,6 +76,7 @@ watch(
       visible.getContext('2d')!.drawImage(buffer, 0, 0)
       text.value = content.items.map((x) => ('str' in x ? x.str : '')).join(' ')
       state.value = '就绪'
+      emit('ready')
     } catch {
       if (seq === generation) state.value = '文档资源加载失败'
     }

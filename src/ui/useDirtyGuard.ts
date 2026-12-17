@@ -1,10 +1,16 @@
 import { onBeforeUnmount, ref, watch, type Ref } from 'vue'
 import { useRouter } from 'vue-router'
 
-export function useDirtyGuard(dirty: Ref<boolean>, close: () => void) {
+export function useDirtyGuard(
+  dirty: Ref<boolean>,
+  close: () => void,
+  saving?: () => Promise<void> | undefined,
+) {
   const confirming = ref(false)
   let pending: ((allow: boolean) => void) | undefined
-  const unregister = useRouter().beforeEach(() => {
+  const unregister = useRouter().beforeEach(async () => {
+    const pendingSave = saving?.()
+    if (pendingSave) await pendingSave
     if (!dirty.value) return true
     if (pending) return false
     confirming.value = true
