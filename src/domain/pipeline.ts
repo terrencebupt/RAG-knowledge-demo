@@ -117,6 +117,7 @@ export type Receipt = {
   at: string
 }
 export type Job = {
+  acceptedAt?: number
   actor?: Role
   exec?: import('./execution').Execution
   id: string

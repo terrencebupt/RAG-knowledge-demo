@@ -187,7 +187,7 @@ export function filtered(
     .sort(
       (a, b) =>
         b.at.localeCompare(a.at) ||
-        (b.exec?.created ?? 0) - (a.exec?.created ?? 0) ||
+        (b.acceptedAt ?? b.exec?.created ?? 0) - (a.acceptedAt ?? a.exec?.created ?? 0) ||
         b.id.localeCompare(a.id),
     )
 }

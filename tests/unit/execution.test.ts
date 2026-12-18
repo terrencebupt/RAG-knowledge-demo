@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { seed } from '../../src/domain/model'
 import { seedStudio, project, basic, type Job } from '../../src/domain/pipeline'
 import {
@@ -129,4 +129,39 @@ it('北京时间筛选按历史名称计算，草稿改名不影响旧记录', (
     term: ' 资料入库 ',
   })
   expect(rows.map((v) => v.id)).toEqual(['J4', 'J3', 'J2'])
+})
+it('L32–33 同秒手动接收按实际毫秒倒序，同毫秒继续按标识排序', async () => {
+  const { m } = state()
+  const clock = vi.spyOn(Date, 'now')
+  try {
+    for (const [id, offset] of [
+      ['Z', 100],
+      ['A', 600],
+      ['B', 600],
+    ] as const) {
+      clock.mockReturnValue(now + offset)
+      await applyFlow(m, noStore, 'a', {
+        op: 'receive',
+        id: 'P',
+        revision: m.studio.flows[0].revision,
+        token: id,
+        manual: true,
+      })
+      m.studio.jobs[0].id = id
+    }
+    const rows = filtered(project(m.studio, 'a'), {
+      from: '',
+      to: '',
+      flow: 'P',
+      term: '',
+      state: '',
+    })
+    expect(rows.filter((j) => ['A', 'B', 'Z'].includes(j.id)).map((j) => j.id)).toEqual([
+      'B',
+      'A',
+      'Z',
+    ])
+  } finally {
+    clock.mockRestore()
+  }
 })

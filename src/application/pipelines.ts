@@ -19,7 +19,7 @@ import { eventError, simulate } from '../domain/flowPreview'
 import type { WriteTable } from '../infra/database'
 import { writeTarget } from './handoff'
 import { allows, memberError, type Membership } from '../domain/flowAccess'
-import { execution, runId, type Fault } from '../domain/execution'
+import { execution, runId, stamp, type Fault } from '../domain/execution'
 export type FlowCommand =
   | { op: 'save'; id: string; revision: number; graph: Graph; fault?: boolean }
   | { op: 'publish'; id: string; revision: number; fault?: string }
@@ -229,15 +229,18 @@ export async function applyFlow(m: Meta, t: WriteTable, role: Role, x: FlowComma
   if (x.fault === '批量部分失败' && live.graph.nodes.some((n) => n.kind === 'write' && n.update))
     throw Error('批量样例需要新建模式')
   const id = runId()
+  // 手动交付没有执行器，需独立保留毫秒时间以区分同秒接收的运行。
+  const acceptedAt = Date.now()
   studio.jobs.unshift({
+    acceptedAt,
     flow: flow.id,
     key,
     id,
     actor: role,
-    at: time(),
+    at: stamp(acceptedAt),
     state: '等待中',
     n: live.n,
-    exec: x.manual ? undefined : execution(live.graph, role, id, x.fault),
+    exec: x.manual ? undefined : execution(live.graph, role, id, x.fault, acceptedAt),
   })
   return '已接收 ' + id + ' · p' + live.n
 }
