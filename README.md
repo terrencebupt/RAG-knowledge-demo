@@ -2,7 +2,23 @@
 
 目标是还原指定 TorchV 部署的整个知识管理网站。首页是首个模块。全站需要可导航、可操作、跨页数据一致，并支持本地离线演示。
 
-## 当前阶段 · M4 / DEV08 知识库高级功能
+## 当前阶段 · M5 / DEV09 知识加工流程设计
+
+从[知识加工](http://127.0.0.1:5173/flow)开始，默认身份甲可管理和发布。建议先试调试，再决定是否向本地知识库交付。
+
+### 三分钟体验
+
+1. 打开[资料入库画布](http://127.0.0.1:5173/flow/add/P)。预置流程 P 正在使用 p3，画布上是另存的长草稿。点「检查单」可定位三个待修复项。第 7 项选「通用文本模型」，第 8、13 项都选「继续处理」。小地图可以直接跳到末端。
+2. 点「调试 → 开始调试」。选择第 5 项核对三片范围，再查看第 12 项的目标和末片。调试仅预览。修改切片长度后，旧结果会提示配置已变化。点「保存」仍保留 p3 的使用状态。
+3. 点击「发布」核对差异和目标。确认后返回列表，后续触发使用 p4，已接收的任务保留 p3。历史版本可恢复到编辑区，需要重新发布才能替换启用版本。也可从[创建流程](http://127.0.0.1:5173/flow/add/new)开始，首次发布后手动启用。
+4. 在列表点「触发样例 → 选择样例 X → 确认接收」。到[运行日志](http://127.0.0.1:5173/knowledge-production/processing/runs)点「交付样例」。**确认交付会写入当前浏览器里的演示库。** 初始目标是差旅制度库根目录的「出差样例甲 · 加工稿」。同名时会停止，可另改标题或指定文档和基准版本。
+5. 打开[算子配置](http://127.0.0.1:5173/flow/operator)，查看使用权限及影响范围。停用算子后已有节点保留参数，检查单会提示不可用。乙可从[只读入口](http://127.0.0.1:5173/flow/view/P)查看发布版，丙可以编辑 P 和调试。
+
+[流程列表](docs/reference/dev09/list.png) · [编排画布](docs/reference/dev09/canvas.png) · [条件分支](docs/reference/dev09/branch.png) · [调试结果](docs/reference/dev09/debug.png) · [阶段验收](docs/04D-知识加工验收.md) · [回归证据](docs/reference/dev09/report.json)
+
+文件入口只接收随包的 PDF 样例 X，附 1,100 个预编号演示 Token。模型、事件、定时和通知使用本地模拟。定时由用户选择模拟时刻，未创建系统定时任务。完整执行队列、失败重试与成员管理归 DEV10。原技术验证画布保留在 [M2 验证台](http://127.0.0.1:5173/demo/flow)。
+
+### DEV08 知识库高级功能
 
 默认使用甲的本地演示身份。下列操作均使用虚构数据，数据保存在当前浏览器。若某组数据已演示过，可用新的浏览器配置体验初始场景。
 
@@ -14,7 +30,7 @@
 
 [新建菜单](docs/reference/dev08/create.png) · [模板库](docs/reference/dev08/templates.png) · [映射与修复](docs/reference/dev08/mapping.png) · [验收与限制](docs/04C-知识库管理验收.md) · [回归报告](docs/reference/dev08/report.json)
 
-网页只匹配界面给出的本地快照。直连、模型和 [API 接口](http://127.0.0.1:5173/knowledge/A/open-api)使用隔离样例，未连接外部服务。正式下载中心和治理联动留在后续阶段。下一步为 M5 / DEV09 知识加工流程设计。
+网页只匹配界面给出的本地快照。直连、模型和 [API 接口](http://127.0.0.1:5173/knowledge/A/open-api)使用隔离样例，未连接外部服务。正式下载中心和治理联动留在后续阶段。
 
 ### DEV07 工作台
 
@@ -104,10 +120,11 @@ npm run test:knowledge
 npm run test:documents
 npm run test:workbench
 npm run test:advanced
+npm run test:flow
 npm run test:integration
 ```
 
-浏览器测试使用本机 Chrome 和临时用户配置，默认单进程串行。公共框架回归和集成测试使用已构建的 dist 和宿主 Node。公共框架结果写入 `artifacts/dev03`，首页与全局搜索专项结果写入 `artifacts/dev04`，知识库截图、测量与浏览器结果写入 `artifacts/dev05`，文档专项结果写入 `artifacts/dev06`，工作台专项写入 `artifacts/dev07`，知识库高级功能专项写入 `artifacts/dev08`。完整离线验证还需在 Apple Silicon Mac 上执行以下命令。若已备好运行时压缩包可跳过下载。
+浏览器测试使用本机 Chrome 和临时用户配置，默认单进程串行。公共框架回归和集成测试使用已构建的 dist 和宿主 Node。公共框架结果写入 `artifacts/dev03`，首页与全局搜索专项结果写入 `artifacts/dev04`，知识库截图、测量与浏览器结果写入 `artifacts/dev05`，文档专项结果写入 `artifacts/dev06`，工作台专项写入 `artifacts/dev07`，知识库高级功能专项写入 `artifacts/dev08`，知识加工专项写入 `artifacts/dev09`。完整离线验证还需在 Apple Silicon Mac 上执行以下命令。若已备好运行时压缩包可跳过下载。
 
 ```sh
 mkdir -p tmp
@@ -119,7 +136,7 @@ npm run evidence
 
 脚本核对预置的运行时 SHA-256。`release/latest.txt` 指向最新独立包。完整测试先将包复制到临时目录并核对文件清单，测试结果在 `artifacts/dev02`。如仅需本机 Node 回归可运行 `AIS_HOST_NODE=1 npm run test:e2e`，该模式不作为独立包验收证据。测试会操作临时副本中的 Worker 文件，不触碰原包。当前锁定的 ESLint 9 和 lucide-vue-next 有弃用提示，升级检查工具和图标包时需重跑构建与界面回归。
 
-要用独立包复测首页、知识库与工作台，在项目根目录执行以下命令。也可将 `AIS_HOME_BUNDLE` 指向已解压、含启动脚本的目录。其中首页专项会多执行一项 A10 双轮复位测试。测试前请关闭已有的 4173 实例。
+要用独立包复测首页、知识库、工作台与知识加工，在项目根目录执行以下命令。也可将 `AIS_HOME_BUNDLE` 指向已解压、含启动脚本的目录。其中首页专项会多执行一项 A10 双轮复位测试。测试前请关闭已有的 4173 实例。
 
 ```sh
 AIS_HOME_BUNDLE="$(cat release/latest.txt)" npm run test:home
@@ -127,6 +144,7 @@ AIS_HOME_BUNDLE="$(cat release/latest.txt)" npm run test:knowledge
 AIS_HOME_BUNDLE="$(cat release/latest.txt)" npm run test:documents
 AIS_HOME_BUNDLE="$(cat release/latest.txt)" npm run test:workbench
 AIS_HOME_BUNDLE="$(cat release/latest.txt)" npm run test:advanced
+AIS_HOME_BUNDLE="$(cat release/latest.txt)" npm run test:flow
 ```
 
 正文与 PDF 样本均为本地虚构文件。演示身份只模拟应用内可见范围，不能用于保护真实资料。只有重新制作样本才需要 Python、ReportLab 和支持中文的本地字体，见 [生成脚本](scripts/fixture.py)。
@@ -136,7 +154,7 @@ AIS_HOME_BUNDLE="$(cat release/latest.txt)" npm run test:advanced
 
 ## 需求基线与估算
 
-**2026-12-16 · v0.10 需求基线候选。** 技术设计以此为依据。M2–M8 原估 72–115 人日。扣除 M2–M4 原排期后，DEV09 至 DEV22 合计 50–81 人日，另留 2–4 人日补查原站证据。
+**2026-12-16 · v0.10 需求基线候选。** 技术设计以此为依据。M2–M8 原估 72–115 人日。扣除 M2–M4 与 DEV09 原排期后，DEV10 至 DEV22 合计 45–73 人日，另留 2–4 人日补查原站证据。
 
 - [02H 审查结论](docs/02H-全站审查与需求基线.md)按 15 个入口核对范围，记录规则修订和 8 组待核事项。
 - [02I 数据与状态](docs/02I-全站数据与状态约定.md)统一六条演示链路的对象、标识、统计和恢复规则。
