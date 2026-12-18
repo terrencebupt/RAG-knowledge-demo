@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch, onMounted } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { useSession } from '../application/session'
@@ -12,7 +12,6 @@ import samples from '../../docs/reference/02f-samples.json'
 const s = useSession(),
   route = useRoute(),
   router = useRouter()
-const asked = ref(false)
 const active = ref<RecordItem>(),
   confirm = ref<string[]>()
 const area = computed(() => String(route.meta.menu)),
@@ -69,17 +68,6 @@ const rows = computed<RecordItem[]>(() => {
       return [row('type', '知识库类型', '基础配置', '通用库', name.value ?? '')]
     return []
   }
-  if (page === '/agent' && s.data?.knowledge.canAsk)
-    return ['差旅助手', '办公助手'].map((label, i) =>
-      row(
-        'GH'[i],
-        label,
-        '对话',
-        '已发布',
-        i ? '查询会议室预约与远程办公说明。' : '核对差旅申请与归档材料。',
-      ),
-    )
-  if (page === '/agent') return []
   if (route.meta.layout === 'admin') {
     if (page === '/setting/role') {
       if (!route.params.id)
@@ -193,14 +181,9 @@ function open(r: RecordItem) {
     router.push(r.path)
     return
   }
-  asked.value = false
   active.value = r
   if (inbox.value && !r.disabled) void s.act({ kind: 'read', ids: [r.id] })
 }
-onMounted(() => {
-  if (area.value === '/agent' && route.query.app)
-    active.value = rows.value.find((r) => r.id === route.query.app)
-})
 async function mark() {
   if (confirm.value && (await s.act({ kind: 'read', ids: confirm.value })))
     confirm.value = undefined
@@ -249,19 +232,6 @@ watch(
       <div class="stack">
         <div class="muted">{{ active.category }} · {{ active.date ?? active.id }}</div>
         <p>{{ active.detail }}</p>
-        <template v-if="area === '/agent' && s.data?.knowledge.canAsk">
-          <button class="action" @click="asked = true">
-            {{ active.id === 'G' ? '出行前要做哪些准备？' : '如何预约会议室？' }}
-          </button>
-          <p v-if="asked" role="status">
-            本地样例答复 ·
-            {{
-              active.id === 'G'
-                ? '请提前申请，核对行程与预算，返程后按流程归档。'
-                : '请选择可用时段并确认参会人数。'
-            }}
-          </p>
-        </template>
       </div>
     </SurfaceLayer>
     <ConfirmBox

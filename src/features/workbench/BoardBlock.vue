@@ -57,11 +57,12 @@ const rows = computed(() =>
 const shortcut = computed(() =>
   kind.value === '快捷入口'
     ? props.tools.shortcuts.value
-    : session.data?.knowledge.canAsk && canEnter(session.role, '/agent')
-      ? [
-          { title: '差旅助手', path: '/agent?app=G' },
-          { title: '办公助手', path: '/agent?app=H' },
-        ].slice(0, limit.value)
+    : session.data && canEnter(session.role, '/agent')
+      ? session.data.agents
+          .filter((a) => a.display)
+          .sort((a, b) => b.uses - a.uses || a.id.localeCompare(b.id))
+          .slice(0, limit.value)
+          .map((a) => ({ title: a.display!.name, path: '/agent/' + a.id + '/chat' }))
       : [],
 )
 const empty = computed(() =>

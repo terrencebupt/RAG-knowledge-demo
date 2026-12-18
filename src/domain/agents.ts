@@ -255,16 +255,22 @@ export function agents(m: Meta) {
     g.sdk = true
     g.draft.tags = ['差旅', '制度']
     g.draft.welcome = '你好，我是差旅助手'
-    g.draft.questions = ['本次归档要交什么？', '只交行程单就够了吗？', '如何申请出差？']
+    g.draft.questions = [
+      '本次归档要交什么？',
+      '只交行程单就够了吗？',
+      '如何申请出差？',
+      '出行前要做哪些准备？',
+    ]
     const h = createAgent(
       'H',
       '对话',
       'b',
-      defaults('办公助手', '解答日常办公与员工培训问题。', ['B']),
+      defaults('办公助手', '查询会议室预约与远程办公说明。', ['B', 'office']),
       time - 60000,
     )
     h.members = { a: '使用者' }
     h.draft.tags = ['办公']
+    h.draft.questions = ['如何预约会议室？']
     for (const app of [g, h])
       app.versions.push({ config: structuredClone(app.draft), at: app.updated, by: app.owner })
     m.agents = [

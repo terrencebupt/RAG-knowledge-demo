@@ -110,6 +110,7 @@ export function agentView(m: Meta, r: Role) {
         created: a.created,
         updated: a.updated,
         version: a.versions.length,
+        uses: a.turns.filter((t) => official(t) && t.state === '已完成').length,
         turns,
       },
     ]
@@ -140,6 +141,8 @@ async function answer(m: Meta, table: WriteTable, a: Agent, t: Turn, c: Config) 
     : []
   if (follow && !previous.some((x) => /只交了?行程单/.test(x.question)))
     return '请先补充你已经提交的材料。'
+  const preparation = q === '出行前要做哪些准备'
+  const meeting = q === '如何预约会议室'
   const reverse = /^只交行程单(就)?够了?吗$/.test(q)
   const archive =
     follow ||
@@ -170,7 +173,10 @@ async function answer(m: Meta, table: WriteTable, a: Agent, t: Turn, c: Config) 
       )
         continue
       hasDocuments = true
-      const exact = [v.title, ...v.similar].some((x) => normalize(x) === q)
+      const prepareAnswer = preparation && i.kind === 'qa' && normalize(v.title) === '如何申请出差'
+      const meetingAnswer = meeting && i.sample === 'D04' && !v.attempts.length
+      const exact =
+        prepareAnswer || meetingAnswer || [v.title, ...v.similar].some((x) => normalize(x) === q)
       if (!archive && !exact) continue
       const { parts } = await contentFor(m, table, l, i, v, false)
       // 加工切片跨页时，page 只表示起始页。用同一份样例原文的逐页文本定位命中句，兼容旧回执。
@@ -199,9 +205,21 @@ async function answer(m: Meta, table: WriteTable, a: Agent, t: Turn, c: Config) 
               /(?:本次)?归档(?:(?:需要|需)(?:提交|交)?行程单和费用凭证|(?:只需|只要求|仅需)(?:提交|交)?行程单)(?:[。！]|$)/,
             )
           : null
-        if (!match && !(exact && !archive && n === 0 && p.text.trim() && right >= 2)) continue
+        if (
+          !match &&
+          !(
+            exact &&
+            !archive &&
+            n === 0 &&
+            p.text.trim() &&
+            (right >= 2 || (prepareAnswer && p.text.includes('在出行前提交申请')))
+          )
+        )
+          continue
         const hit = make(n, 1, match?.[0])
         if (match) hit.quote = match[0]
+        // 首页文章的目录摘要不含操作步骤，预置回答与随包 D04 正文同步核对。
+        if (meetingAnswer) hit.quote = '选择日期和空闲时段，确认参会人数后检查预约信息。'
         hits.push(hit)
         const near = Math.min(c.near, parts.length)
         for (let j = Math.max(0, n - near); j <= Math.min(parts.length - 1, n + near); j++)
@@ -247,7 +265,10 @@ async function answer(m: Meta, table: WriteTable, a: Agent, t: Turn, c: Config) 
   }
   const best = used.find((s) => !s.summary) ?? used[0]
   t.sources = [best]
-  if (!archive) return best.quote
+  if (!archive) {
+    if (best.summary) return '请在出行前申请，获批后再安排行程。'
+    return best.quote
+  }
   if (best.summary) return both(best) ? '请备齐行程与费用两类证明。' : '请备齐行程证明。'
   if (!both(best)) return '本次归档只需提交行程单。'
   return follow

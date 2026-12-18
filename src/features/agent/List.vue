@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, reactive, ref, watch, onMounted } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
 import {
   Bot,
   MessagesSquare,
@@ -20,6 +20,11 @@ import Pager from '../knowledge/Pager.vue'
 import { send, editPath, chatPath } from './shared'
 const s = useSession(),
   router = useRouter()
+const legacy = useRoute().query.app
+onMounted(() => {
+  if (typeof legacy === 'string' && /^[a-zA-Z0-9-]+$/.test(legacy))
+    void router.replace(chatPath(legacy))
+})
 const icons = [MessagesSquare, ListChecks, PenLine]
 const hints = ['基于知识库回答问题', '分步骤核对材料', '起草与修订文稿']
 const key = 'agents.' + s.data!.context.epoch + s.role + history.state.aisEntry
