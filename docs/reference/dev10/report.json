@@ -1,0 +1,806 @@
+{
+  "source": "95bc0ffa4b3b8863cd7eab8a27b2c5a6385a9510",
+  "platform": "darwin-arm64",
+  "node": "v24.21.0",
+  "schema": 2,
+  "seed": 1,
+  "os": "macOS 27.2.1",
+  "chrome": "159.0.8154.110",
+  "sha256": "18bb2572bafa4e48d5eaae4f86cb2dfdbb13e11ba89d23d821c243a7b36b0be7",
+  "unitTestsPassed": 59,
+  "emptyLibrary": {
+    "before": {
+      "items": 0,
+      "files": 0,
+      "versions": 0,
+      "chunks": 0,
+      "receipts": 0,
+      "jobs": 6,
+      "events": 0,
+      "visits": 6
+    },
+    "after": {
+      "items": 0,
+      "files": 0,
+      "versions": 0,
+      "chunks": 0,
+      "receipts": 0,
+      "jobs": 6,
+      "events": 0,
+      "visits": 6
+    },
+    "failure": {
+      "items": 0,
+      "files": 0,
+      "versions": 0,
+      "chunks": 0,
+      "receipts": 0,
+      "jobs": 7,
+      "events": 0,
+      "visits": 6
+    },
+    "final": {
+      "items": 1,
+      "files": 1,
+      "versions": 1,
+      "chunks": 3,
+      "receipts": 1,
+      "jobs": 8,
+      "events": 1,
+      "visits": 6
+    },
+    "geometry": [
+      {
+        "width": 1280,
+        "height": 720,
+        "overflow": 0
+      },
+      {
+        "width": 1440,
+        "height": 900,
+        "overflow": 0
+      },
+      {
+        "width": 1512,
+        "height": 785,
+        "overflow": 0
+      },
+      {
+        "width": 1920,
+        "height": 1080,
+        "overflow": 0
+      }
+    ]
+  },
+  "suites": {
+    "dev02": {
+      "runtime": "package-copy",
+      "passed": 8,
+      "durationMs": 23097,
+      "tests": [
+        {
+          "name": "M2V01 深层刷新和静态资源",
+          "result": "passed",
+          "ms": 435
+        },
+        {
+          "name": "M2V02 两标签冲突与原子回滚",
+          "result": "passed",
+          "ms": 728
+        },
+        {
+          "name": "M2V03 断点接管与交付重放",
+          "result": "passed",
+          "ms": 16549
+        },
+        {
+          "name": "M2V04 新标签、撤权与退出",
+          "result": "passed",
+          "ms": 775
+        },
+        {
+          "name": "M2V05 旧结构、版本变化和复位",
+          "result": "passed",
+          "ms": 715
+        },
+        {
+          "name": "M2V06 中文预览、定位和 Worker 故障",
+          "result": "passed",
+          "ms": 1028
+        },
+        {
+          "name": "M2V07 画布编辑、分支和定位",
+          "result": "passed",
+          "ms": 716
+        },
+        {
+          "name": "M2V08 独立目录冷启动、占用与重启",
+          "result": "passed",
+          "ms": 455
+        }
+      ]
+    },
+    "dev03": {
+      "runtime": "dist",
+      "passed": 10,
+      "durationMs": 9923,
+      "tests": [
+        {
+          "name": "T04 首页四视口收展及侧栏坐标",
+          "result": "passed",
+          "ms": 941
+        },
+        {
+          "name": "主站 11 项、库内双栏和工作台参数",
+          "result": "passed",
+          "ms": 1634
+        },
+        {
+          "name": "后台长菜单、角色详情、表格翻页与返回",
+          "result": "passed",
+          "ms": 2421
+        },
+        {
+          "name": "未授权直达、未知地址和阅读者菜单",
+          "result": "passed",
+          "ms": 531
+        },
+        {
+          "name": "表单校验、上下层 Esc、后退取消和确认",
+          "result": "passed",
+          "ms": 371
+        },
+        {
+          "name": "通知半选、禁选、时间校验与持久化",
+          "result": "passed",
+          "ms": 524
+        },
+        {
+          "name": "全局搜索、浏览器返回及列表已提交条件恢复",
+          "result": "passed",
+          "ms": 714
+        },
+        {
+          "name": "搜索和账号浮层定位、焦点循环与遮罩关闭",
+          "result": "passed",
+          "ms": 390
+        },
+        {
+          "name": "共享会话撤权，移除详情、浮层、历史和搜索结果",
+          "result": "passed",
+          "ms": 1391
+        },
+        {
+          "name": "退出确认、选择身份及返回首页",
+          "result": "passed",
+          "ms": 356
+        }
+      ]
+    },
+    "dev04": {
+      "runtime": "unzipped-package",
+      "passed": 16,
+      "durationMs": 21499,
+      "tests": [
+        {
+          "name": "A01 根地址、品牌和首页回顶、刷新复位",
+          "result": "passed",
+          "ms": 461
+        },
+        {
+          "name": "A02 鼠标、键盘收展与 11 项提示",
+          "result": "passed",
+          "ms": 1115
+        },
+        {
+          "name": "A03 问候跨整点、午夜、空姓名和长姓名",
+          "result": "passed",
+          "ms": 409
+        },
+        {
+          "name": "A04 两处空态、缺图保留占位和说明",
+          "result": "passed",
+          "ms": 334
+        },
+        {
+          "name": "A05.1–2 两种侧栏、快捷键、焦点和空面板",
+          "result": "passed",
+          "ms": 361
+        },
+        {
+          "name": "A06.1 首尾选择、鼠标打开、返回与最近词",
+          "result": "passed",
+          "ms": 985
+        },
+        {
+          "name": "A06.2 标题摘要、大小写、四条结果和滚动恢复",
+          "result": "passed",
+          "ms": 1518
+        },
+        {
+          "name": "A06.3 合成输入、慢查询与关闭期间的过期响应",
+          "result": "passed",
+          "ms": 1652
+        },
+        {
+          "name": "A07.1 空白、无匹配、清空和重查",
+          "result": "passed",
+          "ms": 912
+        },
+        {
+          "name": "A07.2 组合表情、截断与纯文本回显",
+          "result": "passed",
+          "ms": 530
+        },
+        {
+          "name": "A07.3 列表失败重试，空正文返回且不记入历史",
+          "result": "passed",
+          "ms": 996
+        },
+        {
+          "name": "T08–10 工作台、组合回车、独立会话确认与弹窗拦截",
+          "result": "passed",
+          "ms": 1255
+        },
+        {
+          "name": "A09 四视口收展下的长结果、长正文和返回",
+          "result": "passed",
+          "ms": 5040
+        },
+        {
+          "name": "新标签正文失败、重试确认和来源历史隔离",
+          "result": "passed",
+          "ms": 818
+        },
+        {
+          "name": "连续跨文章跳转后，分别返回对应搜索来源",
+          "result": "passed",
+          "ms": 1199
+        },
+        {
+          "name": "A10 独立包两轮搜索与刷新复位",
+          "result": "passed",
+          "ms": 3214
+        }
+      ]
+    },
+    "dev05": {
+      "runtime": "unzipped-package",
+      "passed": 19,
+      "durationMs": 15023,
+      "tests": [
+        {
+          "name": "K01 范围、排序、类型和桌面坐标",
+          "result": "passed",
+          "ms": 630
+        },
+        {
+          "name": "K02 分类去重与标签交集、取消、清空和建库同步",
+          "result": "passed",
+          "ms": 674
+        },
+        {
+          "name": "K03 关注、任务阻断、库归档与恢复",
+          "result": "passed",
+          "ms": 1465
+        },
+        {
+          "name": "K04–06 默认值、离开、校验、提交失败和重试去重",
+          "result": "passed",
+          "ms": 1058
+        },
+        {
+          "name": "K07、K09 空库、树搜索、热门、动态与同步取消",
+          "result": "passed",
+          "ms": 507
+        },
+        {
+          "name": "K08 组件布局、撤销、放弃和发布隔离",
+          "result": "passed",
+          "ms": 600
+        },
+        {
+          "name": "K13 树展开、文件夹导航、末页定位与回收区",
+          "result": "passed",
+          "ms": 956
+        },
+        {
+          "name": "K14–15 高级筛选草稿、日期、处理状态与列偏好",
+          "result": "passed",
+          "ms": 664
+        },
+        {
+          "name": "K40 成员、企业内部和公开问答的权限变化",
+          "result": "passed",
+          "ms": 762
+        },
+        {
+          "name": "K41–42 继承、直接收窄、恢复继承与撤销团队",
+          "result": "passed",
+          "ms": 1139
+        },
+        {
+          "name": "K43 权限嵌套尺寸、空选择、Esc 逐层退出",
+          "result": "passed",
+          "ms": 490
+        },
+        {
+          "name": "K44 子层去重、放弃父级与跨标签保存",
+          "result": "passed",
+          "ms": 806
+        },
+        {
+          "name": "K45 固定所有者、继承行和两页保存冲突",
+          "result": "passed",
+          "ms": 698
+        },
+        {
+          "name": "K02 修改既有库分类与标签，回到原筛选",
+          "result": "passed",
+          "ms": 586
+        },
+        {
+          "name": "K41 五档直接权限与问答身份、下载、编辑和管理",
+          "result": "passed",
+          "ms": 914
+        },
+        {
+          "name": "K45 保存前失去管理权，旧表单撤下",
+          "result": "passed",
+          "ms": 698
+        },
+        {
+          "name": "文件夹子项归档和回收恢复，跨标签权限回访",
+          "result": "passed",
+          "ms": 846
+        },
+        {
+          "name": "K05 建库字符边界、分块首错和目录页尺寸",
+          "result": "passed",
+          "ms": 401
+        },
+        {
+          "name": "旧版数据首次进入不会覆盖会话和文档，库目录重载可用",
+          "result": "passed",
+          "ms": 416
+        }
+      ]
+    },
+    "dev06": {
+      "runtime": "unzipped-package",
+      "passed": 14,
+      "durationMs": 42395,
+      "tests": [
+        {
+          "name": "K19 导入预览最多十页，取消零写入，格式和重复检查",
+          "result": "passed",
+          "ms": 851
+        },
+        {
+          "name": "K20 J01 新库首次失败，同版本重试、回执、容量与全局命中",
+          "result": "passed",
+          "ms": 6121
+        },
+        {
+          "name": "K21 任务取消后刷新，手动重新提交，免重复写入",
+          "result": "passed",
+          "ms": 3360
+        },
+        {
+          "name": "K25–26 对比分栏、原件下载、切片回退与目录恢复",
+          "result": "passed",
+          "ms": 519
+        },
+        {
+          "name": "K27 有效期按北京时间边界撤回阅读，收藏与关注各自持久化",
+          "result": "passed",
+          "ms": 447
+        },
+        {
+          "name": "K28–29 跨标签失败保留 v1，成功切换 v2，历史只读与容量差额",
+          "result": "passed",
+          "ms": 5954
+        },
+        {
+          "name": "K30 QA 校验、相似问题检索与取消编辑",
+          "result": "passed",
+          "ms": 3600
+        },
+        {
+          "name": "K31–32 切片分页、连续合并、人工采纳和历史版本隔离",
+          "result": "passed",
+          "ms": 3768
+        },
+        {
+          "name": "K34–36 参数、证据定位、超时、无匹配、接口样例与越权",
+          "result": "passed",
+          "ms": 1178
+        },
+        {
+          "name": "K18 文件夹共享父级、两项原件和批次汇总",
+          "result": "passed",
+          "ms": 3221
+        },
+        {
+          "name": "K19、K24 Office 限配套样例，删除保留容量，彻底移除释放",
+          "result": "passed",
+          "ms": 3474
+        },
+        {
+          "name": "K26 解析缺失无替代下载，文件改名，持久化文本安全呈现",
+          "result": "passed",
+          "ms": 5125
+        },
+        {
+          "name": "K29 新发布内容尚未生效时读者不回退旧版，次日生效",
+          "result": "passed",
+          "ms": 3511
+        },
+        {
+          "name": "T05–07 直达、末页撤下、前进后退和原路返回",
+          "result": "passed",
+          "ms": 622
+        }
+      ]
+    },
+    "dev07": {
+      "runtime": "unzipped-package",
+      "passed": 18,
+      "durationMs": 23111,
+      "tests": [
+        {
+          "name": "B01 收展、区块间距、条数与操作区尺寸",
+          "result": "passed",
+          "ms": 503
+        },
+        {
+          "name": "B02–03 全部无参、专属十项、临时选择和错误参数修正",
+          "result": "passed",
+          "ms": 706
+        },
+        {
+          "name": "B04–06 个人库、未分配身份和实际容量联动",
+          "result": "passed",
+          "ms": 611
+        },
+        {
+          "name": "B07–08 待办分类、描述查询、抽屉与关联文档",
+          "result": "passed",
+          "ms": 935
+        },
+        {
+          "name": "B09–11 关注和收藏分开、取消确认、改名联动、最近访问保留",
+          "result": "passed",
+          "ms": 1337
+        },
+        {
+          "name": "B12–14 最近访问提交条件、成功去重、同名独立、空正文不前移",
+          "result": "passed",
+          "ms": 666
+        },
+        {
+          "name": "B16–19、X01 日期交集、非法范围、动态有条件和无条件返回",
+          "result": "passed",
+          "ms": 1483
+        },
+        {
+          "name": "B20 修订提交仅一次动态，失败重试不会生成第二条",
+          "result": "passed",
+          "ms": 4982
+        },
+        {
+          "name": "B21–23 布局尺寸、预览数量、选择、跨列、删除与撤销",
+          "result": "passed",
+          "ms": 751
+        },
+        {
+          "name": "B25 三轮发布区分属性值和展示上限，默认关注参数",
+          "result": "passed",
+          "ms": 973
+        },
+        {
+          "name": "B26 添加收藏、发布取消、返回拦截和放弃草稿",
+          "result": "passed",
+          "ms": 426
+        },
+        {
+          "name": "B27–28 多标签冲突、不同身份隔离、删除和重建实例",
+          "result": "passed",
+          "ms": 885
+        },
+        {
+          "name": "B15 补充 19 份本地文件并逐篇访问，换页、跳页与越界",
+          "result": "passed",
+          "ms": 4492
+        },
+        {
+          "name": "B27 发布写入失败、重试和重复点击",
+          "result": "passed",
+          "ms": 421
+        },
+        {
+          "name": "B06、B29 单块故障与容量重试不影响其他入口，连续检索仅展示新条件",
+          "result": "passed",
+          "ms": 535
+        },
+        {
+          "name": "X02 文件删除、权限收窄时搜索与工作台同步清理",
+          "result": "passed",
+          "ms": 1482
+        },
+        {
+          "name": "B24 八类组件与单库配置隔离，快捷入口、拖放和样例应用",
+          "result": "passed",
+          "ms": 706
+        },
+        {
+          "name": "B10 取消关注写入失败后原行保留，可重试和重新关注",
+          "result": "passed",
+          "ms": 486
+        }
+      ]
+    },
+    "dev08": {
+      "runtime": "unzipped-package",
+      "passed": 15,
+      "durationMs": 29557,
+      "tests": [
+        {
+          "name": "K22 空选、只选文件和无适用对象",
+          "result": "passed",
+          "ms": 525
+        },
+        {
+          "name": "K23 本页 QA、跨页清空、混合下载与单项重试",
+          "result": "passed",
+          "ms": 791
+        },
+        {
+          "name": "K24 元数据、重新处理和目录归档恢复",
+          "result": "passed",
+          "ms": 3917
+        },
+        {
+          "name": "K36–37 齿轮路由、元数据字段防重与接口样例",
+          "result": "passed",
+          "ms": 729
+        },
+        {
+          "name": "K38–39 分块校验、隐藏字段、维度切换与历史隔离",
+          "result": "passed",
+          "ms": 735
+        },
+        {
+          "name": "K46–47 索引筛选、手动刷新、单项重试和防重",
+          "result": "passed",
+          "ms": 1624
+        },
+        {
+          "name": "K48 跨页三条、离页回访和失败补跑",
+          "result": "passed",
+          "ms": 3019
+        },
+        {
+          "name": "W03-05 DOCX 单选、模板关闭和窄屏新建菜单",
+          "result": "passed",
+          "ms": 3487
+        },
+        {
+          "name": "K10 两种目录、建表校验与 42 条分页",
+          "result": "passed",
+          "ms": 480
+        },
+        {
+          "name": "K11 结构表工作稿、映射修正、发布和记录定位",
+          "result": "passed",
+          "ms": 1015
+        },
+        {
+          "name": "K12 直连建模、开放字段、切换与停用",
+          "result": "passed",
+          "ms": 1132
+        },
+        {
+          "name": "K16 空稿、撤销重做、双标签冲突与提交",
+          "result": "passed",
+          "ms": 3705
+        },
+        {
+          "name": "K17 模板选用与搜索、表格刷新、网页快照",
+          "result": "passed",
+          "ms": 889
+        },
+        {
+          "name": "K18 转换失败无空稿、DOCX 草稿和批量 QA 修复",
+          "result": "passed",
+          "ms": 3541
+        },
+        {
+          "name": "K17 在线表格发布后，下载保留公式形态的文本单元格",
+          "result": "passed",
+          "ms": 3320
+        }
+      ]
+    },
+    "dev09": {
+      "runtime": "unzipped-package",
+      "passed": 19,
+      "durationMs": 16611,
+      "tests": [
+        {
+          "name": "L01–03 指标、范围、日期交集、错误恢复与历史次数",
+          "result": "passed",
+          "ms": 726
+        },
+        {
+          "name": "L04、06 通知配置权限、算子禁用和已有引用阻断",
+          "result": "passed",
+          "ms": 729
+        },
+        {
+          "name": "L05 方案复制参数，保留本节点引用",
+          "result": "passed",
+          "ms": 419
+        },
+        {
+          "name": "L07–08 新建不落空记录、名称和描述边界、重复保存与刷新",
+          "result": "passed",
+          "ms": 520
+        },
+        {
+          "name": "L09 保存失败保留、离开确认与双标签旧稿保护",
+          "result": "passed",
+          "ms": 721
+        },
+        {
+          "name": "L10 画布坐标、四视口、缩放、定位和输出树",
+          "result": "passed",
+          "ms": 884
+        },
+        {
+          "name": "L11–15 插入、复制、删除、移动和撤销，引用按标识稳定",
+          "result": "passed",
+          "ms": 929
+        },
+        {
+          "name": "L12 连线自连、重复、循环与结束出口拦截",
+          "result": "passed",
+          "ms": 311
+        },
+        {
+          "name": "W04-03、04 切片单位与预标注独立保存，五类日志筛选",
+          "result": "passed",
+          "ms": 761
+        },
+        {
+          "name": "L10–12 缩放拖移后连线和节点保持对齐，返回恢复筛选及焦点",
+          "result": "passed",
+          "ms": 379
+        },
+        {
+          "name": "L16、26–27 文件触发去重、故障不落库与回执目标",
+          "result": "passed",
+          "ms": 2181
+        },
+        {
+          "name": "L17、31 新建离线事件，取消、超时核对、启用与重复事件",
+          "result": "passed",
+          "ms": 987
+        },
+        {
+          "name": "L19–24、28–30 长草稿修复，核对三片、停止调试与旧结果标记",
+          "result": "passed",
+          "ms": 1096
+        },
+        {
+          "name": "L25 目标库切换清理目录和映射，过滤未授权库和结构表",
+          "result": "passed",
+          "ms": 265
+        },
+        {
+          "name": "L32–33 保存不切换，发布 p4 保持启用，恢复 p3 后发布 p5",
+          "result": "passed",
+          "ms": 1476
+        },
+        {
+          "name": "阅读者仅看发布版，编辑者能调试但不能发布或维护算子",
+          "result": "passed",
+          "ms": 283
+        },
+        {
+          "name": "从空白流程绑定触发输入、解析、切片、变量标题和目标，删除变量阻止发布",
+          "result": "passed",
+          "ms": 951
+        },
+        {
+          "name": "L18 定时配置、同一时刻防重、条件分支跳过与断线修复",
+          "result": "passed",
+          "ms": 1087
+        },
+        {
+          "name": "新建与更新目标的同名拦截、变更基准复核和交付原子性",
+          "result": "passed",
+          "ms": 1178
+        }
+      ]
+    },
+    "dev10": {
+      "runtime": "unzipped-package",
+      "passed": 14,
+      "durationMs": 62148,
+      "tests": [
+        {
+          "name": "L40、43 导入原件失败后复用工作版本，双标签重试和唯一搜索结果",
+          "result": "passed",
+          "ms": 7927
+        },
+        {
+          "name": "L34、48 运行中刷新与任务队列回查，跨标签接管只交付一次",
+          "result": "passed",
+          "ms": 3725
+        },
+        {
+          "name": "L48 回执未知时在另一标签复位，旧任务与交付一并清除",
+          "result": "passed",
+          "ms": 3467
+        },
+        {
+          "name": "L45 加工成功后单节点复核，发布失败保留 v1，库内重试切换 v2",
+          "result": "passed",
+          "ms": 6803
+        },
+        {
+          "name": "L35 等待取消、重新发起和安全点取消",
+          "result": "passed",
+          "ms": 1927
+        },
+        {
+          "name": "L41 回执超时后先核对 · 已接收",
+          "result": "passed",
+          "ms": 4200
+        },
+        {
+          "name": "L41 回执超时后先核对 · 未接收",
+          "result": "passed",
+          "ms": 4196
+        },
+        {
+          "name": "L36、41 必需通知失败保留交付",
+          "result": "passed",
+          "ms": 6086
+        },
+        {
+          "name": "L36、41 可选通知失败保留交付",
+          "result": "passed",
+          "ms": 4210
+        },
+        {
+          "name": "L42 批次仅重试失败文件",
+          "result": "passed",
+          "ms": 7634
+        },
+        {
+          "name": "L39、42 配置失效须返回草稿，不能定位到同序号的其他节点",
+          "result": "passed",
+          "ms": 2790
+        },
+        {
+          "name": "L43 独立解析失败不占容量，重试后仅一次写入",
+          "result": "passed",
+          "ms": 5577
+        },
+        {
+          "name": "L37–39 按创建日期和名称查询、重置、零结果与跨页统计",
+          "result": "passed",
+          "ms": 388
+        },
+        {
+          "name": "L46–47 成员选择、管理者保护、团队授权与日志只读",
+          "result": "passed",
+          "ms": 714
+        }
+      ]
+    }
+  },
+  "browserTestsPassed": 133
+}
