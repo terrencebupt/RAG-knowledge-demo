@@ -53,6 +53,8 @@ import { useDirtyGuard } from '../../ui/useDirtyGuard'
 import SurfaceLayer from '../../ui/SurfaceLayer.vue'
 import ConfirmBox from '../../ui/ConfirmBox.vue'
 import { useStudio, icons, person } from './studio'
+import { allows } from '../../domain/flowAccess'
+import FlowMembers from './FlowMembers.vue'
 import Canvas from './Canvas.vue'
 import NodeForm from './NodeForm.vue'
 const { s, studio, admin, act, scope } = useStudio(),
@@ -64,7 +66,14 @@ const fresh = route.params.flowId === 'new',
 const flow = computed(() => studio.value.flows.find((f) => f.id === id))
 const live = computed(() => flow.value && current(flow.value))
 const revision = ref(flow.value?.revision ?? 0)
-const graph = ref<Graph>(copy((readonly ? live.value?.graph : flow.value?.draft) ?? emptyGraph()))
+const reviewing =
+  readonly &&
+  !!flow.value &&
+  allows(flow.value, s.role, 'publish') &&
+  !allows(flow.value, s.role, 'edit')
+const graph = ref<Graph>(
+  copy((readonly && !reviewing ? live.value?.graph : flow.value?.draft) ?? emptyGraph()),
+)
 const serialize = computed(() => JSON.stringify(graph.value)),
   baseline = ref(serialize.value)
 const dirty = computed(() => !readonly && baseline.value !== serialize.value)
@@ -223,6 +232,11 @@ function preparePublish() {
   show('发布流程')
 }
 onMounted(() => {
+  const key = route.query.node
+  if (typeof key === 'string') {
+    if (graph.value.nodes.some((n) => n.id === key && n.kind === route.query.kind)) locate(key)
+    else error.value = '原节点已删除或替换，历史记录保留'
+  }
   if (history.state.publish) {
     history.replaceState({ ...history.state, publish: false }, '')
     preparePublish()
@@ -441,7 +455,9 @@ function outputTree(n: Node) {
       </div>
       <small class="caption cut">{{
         readonly
-          ? '只读'
+          ? reviewing
+            ? '待发布草稿 · 只读'
+            : '只读'
           : s.busy
             ? '保存中'
             : dirty
@@ -454,6 +470,14 @@ function outputTree(n: Node) {
         <button class="icon-btn" aria-label="流程成员" title="流程成员" @click="show('流程成员')">
           <Users />
         </button>
+        <button
+          v-if="reviewing && flow && allows(flow, s.role, 'publish')"
+          class="action primary"
+          :disabled="s.busy"
+          @click="preparePublish"
+        >
+          发布
+        </button>
         <template v-if="!readonly">
           <button class="icon-btn" aria-label="演示设置" title="演示设置" @click="show('演示设置')">
             <Settings2 />
@@ -465,7 +489,12 @@ function outputTree(n: Node) {
           </button>
           <button class="action" @click="debug"><Play />调试</button>
           <button class="action" :disabled="s.busy" @click="save()">保存</button>
-          <button class="action primary" v-if="admin" :disabled="s.busy" @click="save(true)">
+          <button
+            class="action primary"
+            v-if="flow ? allows(flow, s.role, 'publish') : admin"
+            :disabled="s.busy"
+            @click="save(true)"
+          >
             发布
           </button>
         </template>
@@ -679,7 +708,7 @@ function outputTree(n: Node) {
       v-if="modal"
       :key="modal"
       :title="modal"
-      :width="modal === '管理连线' || modal === '历史版本' ? 720 : 530"
+      :width="['管理连线', '历史版本', '流程成员'].includes(modal) ? 720 : 530"
       @close="modal = ''"
     >
       <div class="pipeline stack">
@@ -880,14 +909,8 @@ function outputTree(n: Node) {
           </p>
           <button class="action primary" @click="recover">确认恢复</button></template
         >
-        <template v-if="modal === '流程成员'"
-          ><p>甲 · 管理和发布</p>
-          <template v-if="id === 'P'"
-            ><p>丙 · 编辑与调试</p>
-            <p>乙 · 查看发布版</p></template
-          >
-          <p class="caption">本地演示身份，成员管理由运行阶段接入。</p></template
-        >
+        <FlowMembers v-if="modal === '流程成员' && flow" :flow="flow" @close="modal = ''" />
+        <p v-if="modal === '流程成员' && !flow">保存流程后即可管理成员。</p>
         <template v-if="modal === '演示设置'"
           ><label class="label"
             >保存与发布场景<select class="field" v-model="fault">
@@ -904,7 +927,7 @@ function outputTree(n: Node) {
           <button class="action primary" @click="reload">放弃并重新载入</button></template
         >
         <p class="field-error" v-if="local && modal !== '管理连线'">{{ local }}</p>
-        <div class="actions" v-if="!['演示设置', '流程变量'].includes(modal)">
+        <div class="actions" v-if="!['演示设置', '流程变量', '流程成员'].includes(modal)">
           <button class="action" @click="modal = ''">取消</button>
         </div>
       </div></SurfaceLayer

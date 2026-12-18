@@ -19,6 +19,7 @@ import {
 import { useRouter, useRoute } from 'vue-router'
 import { tableHistory } from '../../app/pageHistory'
 import { current, status, changed, titles, week, type Flow } from '../../domain/pipeline'
+import { allows } from '../../domain/flowAccess'
 import { useStudio, icons, person, runPath } from './studio'
 import Pager from '../knowledge/Pager.vue'
 import ConfirmBox from '../../ui/ConfirmBox.vue'
@@ -38,25 +39,28 @@ const error = ref(''),
   pending = ref<Flow>(),
   trigger = ref<string>(),
   focus = ref(old?.focus)
-const selected = computed(() => studio.value.flows.find((f) => f.id === trigger.value))
+const selected = computed(() =>
+  studio.value.flows.find((f) => f.id === trigger.value && allows(f, s.role, 'run')),
+)
 const flows = computed(() => studio.value.flows),
   stats = computed(() => week(studio.value.jobs))
 const mock = ref(false)
 function group(i: number) {
   return flows.value.filter((f) => !i || (i === 4 ? f.owner === s.role : status(f) === filters[i]))
 }
+const logs = computed(() => flows.value.some((f) => allows(f, s.role, 'logs')))
 const metrics = computed(() => [
   { title: '流程总数', value: flows.value.length, icon: Workflow, note: '含草稿与已停用流程' },
   { title: '运行中流程', value: group(1).length, icon: Activity, note: '已发布且启用' },
   {
     title: '近 7 日运行日志',
-    value: admin.value ? stats.value.rows.length : '--',
+    value: logs.value ? stats.value.rows.length : '--',
     icon: ListChecks,
-    note: admin.value ? '成功 ' + stats.value.ok + '　失败 ' + stats.value.fail : '无日志权限',
+    note: logs.value ? '成功 ' + stats.value.ok + '　失败 ' + stats.value.fail : '无日志权限',
   },
   {
     title: '近 7 日成功率',
-    value: admin.value ? stats.value.rate : '--',
+    value: logs.value ? stats.value.rate : '--',
     icon: ChartNoAxesCombined,
     note: '按已成功和已失败的运行计算',
   },
@@ -92,7 +96,7 @@ function choose(i: number) {
 }
 function open(f: Flow) {
   focus.value = f.id
-  router.push((s.role === 'b' ? '/flow/view/' : '/flow/add/') + f.id)
+  router.push((allows(f, s.role, 'edit') ? '/flow/add/' : '/flow/view/') + f.id)
 }
 function count(f: Flow, state?: string) {
   return studio.value.jobs.filter((j) => j.flow === f.id && (!state || j.state === state)).length
@@ -106,9 +110,9 @@ onBeforeUnmount(() =>
   cache.save({ ...applied.value, size: 24, page: page.value, sort: tab.value, focus: focus.value }),
 )
 onMounted(async () => {
-  if (route.query.trigger && admin.value) {
+  if (route.query.trigger) {
     const f = flows.value.find((f) => f.id === route.query.trigger)
-    if (f?.enabled) trigger.value = f.id
+    if (f?.enabled && allows(f, s.role, 'run')) trigger.value = f.id
     else s.notify('该流程尚未发布启用或已不可访问', true)
   }
   await nextTick()
@@ -137,7 +141,7 @@ onMounted(async () => {
         <strong>{{ m.value }}</strong>
         <div class="line caption">
           {{ m.note
-          }}<RouterLink v-if="i === 2 && admin" class="text-action push" :to="runPath + '?week=1'"
+          }}<RouterLink v-if="i === 2 && logs" class="text-action push" :to="runPath + '?week=1'"
             >查看明细<ChevronRight :size="13"
           /></RouterLink>
         </div>
@@ -194,7 +198,7 @@ onMounted(async () => {
               ><span class="caption">{{ titles[f.draft.nodes[0].kind] }}</span
               ><span class="badge push" :class="{ on: f.enabled }">{{ status(f) }}</span>
               <button
-                v-if="admin"
+                v-if="allows(f, s.role, 'publish')"
                 role="switch"
                 class="switch"
                 :aria-checked="f.enabled"
@@ -224,13 +228,20 @@ onMounted(async () => {
               >
             </div>
             <footer class="line">
-              <RouterLink v-if="admin" class="text-action" :to="runPath + '?flow=' + f.id"
+              <RouterLink
+                v-if="allows(f, s.role, 'logs')"
+                class="text-action"
+                :to="runPath + '?flow=' + f.id"
                 >运行 {{ count(f) }} 次<ArrowUpRight :size="14"
               /></RouterLink>
-              <button v-if="f.enabled && admin" class="text-action push" @click="trigger = f.id">
+              <button
+                v-if="f.enabled && allows(f, s.role, 'run')"
+                class="text-action push"
+                @click="trigger = f.id"
+              >
                 <Play :size="13" />触发样例</button
               ><button v-else class="text-action push" @click="open(f)">
-                {{ s.role === 'b' ? '查看流程' : '打开画布' }}<ChevronRight :size="14" />
+                {{ allows(f, s.role, 'edit') ? '打开画布' : '查看流程' }}<ChevronRight :size="14" />
               </button>
             </footer>
           </article>

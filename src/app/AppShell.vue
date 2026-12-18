@@ -15,6 +15,7 @@ import {
   docPath,
 } from './navigation'
 import { instancePath } from '../domain/workbench'
+import { allows } from '../domain/flowAccess'
 import { useLibrary } from '../features/knowledge/library'
 import LibraryTree from '../features/knowledge/LibraryTree.vue'
 import StatePanel from '../ui/StatePanel.vue'
@@ -76,12 +77,13 @@ const permitted = computed(() => {
   if (menu.value === '/flow') {
     const role = session.role,
       id = route.params.flowId
-    if (route.path === '/flow') return ['a', 'editor', 'b'].includes(role)
+    const flows = session.data?.studio.flows ?? []
+    if (route.path === '/flow') return role === 'a' || !!flows.length
+    if (route.path.endsWith('/runs')) return flows.some((f) => allows(f, role, 'logs'))
     if (!id) return role === 'a'
     if (id === 'new') return role === 'a' && route.path.startsWith('/flow/add/')
-    return (
-      !!session.data?.studio.flows.some((f) => f.id === id) &&
-      (role !== 'b' || route.path.startsWith('/flow/view/'))
+    return flows.some(
+      (f) => f.id === id && (route.path.startsWith('/flow/view/') || allows(f, role, 'edit')),
     )
   }
   if (!canEnter(session.role, menu.value)) return false
@@ -360,7 +362,19 @@ onBeforeUnmount(() => {
         ><RouterLink class="text-action" to="/home">返回首页</RouterLink></StatePanel
       >
 
-      <RouterView v-else :key="route.fullPath + '-' + session.data?.authRevision" />
+      <RouterView
+        v-else
+        :key="
+          route.fullPath +
+          '-' +
+          session.data?.authRevision +
+          '-' +
+          (route.path.startsWith('/flow/view/')
+            ? (session.data?.studio.flows.find((f) => f.id === route.params.flowId)
+                ?.memberRevision ?? 0)
+            : 0)
+        "
+      />
     </main>
     <AccountMenu v-if="account" @close="account = false" />
     <GlobalSearch v-if="!backend || !permitted" ref="global" />

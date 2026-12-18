@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
+import { faults, type Fault } from '../../domain/execution'
 import { current, titles, type Flow } from '../../domain/pipeline'
 import { eventError, nextTime } from '../../domain/flowPreview'
 import { useStudio, runPath } from './studio'
@@ -11,6 +12,8 @@ const { s, act } = useStudio(),
   first = live.graph.nodes[0],
   token = crypto.randomUUID(),
   revision = props.flow.revision
+const manual = ref(false),
+  fault = ref<Fault>('正常')
 const event = ref('{"id":"sample-001","file":"X"}'),
   sample = ref(''),
   time = ref(nextTime(first)),
@@ -37,6 +40,8 @@ async function send() {
     op: 'receive',
     id: props.flow.id,
     revision,
+    manual: manual.value,
+    fault: fault.value,
     token,
     event: first.kind === 'event' ? JSON.parse(event.value) : undefined,
     time: time.value,
@@ -48,7 +53,25 @@ async function send() {
   <SurfaceLayer title="触发样例" :width="560" @close="emit('close')"
     ><div class="pipeline stack">
       <strong>{{ live.graph.name }} · p{{ live.n }} · {{ titles[first.kind] }}</strong>
-      <p class="caption">本地模拟使用已发布版本。确认后产生一条等待记录，在运行日志中手动交付。</p>
+      <div class="tabs">
+        <button :aria-pressed="!manual" @click="manual = false">自动执行</button
+        ><button :aria-pressed="manual" @click="manual = true">手动确认</button>
+      </div>
+      <p class="caption">
+        {{
+          manual
+            ? '接收后等待在日志中确认交付。'
+            : '确认后进入执行队列，自动按发布版处理。写入动作会向本地知识库提交样例。'
+        }}
+      </p>
+      <label class="label" v-if="!manual"
+        >运行场景<select class="field" aria-label="运行场景" v-model="fault">
+          <option v-for="v in faults" :key="v">{{ v }}</option>
+        </select></label
+      >
+      <small v-if="!manual && fault === '批量部分失败'" class="caption"
+        >三份独立样例分别成功、首次失败和跳过，重试时仅处理失败文件。</small
+      >
       <template v-if="first.kind === 'upload'"
         ><div class="fields">
           <button

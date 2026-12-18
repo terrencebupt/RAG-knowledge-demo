@@ -82,7 +82,10 @@ export type Graph = {
   edges: Edge[]
 }
 export type Release = { n: number; at: string; actor: Role; graph: Graph }
+import { allows, abilities, type Membership } from './flowAccess'
 export type Flow = {
+  members?: Membership
+  memberRevision?: number
   id: string
   owner: Role
   created: string
@@ -104,6 +107,8 @@ export type Operator = {
 }
 export type Plan = { name: string; kind: Kind; options: Options; owner: Role }
 export type Receipt = {
+  delivery?: string
+  slot?: number
   library: string
   item: string
   version: number
@@ -112,6 +117,8 @@ export type Receipt = {
   at: string
 }
 export type Job = {
+  actor?: Role
+  exec?: import('./execution').Execution
   id: string
   flow: string
   n: number
@@ -119,6 +126,7 @@ export type Job = {
   state: string
   key?: string
   receipts?: Receipt[]
+  hiddenReceipt?: boolean
   reason?: string
 }
 export type Studio = { flows: Flow[]; operators: Operator[]; plans: Plan[]; jobs: Job[] }
@@ -363,32 +371,92 @@ export function seedStudio(now = Date.now()): Studio {
   }))
   return { flows, jobs, operators, plans: [] }
 }
-export function project(studio: Studio, role: Role): Studio {
-  const flows = studio.flows.filter(
-    (f) => role === 'a' || (f.id === 'P' && ['editor', 'b'].includes(role)),
-  )
-  if (role === 'b')
-    return {
-      flows: flows.flatMap((f) => {
-        const v = current(f)
-        return v ? [{ ...f, history: [v], draft: v.graph }] : []
-      }),
-      jobs: [],
-      operators: [],
-      plans: [],
+export function project(studio: Studio, role: Role, libraries?: LibraryView[]): Studio {
+  const visible = studio.flows.filter((f) => allows(f, role, 'view'))
+  const flows = visible.flatMap((f) => {
+    const edit = allows(f, role, 'edit') || allows(f, role, 'publish')
+    const v = current(f)
+    if (!edit && !v && !allows(f, role, 'manage')) return []
+    const histories = edit || allows(f, role, 'logs') ? f.history : v ? [v] : []
+    const draft = edit ? f.draft : (v?.graph ?? emptyGraph())
+    const safe = (graph: Graph): Graph => {
+      if (!libraries) return graph
+      return {
+        ...graph,
+        variables: edit ? graph.variables : [],
+        nodes: graph.nodes.map((n) =>
+          n.kind === 'write' &&
+          !libraries.some(
+            (l) =>
+              l.id === n.target &&
+              l.state === '使用中' &&
+              (!n.update || l.items.some((i) => i.id === n.document && available(l, i))) &&
+              (n.folder === '0' || l.items.some((i) => i.id === n.folder && available(l, i))),
+          )
+            ? { ...n, target: '', title: '', folder: '', metadata: {}, document: '' }
+            : n,
+        ),
+      }
     }
+    return [
+      {
+        ...f,
+        draft: safe(draft),
+        history: histories.map((h) => ({ ...h, graph: safe(h.graph) })),
+        members: allows(f, role, 'manage')
+          ? f.members
+          : { [role]: abilities.filter((a) => allows(f, role, a)) },
+      },
+    ]
+  })
+  const jobs = studio.jobs.flatMap((j) => {
+    const f = visible.find((f) => f.id === j.flow)
+    if (!f || !allows(f, role, 'logs')) return []
+    const canSee = (r: Pick<Receipt, 'library' | 'item' | 'version'>) =>
+      !libraries ||
+      libraries.some(
+        (l) =>
+          l.state === '使用中' &&
+          l.id === r.library &&
+          l.items.some(
+            (i) => i.id === r.item && available(l, i) && i.versions?.some((v) => v.n === r.version),
+          ),
+      )
+    const hidden = j.exec?.source && !canSee(j.exec.source)
+    const { key, ...rest } = j
+    return [
+      {
+        ...rest,
+        key: key ? 'accepted' : undefined,
+        hiddenReceipt: j.receipts?.some((r) => !canSee(r)),
+        receipts: j.receipts?.filter(canSee).map((r) => ({ ...r, delivery: undefined })),
+        exec: j.exec
+          ? {
+              ...j.exec,
+              source: hidden ? undefined : j.exec.source,
+              lease: undefined,
+              pending: j.exec.pending ? { ...j.exec.pending, delivery: '' } : undefined,
+            }
+          : undefined,
+      },
+    ]
+  })
   return {
     flows,
+    jobs,
     operators:
-      flows.length || role === 'a'
-        ? studio.operators.map((o) =>
-            role === 'a'
-              ? o
-              : { ...o, users: o.users.filter((r) => r === role), robot: '', group: '', alias: '' },
-          )
-        : [],
-    jobs: role === 'a' ? studio.jobs : [],
-    plans: ['a', 'editor'].includes(role) ? studio.plans : [],
+      role === 'a'
+        ? studio.operators
+        : visible.length
+          ? studio.operators.map((o) => ({
+              ...o,
+              users: o.users.filter((r) => r === role),
+              robot: '',
+              group: '',
+              alias: '',
+            }))
+          : [],
+    plans: visible.some((f) => allows(f, role, 'edit')) ? studio.plans : [],
   }
 }
 export function week(jobs: Job[], now = Date.now()) {

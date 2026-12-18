@@ -17,6 +17,7 @@ import {
 import FormField from '../ui/FormField.vue'
 import { useDirtyGuard } from '../ui/useDirtyGuard'
 import { profile, canEnter } from './navigation'
+import { runLabel } from '../domain/execution'
 import { useSession } from '../application/session'
 import SurfaceLayer from '../ui/SurfaceLayer.vue'
 import ConfirmBox from '../ui/ConfirmBox.vue'
@@ -32,6 +33,7 @@ const tasks = computed(
         .map((i) => ({ l, i })),
     ) ?? [],
 )
+const flowJobs = computed(() => s.data?.studio.jobs.filter((j) => j.exec) ?? [])
 const batches = computed(() => {
   const groups = new Map<string, typeof tasks.value>()
   for (const entry of tasks.value) {
@@ -201,6 +203,17 @@ function ask() {
           <p>{{ s.data.production.run.id }} · {{ s.data.production.run.state }}</p>
           <RouterLink to="/demo/workspace" class="text-action">查看入库任务</RouterLink></template
         >
+        <template v-if="flowJobs.length"
+          ><strong>知识加工</strong>
+          <div v-for="j in flowJobs.slice(0, 6)" :key="j.id" class="stack">
+            <RouterLink
+              class="text-action"
+              :to="'/knowledge-production/processing/runs?job=' + j.id"
+              @click="emit('close')"
+              >{{ j.id }} · p{{ j.n }} · {{ runLabel(j) }}</RouterLink
+            >
+          </div></template
+        >
         <section class="stack" v-for="batch in batches" :key="batch.id">
           <small class="caption" v-if="batch.rows.length > 1"
             >本批 {{ batch.rows.length }} 项 · 成功 {{ batch.success }} · 失败 {{ batch.fail }} ·
@@ -215,7 +228,9 @@ function ask() {
             ><TaskControl detail :item="i" :library="l" />
           </div>
         </section>
-        <StatePanel v-if="!tasks.length && !s.data?.production?.run" text="暂无任务"
+        <StatePanel
+          v-if="!tasks.length && !flowJobs.length && !s.data?.production?.run"
+          text="暂无任务"
       /></template>
       <form v-else-if="action === 'AI 助手'" class="stack" @submit.prevent="ask">
         <p>本地帮助 · 预设问答</p>

@@ -264,10 +264,12 @@ test('W04-03、04 切片单位与预标注独立保存，五类日志筛选', as
   await p.getByRole('link', { name: '查看明细' }).click()
   for (const state of ['运行成功', '运行失败', '等待中', '运行中', '已取消']) {
     await p.getByLabel('运行结果').selectOption(state)
+    await click(p, '查询')
     await expect(p.locator('tbody tr')).toHaveCount(1)
     await expect(p.locator('tbody tr')).toContainText(state)
   }
   await p.getByLabel('运行结果').selectOption('全部结果')
+  await click(p, '查询')
   await expect(p.locator('tbody tr')).toHaveCount(5)
 })
 test('L10–12 缩放拖移后连线和节点保持对齐，返回恢复筛选及焦点', async ({ page: p }) => {

@@ -1,6 +1,6 @@
 import { type Meta, type Role } from '../domain/model'
 import { kbView } from '../domain/knowledge'
-import { beijing, type Part } from '../domain/documents'
+import { beijing } from '../domain/documents'
 import { check } from '../domain/graph'
 import {
   changed,
@@ -17,14 +17,26 @@ import {
 } from '../domain/pipeline'
 import { eventError, simulate } from '../domain/flowPreview'
 import type { WriteTable } from '../infra/database'
-import { applyDocument } from './documents'
+import { writeTarget } from './handoff'
+import { allows, memberError, type Membership } from '../domain/flowAccess'
+import { execution, runId, type Fault } from '../domain/execution'
 export type FlowCommand =
   | { op: 'save'; id: string; revision: number; graph: Graph; fault?: boolean }
   | { op: 'publish'; id: string; revision: number; fault?: string }
   | { op: 'toggle'; id: string; revision: number; enabled: boolean }
   | { op: 'operator'; operator: Operator }
   | { op: 'plan'; plan: Plan }
-  | { op: 'receive'; id: string; revision: number; token: string; event?: unknown; time?: string }
+  | {
+      op: 'receive'
+      id: string
+      revision: number
+      token: string
+      manual?: boolean
+      fault?: Fault
+      event?: unknown
+      time?: string
+    }
+  | { op: 'members'; id: string; revision: number; members: Membership }
   | { op: 'deliver'; job: string; fault: string }
 const time = () => new Date(Date.now() + 28800000).toISOString().slice(0, 19)
 export function operatorIssue(o: Operator) {
@@ -48,11 +60,35 @@ function ensure(g: Graph, studio: Studio, m: Meta, role: Role, now = Date.now())
 }
 export async function applyFlow(m: Meta, t: WriteTable, role: Role, x: FlowCommand, file?: File) {
   const studio = m.studio!
-  if (
-    role !== 'a' &&
-    !(role === 'editor' && (x.op === 'plan' || (x.op === 'save' && x.id === 'P' && x.revision > 0)))
-  )
-    throw Error('无流程操作权限')
+  const flowId =
+    x.op === 'deliver' ? studio.jobs.find((j) => j.id === x.job)?.flow : 'id' in x ? x.id : ''
+  const original = studio.flows.find((f) => f.id === flowId)
+  const required = {
+    save: 'edit',
+    publish: 'publish',
+    toggle: 'publish',
+    members: 'manage',
+    receive: 'run',
+    deliver: 'run',
+  } as const
+  const allowed =
+    x.op === 'operator'
+      ? role === 'a'
+      : x.op === 'plan'
+        ? studio.flows.some((f) => allows(f, role, 'edit'))
+        : original
+          ? allows(original, role, required[x.op])
+          : role === 'a' && x.op === 'save'
+  if (!allowed) throw Error('无流程操作权限')
+  if (x.op === 'members') {
+    if (!original || x.revision !== (original.memberRevision ?? 0))
+      throw Error('流程成员已更新，请重新打开')
+    const issue = memberError(x.members)
+    if (issue) throw Error(issue)
+    original.members = x.members
+    original.memberRevision = x.revision + 1
+    return '流程成员已更新'
+  }
   if (x.op === 'operator') {
     const o = x.operator,
       prev = studio.operators.find((v) => v.kind === o.kind)
@@ -80,8 +116,10 @@ export async function applyFlow(m: Meta, t: WriteTable, role: Role, x: FlowComma
   }
   if (x.op === 'deliver') {
     const job = studio.jobs.find((j) => j.id === x.job && j.key)
-    if (!job) throw Error('运行不可用')
+    if (!job || job.exec) throw Error('运行不可用')
     if (job.receipts?.length || job.state === '运行成功') return '已交付，未重复写入'
+    role = job.actor ?? 'a'
+    if (!original || !allows(original, role, 'run')) throw Error('发起人权限已变化')
     const release = studio.flows.find((f) => f.id === job.flow)?.history.find((h) => h.n === job.n)
     if (!release || !file || file.size !== 2097152) throw Error('样例或流程版本不可用')
     const graph = release.graph
@@ -104,53 +142,21 @@ export async function applyFlow(m: Meta, t: WriteTable, role: Role, x: FlowComma
       return '样例已处理，本次没有知识库写入'
     }
     job.receipts = []
-    for (const n of writing) {
-      const l = libraries.find((l) => l.id === n.target)!
-      const parts = rows.find((r) => r.id === n.input!.source)!.out.parts as Part[]
-      const title = String(rows.find((r) => r.id === n.id)!.out.title)
-      const target = n.update ? n.document : undefined
-      const existing = l.items.find((i) => i.id === target)
-      await applyDocument(m, t, role, {
-        library: l.id,
-        revision: l.revision,
-        intent: {
-          op: 'upload',
-          parent: n.folder,
-          target,
-          files: [
-            {
-              name: title,
-              file,
-              path: [],
-              parts,
-              text: parts.map((p) => p.text).join('\n'),
-              note: '知识加工 · ' + job.id + ' · p' + job.n,
-              start: existing?.start ?? n.start,
-              end: existing?.end ?? n.end,
-            },
-          ],
-        },
-      })
-      const lib = m.knowledge.libraries.find((v) => v.id === l.id)!
-      const doc = target ? lib.items.find((i) => i.id === target)! : lib.items[0]
-      const version = doc.versions!.at(-1)!
-      for (const [key, value] of Object.entries(n.metadata)) {
-        if (key === '来源说明') doc.metadata = value
-        else (doc.attributes ??= {})[key] = value
-      }
-      Object.assign(version.submission!, {
-        attributes: { ...doc.attributes },
-        metadata: doc.metadata ?? '',
-      })
-      job.receipts.push({
-        library: l.id,
-        folder: n.folder,
-        item: doc.id,
-        version: version.n,
-        count: parts.length,
-        at: time(),
-      })
-    }
+    for (const n of writing)
+      job.receipts.push(
+        await writeTarget(
+          m,
+          t,
+          job,
+          role,
+          n,
+          libraries.find((l) => l.id === n.target)!,
+          rows,
+          file,
+          job.id + ':0:' + n.id,
+          0,
+        ),
+      )
     job.state = '运行成功'
     return '知识库已接收，文档发布进度请查看目录'
   }
@@ -220,7 +226,18 @@ export async function applyFlow(m: Meta, t: WriteTable, role: Role, x: FlowComma
   const prior = studio.jobs.find((j) => j.flow === x.id && j.key === key)
   if (prior) return '此输入已接收 · ' + prior.id
   ensure(live.graph, studio, m, role)
-  const id = 'RUN-' + crypto.randomUUID().slice(0, 8)
-  studio.jobs.unshift({ flow: flow.id, key, id, at: time(), state: '等待中', n: live.n })
+  if (x.fault === '批量部分失败' && live.graph.nodes.some((n) => n.kind === 'write' && n.update))
+    throw Error('批量样例需要新建模式')
+  const id = runId()
+  studio.jobs.unshift({
+    flow: flow.id,
+    key,
+    id,
+    actor: role,
+    at: time(),
+    state: '等待中',
+    n: live.n,
+    exec: x.manual ? undefined : execution(live.graph, role, id, x.fault),
+  })
   return '已接收 ' + id + ' · p' + live.n
 }

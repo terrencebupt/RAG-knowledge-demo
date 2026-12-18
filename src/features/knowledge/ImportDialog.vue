@@ -11,6 +11,7 @@ import {
   type Upload,
 } from '../../domain/documents'
 import type { LibraryView, ItemView } from '../../domain/knowledge'
+import { allows } from '../../domain/flowAccess'
 import { useSession } from '../../application/session'
 import SurfaceLayer from '../../ui/SurfaceLayer.vue'
 import PeriodFields from './PeriodFields.vue'
@@ -36,7 +37,7 @@ async function checkSpace() {
 }
 const fields = ref<InstanceType<typeof PeriodFields>>()
 const period = ref({ start: props.target?.start ?? '', end: props.target?.end ?? '' })
-const fault = ref<Version['fault']>(),
+const fault = ref<Version['fault'] | '传输'>(),
   review = ref(false),
   note = ref(''),
   error = ref(''),
@@ -154,6 +155,17 @@ async function submit() {
     error.value = '浏览器存储空间不足'
     return
   }
+  const scenario = fault.value
+  if (scenario === '传输') {
+    error.value = '传输中断，未保存原件。请切换处理场景后重试'
+    return
+  }
+  const flow = canUseFlow.value && flows.value.find((f) => f.id === workflow.value)
+  if (workflow.value && !flow) {
+    error.value = '所选流程已不可用，请重新选择流程或默认处理'
+    workflow.value = ''
+    return
+  }
   const files: Upload[] = rows.value.map((r) => ({
     name: r.name,
     file: r.file,
@@ -161,20 +173,46 @@ async function submit() {
     ...period.value,
     note: note.value,
     review: review.value,
-    fault: fault.value,
+    fault: scenario,
     text: r.result!.text,
     parts: toRaw(r.result!.parts),
   }))
   if (
     await documentAction(
       props.library,
-      { op: 'upload', parent: props.parent, target: (props.target ?? update.value)?.id, files },
+      {
+        op: 'upload',
+        parent: props.parent,
+        target: (props.target ?? update.value)?.id,
+        files,
+        workflow: flow ? { id: flow.id, n: flow.history.at(-1)!.n } : undefined,
+      },
       revision,
     )
   )
     emit('done')
   else error.value = s.notice
 }
+const workflow = ref('')
+const flows = computed(() =>
+  s.data!.studio.flows.filter(
+    (f) =>
+      f.enabled &&
+      allows(f, s.role, 'run') &&
+      f.history.at(-1)?.graph.nodes[0].kind === 'upload' &&
+      f.history.at(-1)?.graph.nodes[0].formats.includes('PDF') &&
+      f.history.at(-1)?.graph.nodes.filter((n) => n.kind === 'write').length === 1,
+  ),
+)
+const canUseFlow = computed(
+  () =>
+    rows.value.length === 1 &&
+    !rows.value[0].path.length &&
+    props.library.type === '通用知识库' &&
+    !props.library.sample &&
+    rows.value[0].result?.fixture &&
+    flows.value.length,
+)
 const visible = computed(() => current.value?.result?.preview ?? [])
 </script>
 <template>
@@ -312,10 +350,24 @@ const visible = computed(() => current.value?.result?.preview ?? [])
         <span class="caption">本地模拟</span
         ><select v-model="fault" aria-label="处理场景" class="field">
           <option :value="undefined">正常处理</option>
+          <option value="传输">传输中断</option>
           <option value="解析">首次解析失败</option>
           <option value="发布">首次发布失败</option>
         </select>
         <label><input v-model="review" type="checkbox" /> 模拟单节点复核</label>
+      </div>
+      <div class="stack" v-if="canUseFlow">
+        <label class="label"
+          >知识加工流程<select class="field" aria-label="知识加工流程" v-model="workflow">
+            <option value="">使用知识库默认处理</option>
+            <option v-for="f in flows" :key="f.id" :value="f.id">
+              {{ f.history.at(-1)?.graph.name }} · p{{ f.history.at(-1)?.n }}
+            </option>
+          </select></label
+        >
+        <small v-if="workflow" class="caption"
+          >使用本次导入的原件、目录和工作版本。可到运行日志查看进度和重试。</small
+        >
       </div>
       <p role="alert" v-if="error" class="field-error">{{ error }}</p>
     </div>

@@ -1,50 +1,77 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { ArrowLeft } from 'lucide-vue-next'
-import { week, type Job, type Receipt } from '../../domain/pipeline'
+import { ArrowLeft, Activity, CircleCheck, CircleX } from 'lucide-vue-next'
+import { week } from '../../domain/pipeline'
+import { allows } from '../../domain/flowAccess'
+import { filtered, releaseOf, runLabel, duration, running } from '../../domain/execution'
 import { useStudio } from './studio'
-import SurfaceLayer from '../../ui/SurfaceLayer.vue'
+import Pager from '../knowledge/Pager.vue'
+import RunDetail from './RunDetail.vue'
 const route = useRoute(),
-  { studio, s, act, scope } = useStudio()
-const period = ref(!!route.query.week),
-  flow = ref(String(route.query.flow ?? '')),
-  state = ref('全部结果'),
+  { studio, s } = useStudio()
+function defaults(flow = '') {
+  const { start, last } = week([])
+  return { from: flow ? '' : start, to: flow ? '' : last, term: '', state: '全部结果', flow }
+}
+const criteria = ref(defaults(String(route.query.flow ?? ''))),
+  query = ref({ ...criteria.value }),
+  page = ref(1),
   id = ref(''),
-  fault = ref('正常'),
   error = ref('')
-const rows = computed(() =>
-  (period.value ? week(studio.value.jobs).rows : studio.value.jobs).filter(
-    (j) =>
-      (!flow.value || j.flow === flow.value) &&
-      (state.value === '全部结果' || j.state === state.value),
-  ),
-)
+const failed = ref(false)
+function retryQuery() {
+  failed.value = false
+  submit()
+}
+const flows = computed(() => studio.value.flows.filter((f) => allows(f, s.role, 'logs')))
+const rows = computed(() => filtered(studio.value, query.value))
 const selected = computed(() => studio.value.jobs.find((j) => j.id === id.value))
-function name(j: Job) {
-  return studio.value.flows.find((f) => f.id === j.flow)?.history.find((h) => h.n === j.n)?.graph
-    .name
-}
-function view(j: Job) {
-  id.value = j.id
-  fault.value = '正常'
+const metrics = computed(() => [
+  { label: '累计运行', value: rows.value.length, icon: Activity, tone: 'pending' },
+  {
+    label: '运行成功',
+    value: rows.value.filter((j) => j.state === '运行成功').length,
+    icon: CircleCheck,
+    tone: 'on',
+  },
+  {
+    label: '运行失败',
+    value: rows.value.filter((j) => j.state === '运行失败').length,
+    icon: CircleX,
+    tone: 'bad',
+  },
+])
+function submit() {
+  if (failed.value) return
+  const { from, to } = criteria.value
+  if (from && to && from > to) {
+    error.value = '结束日期不能早于开始日期'
+    return
+  }
   error.value = ''
+  page.value = 1
+  query.value = { ...criteria.value }
 }
-async function send() {
-  error.value = ''
-  if (!(await act({ op: 'deliver', job: id.value, fault: fault.value }))) error.value = s.notice
+function reset() {
+  failed.value = false
+  criteria.value = defaults()
+  submit()
 }
-function link(r: Receipt) {
-  return r &&
-    scope.value.libraries.some(
-      (l) =>
-        l.id === r.library &&
-        l.state === '使用中' &&
-        l.items.some((i) => i.id === r.item && i.state === '使用中'),
-    )
-    ? '/knowledge/' + r.library + '/' + r.item + '/preview?v=' + r.version
-    : ''
-}
+watch(
+  () => route.query.job,
+  (v) => {
+    if (!v) return
+    id.value = String(v)
+    const job = selected.value
+    if (job) {
+      criteria.value = defaults(job.flow)
+      submit()
+      page.value = Math.floor(rows.value.indexOf(job) / 20) + 1
+    } else error.value = '该运行已不可访问'
+  },
+  { immediate: true },
+)
 </script>
 <template>
   <div class="pipeline">
@@ -52,98 +79,140 @@ function link(r: Receipt) {
       <div class="line">
         <RouterLink to="/flow" class="icon-btn" aria-label="返回流程"><ArrowLeft /></RouterLink>
         <h1>运行日志</h1>
-        <span class="badge">本地模拟</span>
+        <span class="badge">本地模拟</span
+        ><small class="caption push">按创建时间统计 · 北京时间</small
+        ><button v-if="s.role === 'a'" class="plain caption" @click="failed = true">
+          模拟加载失败
+        </button>
       </div>
-      <div class="line">
-        <select class="field" aria-label="选择流程" v-model="flow">
-          <option value="">全部流程</option>
-          <option v-for="f in studio.flows" :value="f.id" :key="f.id">
-            {{ f.draft.name }}
-          </option></select
-        ><select class="field" aria-label="运行结果" v-model="state">
-          <option
-            v-for="v in ['全部结果', '运行成功', '运行失败', '等待中', '运行中', '已取消']"
-            :key="v"
-          >
-            {{ v }}
-          </option></select
-        ><label><input type="checkbox" v-model="period" /> 近 7 日</label>
+      <div class="run-stats">
+        <div v-for="m in metrics" :key="m.label" class="box line">
+          <span class="badge" :class="m.tone"><component :is="m.icon" :size="20" /></span
+          >{{ m.label }}<strong class="push">{{ m.value }}</strong>
+        </div>
       </div>
-      <div class="fields soft">
-        运行 {{ rows.length }} 次　成功
-        {{ rows.filter((j) => j.state === '运行成功').length }}　失败
-        {{ rows.filter((j) => j.state === '运行失败').length }}
+      <form class="fields filters" @submit.prevent="submit">
+        <label class="label"
+          >开始日期<input type="date" class="field" v-model="criteria.from"
+        /></label>
+        <label class="label"
+          >结束日期<input type="date" class="field" v-model="criteria.to"
+        /></label>
+        <label class="label"
+          >流程名称<input class="field" placeholder="输入名称关键词" v-model="criteria.term"
+        /></label>
+        <label v-if="criteria.flow" class="label"
+          >选择流程<select class="field" v-model="criteria.flow">
+            <option value="">全部流程</option>
+            <option v-for="f in flows" :value="f.id" :key="f.id">{{ f.draft.name }}</option>
+          </select></label
+        >
+        <label class="label"
+          >运行结果<select class="field" aria-label="运行结果" v-model="criteria.state">
+            <option
+              v-for="v in ['全部结果', '运行成功', '运行失败', '等待中', '运行中', '已取消']"
+              :key="v"
+            >
+              {{ v }}
+            </option>
+          </select></label
+        >
+        <button class="action primary">查询</button
+        ><button type="button" class="action" @click="reset">重置</button>
+      </form>
+      <div v-if="failed" class="soft line">
+        日志加载失败，已保留上次查询条件。<button class="text-action" @click="retryQuery">
+          重新加载
+        </button>
       </div>
+      <p v-if="error" class="danger">{{ error }}</p>
       <table>
         <thead>
           <tr>
-            <th>运行编号</th>
-            <th>流程名称</th>
-            <th>发布版本</th>
-            <th>创建时间</th>
-            <th>运行结果</th>
-            <th>操作</th>
+            <th
+              v-for="col in ['运行结果', '流程名称', '运行时间', '耗时', '版本', '操作']"
+              :key="col"
+            >
+              {{ col }}
+            </th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="j in rows" :key="j.id">
-            <td>{{ j.id }}</td>
-            <td>{{ name(j) }}</td>
-            <td>p{{ j.n }}</td>
-            <td>{{ j.at.replace('T', ' ') }}</td>
+          <tr v-for="j in rows.slice((page - 1) * 20, page * 20)" :key="j.id">
             <td>
               <span
                 class="badge"
-                :class="{ on: j.state === '运行成功', bad: j.state === '运行失败' }"
-                >{{ j.state }}</span
+                :class="{
+                  on: j.state === '运行成功',
+                  bad: j.state === '运行失败',
+                  pending: !!j.exec && running(j),
+                }"
+                >{{ runLabel(j) }}</span
               >
             </td>
             <td>
-              <button class="text-action" @click="view(j)">
-                {{ j.key && j.state === '等待中' ? '交付样例' : '查看详情' }}
+              {{ releaseOf(studio, j)?.graph.name }}
+              <small v-if="j.exec?.retryOf" class="badge">关联运行</small>
+            </td>
+            <td>{{ j.at.replace('T', ' ') }}</td>
+            <td>
+              {{
+                duration(
+                  j.exec?.started && j.exec.ended ? j.exec.ended - j.exec.started : undefined,
+                )
+              }}
+            </td>
+            <td>p{{ j.n }}</td>
+            <td>
+              <button class="text-action" @click="id = j.id">
+                {{ !j.exec && j.key && j.state === '等待中' ? '交付样例' : '查看详情' }}
               </button>
             </td>
           </tr>
         </tbody>
       </table>
-      <p v-if="!rows.length" class="caption">暂无符合条件的记录</p>
-      <SurfaceLayer v-if="selected" title="运行详情" @close="id = ''"
-        ><div class="pipeline stack">
-          <h2>{{ name(selected) }} · p{{ selected.n }}</h2>
-          <p>{{ selected.id }}　{{ selected.state }}　{{ selected.at.replace('T', ' ') }}</p>
-          <template v-if="selected.receipts?.length"
-            ><h3>交付回执</h3>
-            <template v-for="r in selected.receipts" :key="r.item">
-              <template v-if="link(r)"
-                ><div class="soft stack">
-                  <span>库 {{ r.library }}　目录 {{ r.folder }}</span
-                  ><span>文档 {{ r.item }}</span
-                  ><span>v{{ r.version }} · {{ r.count }} 片 · {{ r.at.replace('T', ' ') }}</span>
-                </div>
-                <RouterLink class="text-action" :to="link(r)">查看文档</RouterLink></template
-              >
-              <p v-else>目标已不可访问</p></template
-            ></template
-          >
-          <p v-else-if="selected.key && selected.state === '运行成功'">本次没有知识库写入。</p>
-          <template v-else-if="selected.key">
-            <p>
-              确认后执行已接收的样例
-              X。若流程含写入动作，将提交至对应本地知识库，并由文档队列继续处理。
-            </p>
-            <select class="field" v-model="fault" aria-label="交付场景">
-              <option>正常</option>
-              <option>空间不足</option>
-              <option>写入中断</option>
-            </select>
-            <p v-if="error" class="danger">{{ error }}</p>
-            <button class="action primary" :disabled="s.busy" @click="send">
-              确认交付
-            </button></template
-          >
-          <p v-else class="caption">预置日志样例，仅供统计与版本核对。</p>
-        </div></SurfaceLayer
-      >
+      <p v-if="!rows.length" class="caption soft">暂无符合条件的记录</p>
+      <Pager v-model="page" :total="rows.length" :size="20" />
+      <RunDetail
+        v-if="selected"
+        :key="selected.id"
+        :job="selected"
+        @view="id = $event"
+        @close="id = ''"
+      />
     </div>
   </div>
 </template>
+<style scoped>
+.run-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+.run-stats .badge {
+  padding: 10px;
+  border-radius: 12px;
+}
+.run-stats strong {
+  font-size: 25px;
+  font-variant-numeric: tabular-nums;
+}
+.filters {
+  align-items: flex-end;
+  flex-wrap: wrap;
+  padding: 6px 0;
+}
+.filters label {
+  flex: 1;
+  min-width: 118px;
+}
+.filters input[type='date'] {
+  min-width: 143px;
+}
+tbody tr:hover {
+  background: #f8faff;
+}
+td:nth-child(2) {
+  max-width: 240px;
+}
+</style>

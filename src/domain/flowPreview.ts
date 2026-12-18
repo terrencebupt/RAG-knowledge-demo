@@ -79,7 +79,12 @@ export type Result = {
   ms: number
   reason?: string
 }
-export function simulate(g: Graph, libraries: LibraryView[], input = sampleInput()) {
+export function simulate(
+  g: Graph,
+  libraries: LibraryView[],
+  input = sampleInput(),
+  accepted = new Set<string>(),
+) {
   const { sorted } = order(g),
     active = new Set([g.nodes[0].id])
   const results: Result[] = []
@@ -211,6 +216,14 @@ export function simulate(g: Graph, libraries: LibraryView[], input = sampleInput
         row.out = { 预览: '模拟通知，未发送' }
         break
       case 'write': {
+        // 重建后续节点的上游输出时，已接收的动作沿用结果，不再进行同名检查。
+        if (accepted.has(n.id)) {
+          row.out = {
+            title: String(n.titleRef ? read(n.titleRef) : n.title),
+            count: (up as Part[]).length,
+          }
+          break
+        }
         const l = libraries.find((l) => l.id === n.target)
         const parts = up as Part[],
           name = String(n.titleRef ? (read(n.titleRef) ?? '') : n.title).trim()

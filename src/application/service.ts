@@ -28,7 +28,10 @@ import { applyAdvanced, draftKey, type AdvancedCommand } from './advanced'
 import { queryModels, recordText, stale, type Online } from '../domain/advanced'
 import { applyFlow, type FlowCommand } from './pipelines'
 import { project } from '../domain/pipeline'
+import { take, prepareStep, settle, attachImport, control, type Control } from './execution'
+import { wakeAt } from '../domain/execution'
 export type Action =
+  | { kind: 'execution'; command: Control }
   | { kind: 'flow'; command: FlowCommand }
   | { kind: 'advanced'; command: AdvancedCommand }
   | { kind: 'board'; command: BoardAction }
@@ -74,14 +77,14 @@ export const snapshot = (role: Role) =>
       ),
     )
     return {
-      studio: project(m.studio!, allowed ? role : 'c'),
+      studio: project(m.studio!, allowed ? role : 'c', knowledge.libraries),
       board: w.boards[role] ?? initialBoard(role),
       visits: (w.visits[role] ?? []).filter((v) => keys.has(v.key)),
       todos: w.tasks.filter((t) => allowed && inScope(t, role, 'all')),
       context: { epoch: m.epoch, role, session: m.sessions[role].revision },
       active: allowed,
       seq: m.seq,
-      due: nextJob(m),
+      due: m.studio!.jobs.reduce((next, j) => Math.min(next, wakeAt(j)), nextJob(m)),
       boundary: nextBoundary(m),
       displayName: m.displayNames?.[role],
       knowledge,
@@ -160,6 +163,7 @@ export async function execute(ctx: Context, a: Action) {
       a.kind !== 'login' &&
       a.kind !== 'logout' &&
       a.kind !== 'knowledge' &&
+      a.kind !== 'execution' &&
       a.kind !== 'flow' &&
       a.kind !== 'advanced' &&
       a.kind !== 'document' &&
@@ -172,6 +176,12 @@ export async function execute(ctx: Context, a: Action) {
       case 'board': {
         message = saveBoard(m.workspace!, ctx.role, JSON.parse(JSON.stringify(a.command)))
         break
+      }
+      case 'execution': {
+        message = await control(m, t, ctx.role, a.command)
+        await audit('execution.' + a.command.op)
+        m.seq++
+        return message
       }
       case 'flow': {
         message = await applyFlow(
@@ -193,6 +203,8 @@ export async function execute(ctx: Context, a: Action) {
       }
       case 'document': {
         const msg = await applyDocument(m, t, ctx.role, a.command)
+        if (a.command.intent.op === 'upload')
+          attachImport(m, ctx.role, a.command.library, a.command.intent)
         await audit(a.command.intent.op)
         m.seq++
         return msg
@@ -360,11 +372,38 @@ function nextBoundary(m: Meta) {
     }
   return next
 }
-export const tick = (ctx: Context) =>
-  transact('readwrite', async (m, t) => {
+const worker = crypto.randomUUID()
+export async function tick(ctx: Context) {
+  const { changed, work } = await transact('readwrite', async (m, t) => {
     validate(m, ctx)
-    return processDue(m, t, Date.now())
+    const changed = await processDue(m, t, Date.now())
+    return { changed, work: take(m, worker) }
   })
+  if (!work) return changed
+  try {
+    const { row, file } = await prepareStep(work)
+    const advanced = await transact('readwrite', async (m, t) => {
+      validate(m, ctx)
+      return settle(m, t, work.lease, Date.now(), row, file)
+    })
+    return changed || advanced
+  } catch (e) {
+    // 提交事务若中止，另开事务记录失败。旧租约或旧代次不能改写新尝试。
+    const result = await transact('readwrite', async (m, t) => {
+      validate(m, ctx)
+      return settle(
+        m,
+        t,
+        work.lease,
+        Date.now(),
+        [],
+        undefined,
+        e instanceof Error ? e.message : '处理失败',
+      )
+    })
+    return changed || result
+  }
+}
 export const readVersion = (
   ctx: Context,
   library: string,

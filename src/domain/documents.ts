@@ -7,6 +7,8 @@ export type Period = { start: string; end: string }
 export type Stage =
   '待处理' | '解析中' | '已解析' | '等待准入' | '发布中' | '处理完成' | '处理失败' | '已取消'
 export type Version = Period & {
+  flowJob?: string
+  held?: boolean
   n: number
   title: string
   filename: string

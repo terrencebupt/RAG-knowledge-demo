@@ -31,7 +31,13 @@ import type { Meta, Role } from '../domain/model'
 import type { WriteTable, ReadTable } from '../infra/database'
 
 export type DocumentIntent =
-  | { op: 'upload'; parent: string; files: Upload[]; target?: string }
+  | {
+      op: 'upload'
+      parent: string
+      files: Upload[]
+      target?: string
+      workflow?: { id: string; n: number }
+    }
   | { op: 'retry' | 'cancel'; item: string; run: string }
   | { op: 'reprocess'; item: string }
   | { op: 'revise'; item: string; n: number; parts: Part[] }
@@ -86,7 +92,7 @@ function directory(
   return parent
 }
 function begin(i: Item, v: Version, who: Role, now: number) {
-  if (i.versions?.at(-1)?.due) throw Error('请先结束当前处理任务')
+  if (i.versions?.at(-1)?.held || i.versions?.at(-1)?.due) throw Error('请先结束当前处理任务')
   v.submission = {
     title: v.title,
     start: v.start,
@@ -273,6 +279,7 @@ export async function applyDocument(m: Meta, t: WriteTable, who: Role, command: 
       )
       l.events.unshift('修订知识切片 · ' + at.replace('T', ' '))
     } else {
+      if (v.held) throw Error('请在知识加工运行详情中操作')
       const run = attempt(v)
       if (!run || run.id !== x.run) throw Error(conflict)
       if (x.op === 'cancel') {
