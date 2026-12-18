@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises'
+import { unzipSync, strFromU8 } from 'fflate'
 import { expect, type Page } from '@playwright/test'
 import { test } from '../localBrowser'
 const edit = '/legacy-agent/edit?mjAppid=G&appType=对话'
@@ -58,6 +60,11 @@ test('J02、E31–36 乙回查第12页、继续追问、未命中、点赞改评
   await click(p, '提交反馈')
   await expect(p.getByRole('dialog')).toContainText('请填写')
   await p.getByPlaceholder('补充说明').fill('请核对')
+  await p.getByLabel('模拟本次保存失败').check()
+  await click(p, '提交反馈')
+  await expect(p.getByRole('dialog')).toContainText('已保留输入')
+  await expect(p.getByPlaceholder('补充说明')).toHaveValue('请核对')
+  await expect(turn(p)).toContainText('已赞')
   await click(p, '提交反馈')
   await expect(turn(p)).toContainText('待处理')
   await ask(p, '那缺哪一项？')
@@ -412,6 +419,15 @@ test('E03、E44 跨页保留标签、列表返回与反馈条件重置', async (
   await expect(p.locator('tbody tr')).toHaveCount(10)
   await click(p, '下一页')
   await expect(p.locator('tbody tr')).toHaveCount(1)
+  await click(p, '导出')
+  await expect(p.getByRole('dialog')).toContainText('11 条')
+  const download = p.waitForEvent('download')
+  await click(p, '确认导出')
+  const file = await download
+  const xml = strFromU8(unzipSync(await readFile(await file.path()))['xl/worksheets/sheet1.xml'])
+  expect(xml.match(/<row /g)).toHaveLength(12)
+  expect(xml).toContain('问答10')
+  expect(xml).toContain('本次归档要交什么？')
   await p.getByPlaceholder('问题', { exact: true }).fill('不存在的反馈')
   await click(p, '查询')
   await expect(p.locator('tbody tr')).toHaveCount(0)

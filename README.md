@@ -2,7 +2,20 @@
 
 目标是还原指定 TorchV 部署的整个知识管理网站。首页是首个模块。全站需要可导航、可操作、跨页数据一致，并支持本地离线演示。
 
-## 当前阶段 · M5 / DEV10 知识加工执行与运行管理
+## 当前阶段 · M5 / DEV11 对话智能体
+
+打开[智能体](http://127.0.0.1:5173/agent)，点击「差旅助手」。使用 Apple Silicon 独立包时解压后双击 `启动.command`，打开 [4173 端口的智能体](http://127.0.0.1:4173/agent)。
+
+1. 输入「我只交了行程单，归档要交什么？」并发送。打开引用核对 v1 第 12 页，后退再问「那缺哪一项？」。接着问「火星分部的住宿上限是多少？」检查未命中时没有金额或引用。开场问题只填入输入框。
+2. 给一条正式回答点赞或点踩。用甲从应用卡片右上角进入编辑，在「反馈历史」查看原回答、领取和处理。可从「聊天历史」按问题、用户名或日期查询本应用的正式问答。
+3. 用「知识配置」绑定新库，保存后在「对话调试」试问。「发布配置」可选择纳入的修改，确认保存后再确认发布。站内发布和 SDK 开关独立。要复现 J02，可先按下方 DEV10 步骤发布一份三片的 PDF，然后仅绑定这个新库并提问。
+4. 在[演示身份](http://127.0.0.1:5173/demo/tools)中切换乙和丁。乙可读原文，丁只能看到归档材料摘要。应用使用权和资料权限分别校验。
+
+问答使用随包样例、已生效的文档与本地匹配规则。SDK 仅提供站内模拟链接。任务和写作应用当前可创建草稿，专用流程留到 DEV12。全站运营对账、下载中心和最终断网验收按后续阶段执行。
+
+[列表](docs/reference/dev11/list.png) · [编辑](docs/reference/dev11/editor.png) · [调试](docs/reference/dev11/debug.png) · [加工稿引用](docs/reference/dev11/handoff.png) · [反馈](docs/reference/dev11/feedback.png) · [阶段验收](docs/04E-智能体验收.md)
+
+## DEV10 知识加工执行与运行管理
 
 从[知识加工](http://127.0.0.1:5173/flow)的「资料入库」卡片点「触发样例」。**默认自动执行，确认接收后会按发布版向本地演示库写入。** 只想查看结果时可用下方画布调试。
 
@@ -137,10 +150,11 @@ npm run test:workbench
 npm run test:advanced
 npm run test:flow
 npm run test:execution
+npm run test:agent
 npm run test:integration
 ```
 
-浏览器测试使用本机 Chrome 和临时用户配置，默认单进程串行。公共框架回归和集成测试使用已构建的 dist 和宿主 Node。公共框架结果写入 `artifacts/dev03`，首页与全局搜索专项结果写入 `artifacts/dev04`，知识库截图、测量与浏览器结果写入 `artifacts/dev05`，文档专项结果写入 `artifacts/dev06`，工作台专项写入 `artifacts/dev07`，知识库高级功能专项写入 `artifacts/dev08`，流程设计专项写入 `artifacts/dev09`，执行管理专项写入 `artifacts/dev10`。完整离线验证还需在 Apple Silicon Mac 上执行以下命令。若已备好运行时压缩包可跳过下载。
+浏览器测试使用本机 Chrome 和临时用户配置，默认单进程串行。公共框架回归和集成测试使用已构建的 dist 和宿主 Node。公共框架结果写入 `artifacts/dev03`，首页与全局搜索专项结果写入 `artifacts/dev04`，知识库截图、测量与浏览器结果写入 `artifacts/dev05`，文档专项结果写入 `artifacts/dev06`，工作台专项写入 `artifacts/dev07`，知识库高级功能专项写入 `artifacts/dev08`，流程设计专项写入 `artifacts/dev09`，执行管理专项写入 `artifacts/dev10`，智能体专项写入 `artifacts/dev11`。完整离线验证还需在 Apple Silicon Mac 上执行以下命令。若已备好运行时压缩包可跳过下载。
 
 ```sh
 mkdir -p tmp
@@ -152,7 +166,7 @@ npm run evidence
 
 脚本核对预置的运行时 SHA-256。`release/latest.txt` 指向最新独立包。完整测试先将包复制到临时目录并核对文件清单，测试结果在 `artifacts/dev02`。如仅需本机 Node 回归可运行 `AIS_HOST_NODE=1 npm run test:e2e`，该模式不作为独立包验收证据。测试会操作临时副本中的 Worker 文件，不触碰原包。当前锁定的 ESLint 9 和 lucide-vue-next 有弃用提示，升级检查工具和图标包时需重跑构建与界面回归。
 
-要用独立包复测首页、知识库、工作台与知识加工，在项目根目录执行以下命令。也可将 `AIS_HOME_BUNDLE` 指向已解压、含启动脚本的目录。其中首页专项会多执行一项 A10 双轮复位测试。测试前请关闭已有的 4173 实例。
+要用独立包复测首页、知识库、工作台、知识加工与智能体，在项目根目录执行以下命令。也可将 `AIS_HOME_BUNDLE` 指向已解压、含启动脚本的目录。其中首页专项会多执行一项 A10 双轮复位测试。测试前请关闭已有的 4173 实例。
 
 ```sh
 AIS_HOME_BUNDLE="$(cat release/latest.txt)" npm run test:home
@@ -162,6 +176,7 @@ AIS_HOME_BUNDLE="$(cat release/latest.txt)" npm run test:workbench
 AIS_HOME_BUNDLE="$(cat release/latest.txt)" npm run test:advanced
 AIS_HOME_BUNDLE="$(cat release/latest.txt)" npm run test:flow
 AIS_HOME_BUNDLE="$(cat release/latest.txt)" npm run test:execution
+AIS_HOME_BUNDLE="$(cat release/latest.txt)" npm run test:agent
 ```
 
 正文与 PDF 样本均为本地虚构文件。演示身份只模拟应用内可见范围，不能用于保护真实资料。只有重新制作样本才需要 Python、ReportLab 和支持中文的本地字体，见 [生成脚本](scripts/fixture.py)。
@@ -171,7 +186,7 @@ AIS_HOME_BUNDLE="$(cat release/latest.txt)" npm run test:execution
 
 ## 需求基线与估算
 
-**2026-12-16 · v0.10 需求基线候选。** 技术设计以此为依据。M2–M8 原估 72–115 人日。扣除 M2–M4 与 DEV09、DEV10 原排期后，DEV11 至 DEV22 合计 42–68 人日，另留 2–4 人日补查原站证据。
+**2026-12-16 · v0.10 需求基线候选。** 技术设计以此为依据。M2–M8 原估 72–115 人日。扣除 M2–M4 与 DEV09–11 原排期后，DEV12 至 DEV22 合计 37–60 人日，另留 2–4 人日补查原站证据。
 
 - [02H 审查结论](docs/02H-全站审查与需求基线.md)按 15 个入口核对范围，记录规则修订和 8 组待核事项。
 - [02I 数据与状态](docs/02I-全站数据与状态约定.md)统一六条演示链路的对象、标识、统计和恢复规则。
