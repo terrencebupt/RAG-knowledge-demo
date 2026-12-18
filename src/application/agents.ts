@@ -17,7 +17,7 @@ import {
 } from '../domain/agents'
 import { beijing } from '../domain/documents'
 import { roles, type Meta, type Role } from '../domain/model'
-import { permittedLink, usable } from './agentAnswers'
+import { permittedLink, usable, cancelRevoked, clearResult } from './agentAnswers'
 
 type Change = { revision: number } & (
   | { op: 'save'; page: (typeof sections)[number] | '对话调试'; config: Config }
@@ -48,6 +48,7 @@ export type AgentCommand = { id: string } & (
   | { op: 'process'; turn: string; revision: number; note: string }
 )
 export function applyAgent(m: Meta, r: Role, cmd: AgentCommand, now = Date.now()) {
+  if (!m.sessions[r].active) throw Error('会话已失效')
   const apps = agents(m),
     a = apps.find((x) => x.id === cmd.id)
   if (cmd.op === 'create') {
@@ -68,7 +69,17 @@ export function applyAgent(m: Meta, r: Role, cmd: AgentCommand, now = Date.now()
       throw Error('应用或渠道不可用')
     const question = cmd.question.trim()
     if (!question) throw Error('请输入问题')
-    if (a.turns.some((t) => t.id === cmd.turn)) return '已接收'
+    const duplicate = a.turns.find((t) => t.id === cmd.turn)
+    if (duplicate) {
+      if (
+        duplicate.user !== r ||
+        duplicate.thread !== cmd.thread ||
+        duplicate.channel !== cmd.channel ||
+        duplicate.question !== question
+      )
+        throw Error('重复提交的内容不一致')
+      return '已接收'
+    }
     if (
       a.turns.some(
         (t) =>
@@ -84,12 +95,13 @@ export function applyAgent(m: Meta, r: Role, cmd: AgentCommand, now = Date.now()
     a.turns.push({
       id: cmd.turn,
       user: r,
+      sessionRevision: m.sessions[r].revision,
       thread: cmd.thread,
       question,
       channel: cmd.channel,
       version: a.versions.length,
       appName: config.name,
-      debug: debug ? config : undefined,
+      debug: debug ? structuredClone(config) : undefined,
       time: now,
       due: now + 1000,
       attempt: 1,
@@ -108,8 +120,7 @@ export function applyAgent(m: Meta, r: Role, cmd: AgentCommand, now = Date.now()
     if (cmd.op === 'stop' || cmd.op === 'retry') {
       if (t.attempt !== cmd.attempt) throw Error('轮次已更新')
       if (cmd.op === 'stop' && t.state === '等待中') {
-        t.state = '已停止'
-        t.due = 0
+        clearResult(t, '已停止')
         return '已停止'
       }
       if (
@@ -119,10 +130,10 @@ export function applyAgent(m: Meta, r: Role, cmd: AgentCommand, now = Date.now()
       ) {
         if ((['SDK', '预览'].includes(t.channel) && !a.sdk) || (!official(t) && level < 2))
           throw Error('渠道不可用')
+        clearResult(t, '等待中')
+        t.sessionRevision = m.sessions[r].revision
         t.attempt++
         t.due = now + 1000
-        t.state = '等待中'
-        t.fault = ''
         return '正在重试'
       }
       throw Error('当前状态不能执行该操作')
@@ -130,7 +141,9 @@ export function applyAgent(m: Meta, r: Role, cmd: AgentCommand, now = Date.now()
     const f = t.feedback
     if (!official(t) || t.state !== '已完成') throw Error('仅正式回答可评价')
     if (cmd.op === 'rate') {
-      const list = cmd.positive ? [] : unique(cmd.categories),
+      const list = cmd.positive
+          ? []
+          : unique(cmd.categories).sort((a, b) => categories.indexOf(a) - categories.indexOf(b)),
         note = cmd.positive ? '' : cmd.note.trim()
       if (!cmd.positive && (!list.length || list.some((x) => !categories.includes(x))))
         throw Error('请选择反馈分类')
@@ -139,7 +152,8 @@ export function applyAgent(m: Meta, r: Role, cmd: AgentCommand, now = Date.now()
         f &&
         cmd.positive === f.positive &&
         note === f.note &&
-        String(list) === String(f.categories)
+        list.length === f.categories.length &&
+        list.every((category) => f.categories.includes(category))
       )
         return '评价已保存'
       if ((f?.revision ?? 0) !== cmd.revision) throw Error('评价已更新，请重新确认')
@@ -227,6 +241,7 @@ export function applyAgent(m: Meta, r: Role, cmd: AgentCommand, now = Date.now()
       const changed = before.filter((k) => cmd.members[k] && cmd.members[k] !== a.members[k]).length
       a.members = cmd.members
       a.open = cmd.open
+      cancelRevoked(m, a)
       touch()
       return '成员与可见范围已生效，新增 ' + added + '，移除 ' + removed + '，变更 ' + changed
     }
@@ -247,6 +262,7 @@ export function applyAgent(m: Meta, r: Role, cmd: AgentCommand, now = Date.now()
     }
     case 'sdk':
       a.sdk = !a.sdk
+      cancelRevoked(m, a)
       touch()
       return a.sdk ? 'SDK 已启用' : 'SDK 已停用'
     case 'delete':
@@ -254,7 +270,7 @@ export function applyAgent(m: Meta, r: Role, cmd: AgentCommand, now = Date.now()
       a.deleted = true
       a.sdk = false
       touch()
-      for (const t of a.turns) t.due = 0
+      cancelRevoked(m, a)
       return '应用已删除'
   }
 }

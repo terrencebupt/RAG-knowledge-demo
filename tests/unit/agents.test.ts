@@ -1,39 +1,9 @@
 import { describe, it, expect } from 'vitest'
-import {
-  agents,
-  bound,
-  defaults,
-  expand,
-  validateConfig,
-  access,
-  copy,
-} from '../../src/domain/agents'
-import { seed, type Meta, type Role } from '../../src/domain/model'
+import { bound, defaults, expand, validateConfig, access, copy } from '../../src/domain/agents'
 import { seeded } from '../../src/domain/documents'
 import { applyAgent } from '../../src/application/agents'
-import { agentView, finishAnswers } from '../../src/application/agentAnswers'
-const noStore = () => {
-  throw Error('seed does not read IndexedDB')
-}
-function setup() {
-  const m = seed(),
-    g = agents(m)[0],
-    l = m.knowledge.libraries[0],
-    x = l.items.find((i) => i.id === 'X')!
-  return { m, g, l, x }
-}
-const ask = (
-  m: Meta,
-  turn = '1',
-  question = '本次归档要交什么？',
-  user: Role = 'b',
-  thread = 'one',
-) => applyAgent(m, user, { op: 'send', channel: '站内', turn, question, id: 'G', thread }, 100)
-const done = (m: Meta) => finishAnswers(m, noStore, 1100)
-const read = (m: Meta, r: Role = 'b') =>
-  agentView(m, r)
-    .find((a) => a.id === 'G')!
-    .turns.at(-1)!
+import { agentView } from '../../src/application/agentAnswers'
+import { ask, read, setup, done } from './agentFixture'
 describe('DEV11 智能体', () => {
   it('E01 甲的两个范围分离，创建命令可重放', () => {
     const { m } = setup()

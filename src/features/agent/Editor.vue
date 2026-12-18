@@ -150,6 +150,20 @@ watch(
   },
 )
 watch(
+  () => JSON.stringify(app.value?.edit?.draft.links),
+  () => {
+    const latest = app.value?.edit
+    if (!latest || !saved.value || !c.value || app.value?.revision !== rev.value) return
+    // 只更新授权变化影响的导航，不丢弃其他页未保存的输入。
+    const clean = !dirty.value
+    if (clean || page.value !== '导航配置') {
+      saved.value.links = copy(latest.draft.links)
+      c.value.links = copy(latest.draft.links)
+      if (clean) original.value = capture()
+    }
+  },
+)
+watch(
   () => c.value?.color,
   (value) => {
     if (value && validColor(value)) color.value = value

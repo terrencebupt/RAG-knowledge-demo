@@ -30,7 +30,16 @@ import { applyFlow, type FlowCommand } from './pipelines'
 import { project } from '../domain/pipeline'
 import { take, prepareStep, settle, attachImport, control, type Control } from './execution'
 import { wakeAt } from '../domain/execution'
-import { agentView, nextAnswer, finishAnswers } from './agentAnswers'
+import {
+  agentView,
+  nextAnswer,
+  failAnswer,
+  finishAttempt,
+  attemptKey,
+  pendingAnswers,
+  cancelRevoked,
+} from './agentAnswers'
+import { official } from '../domain/agents'
 import { applyAgent, type AgentCommand } from './agents'
 export type Action =
   | { kind: 'agent'; command: AgentCommand }
@@ -59,7 +68,7 @@ function validate(m: Meta, ctx: Context, login = false) {
     throw new StaleSessionError('会话已变化，请重新选择身份')
 }
 
-export const snapshot = (role: Role) =>
+export const snapshot = (role: Role, paused?: ReadonlySet<string>) =>
   transact('readonly', async (m, t) => {
     const count = async (name: 'audit' | 'versions' | 'chunks' | 'files' | 'receipts' | 'runs') =>
       t(name).count()
@@ -89,7 +98,7 @@ export const snapshot = (role: Role) =>
       active: allowed,
       seq: m.seq,
       due: Math.min(
-        nextAnswer(m),
+        nextAnswer(m, paused),
         m.studio!.jobs.reduce((next, j) => Math.min(next, wakeAt(j)), nextJob(m)),
       ),
       boundary: nextBoundary(m),
@@ -121,6 +130,21 @@ export const snapshot = (role: Role) =>
     }
   })
 export type Snapshot = Awaited<ReturnType<typeof snapshot>>
+// 复制及导出在点击确认时重新读取，避免复用已过期的界面数据。
+export function readAgentTurns(ctx: Context, id: string, purpose: 'export' | 'copy') {
+  return transact('readonly', async (m) => {
+    validate(m, ctx)
+    const app = agentView(m, ctx.role).find((a) => a.id === id)
+    if (!app || (purpose === 'export' && app.level !== 4)) throw Error('应用权限已变化')
+    return app.turns.filter(
+      (t) =>
+        t.state === '已完成' &&
+        (purpose === 'export'
+          ? official(t)
+          : t.user === ctx.role && (app.sdk || !['SDK', '预览'].includes(t.channel))),
+    )
+  })
+}
 // 搜索、打开及跨标签确认都以事务中的最新授权为准。
 export async function readCatalog({ context, authRevision, knowledge }: Snapshot) {
   return transact('readonly', async (m) => {
@@ -253,6 +277,7 @@ export async function execute(ctx: Context, a: Action) {
       case 'logout':
         session.active = a.kind === 'login'
         session.revision++
+        if (!session.active) for (const app of m.agents ?? []) cancelRevoked(m, app)
         message = session.active ? '已恢复演示会话' : '已退出当前会话'
         break
       case 'grant':
@@ -388,20 +413,55 @@ function nextBoundary(m: Meta) {
   return next
 }
 const worker = crypto.randomUUID()
-export async function tick(ctx: Context) {
-  const { changed, work } = await transact('readwrite', async (m, t) => {
+// 每个到期轮次独立提交。原生 IndexedDB abort 后，不能在原事务上补写状态。
+export async function tick(ctx: Context, paused = new Set<string>()) {
+  const { changed, work, pending } = await transact('readwrite', async (m, t) => {
     validate(m, ctx)
-    const changed = await processDue(m, t, Date.now())
-    return { changed: (await finishAnswers(m, t, Date.now())) || changed, work: take(m, worker) }
+    const now = Date.now()
+    const changed = await processDue(m, t, now)
+    return { changed, work: take(m, worker), pending: pendingAnswers(m, now, paused) }
   })
-  if (!work) return changed
+  // 不让问答读取或回滚等待占用流程租约。
+  const advance = async () => {
+    let updated = false,
+      unsaved = false
+    for (const key of pending) {
+      try {
+        const result = await transact('readwrite', async (m, t) => {
+          validate(m, ctx)
+          return finishAttempt(m, t, key)
+        })
+        updated ||= result
+      } catch (error) {
+        if (error instanceof StaleSessionError) break
+        try {
+          const recovered = await transact('readwrite', async (m) => {
+            validate(m, ctx)
+            return failAnswer(m, key)
+          })
+          updated ||= recovered
+        } catch (recovery) {
+          if (recovery instanceof StaleSessionError) break
+          // 两次写入均失败时暂停本标签的该次尝试，刷新页面后从持久状态恢复。
+          paused.add(attemptKey(key))
+          unsaved = true
+        }
+      }
+    }
+    return { updated, unsaved }
+  }
+  const [flow, answers] = await Promise.all([advanceFlow(ctx, work), advance()])
+  return { changed: changed || flow || answers.updated, unsaved: answers.unsaved }
+}
+async function advanceFlow(ctx: Context, work: ReturnType<typeof take>) {
+  if (!work) return false
   try {
     const { row, file } = await prepareStep(work)
     const advanced = await transact('readwrite', async (m, t) => {
       validate(m, ctx)
       return settle(m, t, work.lease, Date.now(), row, file)
     })
-    return changed || advanced
+    return advanced
   } catch (e) {
     // 提交事务若中止，另开事务记录失败。旧租约或旧代次不能改写新尝试。
     const result = await transact('readwrite', async (m, t) => {
@@ -416,7 +476,7 @@ export async function tick(ctx: Context) {
         e instanceof Error ? e.message : '处理失败',
       )
     })
-    return changed || result
+    return result
   }
 }
 export const readVersion = (

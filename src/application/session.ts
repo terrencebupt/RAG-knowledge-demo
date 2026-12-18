@@ -32,6 +32,7 @@ export const useSession = defineStore('session', () => {
     if (!fail) timer = window.setTimeout(() => (notice.value = ''), 4000)
   }
   let wake: number | undefined
+  const pausedAnswers = new Set<string>()
   function schedule(snap: Snapshot) {
     clearTimeout(wake)
     const next = Math.min(snap.due, snap.boundary)
@@ -40,8 +41,12 @@ export const useSession = defineStore('session', () => {
       async () => {
         if (document.hidden || data.value !== snap) return
         try {
-          if (snap.due <= Date.now() && (await tick(snap.context)))
-            channel?.postMessage({ kind: 'document' })
+          if (snap.due <= Date.now()) {
+            const result = await tick(snap.context, pausedAnswers)
+            if (result.changed) channel?.postMessage({ kind: 'document' })
+            if (result.unsaved)
+              notify('有回答状态未能保存，本次尝试已暂停。请检查本地存储并刷新页面恢复。', true)
+          }
           await refresh(snap.boundary <= Date.now())
         } catch {
           notify('处理暂停，请刷新后重试', true)
@@ -54,7 +59,7 @@ export const useSession = defineStore('session', () => {
     const id = ++request
     if (mask) blocked.value = true
     try {
-      const next = await snapshot(role.value)
+      const next = await snapshot(role.value, pausedAnswers)
       if (id !== request) return
       if (epoch && epoch !== next.context.epoch) {
         role.value = 'a'
@@ -68,10 +73,10 @@ export const useSession = defineStore('session', () => {
       data.value = next
       schedule(next)
       blocked.value = false
-    } catch (e) {
+    } catch {
       if (id === request) {
         blocked.value = true
-        notify(String(e), true)
+        notify('本地数据无法读取，请刷新后重试', true)
       }
     }
   }
@@ -121,7 +126,9 @@ export const useSession = defineStore('session', () => {
   }
   if (channel)
     channel.onmessage = (ev) =>
-      void refresh(['grant', 'reset', 'logout', 'login', 'knowledge'].includes(ev.data?.kind))
+      void refresh(
+        ['grant', 'reset', 'logout', 'login', 'knowledge', 'agent'].includes(ev.data?.kind),
+      )
   else window.setInterval(() => void refresh(), 1500)
   window.addEventListener('focus', () => void refresh())
   window.addEventListener('pageshow', () => void refresh(true))

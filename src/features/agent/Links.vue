@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { beijing, published } from '../../domain/documents'
 import { available, effective, itemPath } from '../../domain/knowledge'
 import { copy, type Link } from '../../domain/agents'
@@ -21,11 +21,28 @@ const docs = computed(() =>
     l.items
       .filter((i) => {
         const v = published(i)
-        return i.kind !== 'folder' && available(l, i) && v && effective(v)
+        return (
+          i.kind !== 'folder' &&
+          available(l, i) &&
+          v?.publishedAt &&
+          v.stage === '处理完成' &&
+          effective(v)
+        )
       })
       .map((i) => ({ path: itemPath(l.id, i), label: l.name + ' / ' + i.name })),
   ),
 )
+watch(docs, (available) => {
+  const lost = (x: Link) =>
+    x.type === '授权文档' && x.target && !available.some((d) => d.path === x.target)
+  if (edit.value && lost(edit.value)) edit.value = undefined
+  for (const x of links.value) {
+    if (lost(x)) {
+      x.title = '目标暂不可访问'
+      x.target = ''
+    }
+  }
+})
 const list = computed(() =>
   links.value
     .map((x, i) => ({ x, i }))

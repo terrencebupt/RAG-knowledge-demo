@@ -94,6 +94,8 @@ test('E22–24 调试独立、选择性保存与取消发布', async ({ page: p 
   await p.getByLabel('多样性', { exact: true }).fill('50')
   await ask(p)
   await expect(turn(p)).toContainText('回答引用 1')
+  await click(p, '模拟踩')
+  await expect(turn(p)).toContainText('已模拟踩，不计入正式反馈')
   await shot(p, 'debug')
   await click(p, '发布配置')
   await p.getByRole('dialog').getByRole('checkbox').last().uncheck()
@@ -147,6 +149,7 @@ test('J01 → J02 新库真实加工、仅绑定该库、发布后引用末片',
   await p.goto(chat)
   await ask(p, '这次需要提交哪些归档材料？')
   await expect(p.locator('.ag-cite')).toContainText('联调归档制度')
+  await expect(p.locator('.ag-cite')).toContainText('v1 · 第 12 页')
   await expect(p.locator('.ag-cite')).toContainText('切片 3')
   await shot(p, 'handoff')
   await p.locator('.ag-cite').click()
@@ -290,6 +293,8 @@ test('E04、20 列表与编辑基准、五种宽度问答区可用', async ({ pa
       ).toBeLessThanOrEqual(1)
     }
     await expect(p.getByLabel('提问', { exact: true })).toBeInViewport()
+    if (width >= 1280)
+      await p.screenshot({ path: 'artifacts/dev11-r1/chat-' + width + 'x' + height + '.png' })
   }
   await click(p, '最近会话')
   await expect(btn(p, '关闭会话栏')).toBeVisible()

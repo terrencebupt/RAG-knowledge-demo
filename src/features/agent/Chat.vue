@@ -15,13 +15,23 @@ import {
 } from 'lucide-vue-next'
 import { categories, expand, official, type Config, type Turn } from '../../domain/agents'
 import type { AgentView } from '../../application/agentAnswers'
+import { readAgentTurns } from '../../application/service'
 import { useSession } from '../../application/session'
 import SurfaceLayer from '../../ui/SurfaceLayer.vue'
 import { send, editPath, clipboard } from './shared'
 const p = defineProps<{ app: AgentView; channel: Turn['channel']; debug?: Config }>()
 const s = useSession(),
   id = p.app.id
-const key = 'chat.' + s.data!.context.epoch + s.role + id + p.channel + history.state.aisEntry
+const key =
+  'chat.' +
+  JSON.stringify([
+    s.data!.context.epoch,
+    s.data!.context.session,
+    s.role,
+    id,
+    p.channel,
+    history.state.aisEntry,
+  ])
 const thread = ref(sessionStorage.getItem(key) ?? crypto.randomUUID()),
   input = ref(''),
   box = ref<HTMLElement>(),
@@ -71,6 +81,8 @@ watch(() => turns.value.map((t) => t.id + t.state).join(), bottom)
 async function submit() {
   if (!input.value.trim() || busy.value || current.value) return
   busy.value = true
+  const submitting = thread.value,
+    question = input.value
   remember()
   if (
     await send({
@@ -83,10 +95,39 @@ async function submit() {
       debug: p.debug,
       fault: fault.value === '正常' ? '' : fault.value,
     })
-  )
-    input.value = ''
+  ) {
+    if (thread.value === submitting && input.value === question) input.value = ''
+  }
   busy.value = false
 }
+async function copyAnswer(t: Turn) {
+  const ctx = s.data?.context
+  if (!ctx || s.blocked) return
+  try {
+    const rows = await readAgentTurns(ctx, id, 'copy')
+    const row = rows.find(
+      (x) =>
+        x.id === t.id &&
+        x.answerId === t.answerId &&
+        x.thread === thread.value &&
+        x.channel === p.channel,
+    )
+    if (
+      !box.value ||
+      s.blocked ||
+      ctx.role !== s.role ||
+      ctx.epoch !== s.data?.context.epoch ||
+      ctx.session !== s.data?.context.session
+    )
+      return
+    if (row && row.answer === t.answer) return clipboard(row.answer)
+  } catch {
+    // 读取失败时不能退回复制旧文本。
+  }
+  await s.refresh(true)
+  s.notify('回答或权限已变化，请重新确认', true)
+}
+const simulated = ref<Record<string, string>>({})
 function enter(e: KeyboardEvent) {
   if (!e.shiftKey && !e.isComposing) {
     e.preventDefault()
@@ -230,7 +271,7 @@ async function rate(turn: string, positive: boolean, rev: number) {
               </p>
             </details>
             <div class="fields">
-              <button class="icon-btn" aria-label="复制回答" @click="clipboard(t.answer)">
+              <button class="icon-btn" aria-label="复制回答" @click="copyAnswer(t)">
                 <Copy />
               </button>
               <template v-if="official(t)">
@@ -253,6 +294,21 @@ async function rate(turn: string, positive: boolean, rev: number) {
                 <small v-if="t.feedback">{{
                   t.feedback.positive ? '已赞' : t.feedback.status
                 }}</small>
+              </template>
+              <template v-else>
+                <button
+                  v-for="label in ['赞', '踩']"
+                  :key="label"
+                  class="text-action"
+                  @click="simulated[t.id] = label"
+                >
+                  模拟{{ label }}
+                </button>
+                <small
+                  >{{
+                    simulated[t.id] ? '已模拟' + simulated[t.id] + '，' : ''
+                  }}不计入正式反馈</small
+                >
               </template>
             </div>
           </template>

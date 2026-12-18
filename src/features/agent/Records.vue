@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import { roles } from '../../domain/model'
 import { official, type Turn } from '../../domain/agents'
 import { beijing } from '../../domain/documents'
 import type { AgentView } from '../../application/agentAnswers'
 import { useSession } from '../../application/session'
+import { readAgentTurns } from '../../application/service'
 import { workbook } from '../../infra/workbook'
 import SurfaceLayer from '../../ui/SurfaceLayer.vue'
 import ConfirmBox from '../../ui/ConfirmBox.vue'
@@ -28,8 +29,9 @@ const stamp = (n: number) => beijing(n).replace('T', ' ')
 const time = (x: Turn) => (p.feedback ? x.feedback!.at : x.time)
 const rating = (t: Turn) => (!t.feedback ? '' : t.feedback.positive ? '点赞' : '点踩')
 const turns = computed(() => p.app.turns.filter((t) => official(t) && t.state === '已完成'))
-const list = computed(() =>
-  turns.value
+const list = computed(() => matching(turns.value))
+function matching(rows: Turn[]) {
+  return rows
     .filter((t) => {
       const f = filter.value
       if (
@@ -47,8 +49,8 @@ const list = computed(() =>
         t.question.includes(f.term.trim())
       )
     })
-    .sort((a, b) => time(b) - time(a)),
-)
+    .sort((a, b) => time(b) - time(a))
+}
 const detail = computed(() => turns.value.find((t) => t.id === selected.value))
 function open(t: Turn) {
   selected.value = t.id
@@ -56,6 +58,7 @@ function open(t: Turn) {
   note.value = ''
 }
 async function process() {
+  const target = selected.value
   if (
     await send({
       op: 'process',
@@ -64,18 +67,41 @@ async function process() {
       revision: revision.value,
       note: note.value.trim(),
     })
-  )
-    open(detail.value!)
+  ) {
+    if (detail.value && target === selected.value) open(detail.value)
+  }
 }
+let disposed = false
+onBeforeUnmount(() => {
+  disposed = true
+})
 async function download() {
   exporting.value = false
-  await s.refresh(true)
+  const ctx = s.data?.context
+  if (!ctx || s.blocked) return
+  const count = list.value.length
+  const criteria = filter.value
+  let rows: Turn[]
+  try {
+    rows = matching(await readAgentTurns(ctx, p.app.id, 'export'))
+  } catch {
+    await s.refresh(true)
+    s.notify('无法导出，请检查当前权限并重试', true)
+    return
+  }
   if (
+    disposed ||
     s.blocked ||
-    !s.data?.agents.some((x) => x.id === p.app.id && x.level === 4) ||
-    !list.value.length
+    ctx.role !== s.role ||
+    ctx.session !== s.data?.context.session ||
+    ctx.epoch !== s.data?.context.epoch
   )
     return
+  if (!rows.length || rows.length !== count || filter.value !== criteria) {
+    await s.refresh(true)
+    s.notify('匹配记录已变化，请重新确认导出', true)
+    return
+  }
   const file = workbook(p.feedback ? '反馈历史' : '聊天历史', [
     [
       '会话 ID',
@@ -90,7 +116,7 @@ async function download() {
       '说明',
       '状态',
     ],
-    ...list.value.map((t) => [
+    ...rows.map((t) => [
       t.thread,
       t.id,
       t.question,
@@ -194,7 +220,10 @@ async function download() {
     <div class="stack">
       <p>会话 {{ detail.thread }}</p>
       <button
-        v-for="x in turns.filter((x) => x.thread === detail?.thread)"
+        v-for="x in turns.filter(
+          (x) =>
+            x.thread === detail?.thread && x.user === detail?.user && x.channel === detail?.channel,
+        )"
         :key="x.id"
         class="ag-cite"
         :class="{ selected: detail.id === x.id }"
