@@ -1,0 +1,107 @@
+{
+  "baseline": "2d349ff",
+  "source": "38c44e9c1333ecbc4b47ceefdbfed03688d0b533",
+  "independentInputSHA256": {
+    "reproduction.log": "bef8394542e79f90ccaa32c33a5884efab466700484a75281dd72588927b0b76",
+    "agent-boundaries.test.ts": "8f08ce53bc3b5a06fad16736f0686181724e585f9501ee88007ae0207e542bf1",
+    "DEV11-修复任务单.md": "1a9f7c573fe5270edb18a395ed2117a5bb2f4f28013f4ada1a7624ba2e20da28"
+  },
+  "baselineIndependentFailed": [
+    "假设性提问后不应推断已提交",
+    "检索异常应隔离为一轮失败，允许重试",
+    "轮次为 1 时，已完成的无命中回答应占用最近一轮"
+  ],
+  "originalIndependentRetestPassed": 3,
+  "turnFields": [
+    "状态",
+    "尝试号",
+    "有回答标识",
+    "引用数"
+  ],
+  "beforeAbortTestObserved": {
+    "aborts": 1,
+    "completed": 0,
+    "doc": "发布中",
+    "flow": "等待中",
+    "turns": [
+      [
+        "等待中",
+        1,
+        false,
+        0
+      ],
+      [
+        "等待中",
+        1,
+        false,
+        0
+      ]
+    ]
+  },
+  "singleAbort": {
+    "failed": {
+      "aborts": 1,
+      "fallback": null,
+      "turns": [
+        [
+          "失败",
+          1,
+          false,
+          0
+        ],
+        [
+          "已完成",
+          1,
+          true,
+          1
+        ]
+      ],
+      "doc": "处理完成",
+      "flow": "运行中",
+      "completed": 1
+    },
+    "recovered": {
+      "aborts": 1,
+      "fallback": null,
+      "turns": [
+        [
+          "已完成",
+          2,
+          true,
+          1
+        ],
+        [
+          "已完成",
+          1,
+          true,
+          1
+        ]
+      ],
+      "doc": "处理完成",
+      "flow": "运行中",
+      "completed": 2
+    }
+  },
+  "bothTransactionsAborted": {
+    "aborts": 1,
+    "fallback": "aborted",
+    "turns": [
+      [
+        "等待中",
+        1,
+        false,
+        0
+      ],
+      [
+        "已完成",
+        1,
+        true,
+        1
+      ]
+    ],
+    "doc": "处理完成",
+    "flow": "运行成功",
+    "completed": 1
+  },
+  "afterRefreshWithInjectionRemoved": "两轮均完成，尝试号均为 1，各有一个回答标识和一条引用"
+}

@@ -2,7 +2,11 @@
 
 目标是还原指定 TorchV 部署的整个知识管理网站。首页是首个模块。全站需要可导航、可操作、跨页数据一致，并支持本地离线演示。
 
-## 当前阶段 · M5 / DEV11 对话智能体
+## 当前阶段 · M5 / DEV11-R1 智能体专项修复与复核
+
+[专项报告](docs/04J-DEV11-R1专项修复报告.md) · [回归结果](docs/reference/dev11-r1/report.json) · [失败重试](docs/reference/dev11-r1/failure.png) · [一轮窗口](docs/reference/dev11-r1/window.png)
+
+本次源码 `38c44e9`，Apple Silicon 包为 `release/AIS-DEV11-R1-macOS-arm64.zip`。单轮资料读取失败不会回滚同批任务。问「只交行程单就够了吗？」仍会得到规则和引用，接着问「那缺哪一项？」会要求补充已提交材料。若把多轮轮次改为 1 并发布，正常未命中也占这一轮。DEV12 尚未启动。
 
 打开[智能体](http://127.0.0.1:5173/agent)，点击「差旅助手」。使用 Apple Silicon 独立包时解压后双击 `启动.command`，打开 [4173 端口的智能体](http://127.0.0.1:4173/agent)。
 
@@ -154,7 +158,7 @@ npm run test:agent
 npm run test:integration
 ```
 
-浏览器测试使用本机 Chrome 和临时用户配置，默认单进程串行。公共框架回归和集成测试使用已构建的 dist 和宿主 Node。公共框架结果写入 `artifacts/dev03`，首页与全局搜索专项结果写入 `artifacts/dev04`，知识库截图、测量与浏览器结果写入 `artifacts/dev05`，文档专项结果写入 `artifacts/dev06`，工作台专项写入 `artifacts/dev07`，知识库高级功能专项写入 `artifacts/dev08`，流程设计专项写入 `artifacts/dev09`，执行管理专项写入 `artifacts/dev10`，智能体专项写入 `artifacts/dev11`。完整离线验证还需在 Apple Silicon Mac 上执行以下命令。若已备好运行时压缩包可跳过下载。
+浏览器测试使用本机 Chrome 和临时用户配置，默认单进程串行。公共框架回归和集成测试使用已构建的 dist 和宿主 Node。公共框架结果写入 `artifacts/dev03`，首页与全局搜索专项结果写入 `artifacts/dev04`，知识库截图、测量与浏览器结果写入 `artifacts/dev05`，文档专项结果写入 `artifacts/dev06`，工作台专项写入 `artifacts/dev07`，知识库高级功能专项写入 `artifacts/dev08`，流程设计专项写入 `artifacts/dev09`，执行管理专项写入 `artifacts/dev10`，智能体截图写入 `artifacts/dev11`，R1 的专项结果、恢复证据与四视口截图写入 `artifacts/dev11-r1`。完整离线验证还需在 Apple Silicon Mac 上执行以下命令。若已备好运行时压缩包可跳过下载。
 
 ```sh
 mkdir -p tmp
