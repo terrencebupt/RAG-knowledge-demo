@@ -23,6 +23,7 @@ import { useSession } from '../../application/session'
 import { useDirtyGuard } from '../../ui/useDirtyGuard'
 import SurfaceLayer from '../../ui/SurfaceLayer.vue'
 import ConfirmBox from '../../ui/ConfirmBox.vue'
+import WritingConfig from './WritingConfig.vue'
 import TaskConfig from './TaskConfig.vue'
 import Chat from './Chat.vue'
 import Params from './Params.vue'
@@ -422,6 +423,7 @@ function back() {
               ><button @click="c.questions.splice(i, 1)">移除</button>
             </div>
           </template>
+          <WritingConfig v-else-if="page === '写作配置' && c.writing" v-model="c.writing" />
           <TaskConfig v-else-if="page === '任务配置' && c.task" v-model="c.task" />
           <Links v-else-if="page === '导航配置'" v-model="c.links" />
           <Members

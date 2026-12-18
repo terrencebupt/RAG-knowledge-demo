@@ -1,3 +1,5 @@
+import { applyWriting, type WritingCommand } from './agentWriting'
+import { finishWriting } from '../domain/agentWriting'
 import { access, agents, type Agent } from '../domain/agents'
 import {
   advanceTask,
@@ -19,12 +21,13 @@ export type WorkTarget = {
   revision: number
   version: number
 }
-export type WorkCommand = WorkTarget &
+type TaskCommand = WorkTarget &
   (
     | { op: 'submitTask'; input: TaskInput; fault: boolean }
     | { op: 'retryTask' | 'cancelTask' }
     | { op: 'formatTask'; format: string }
   )
+export type WorkCommand = TaskCommand | WritingCommand
 export function allowed(a: Agent, r: Role, ch: WorkChannel) {
   if (!['站内', 'SDK', '调试', '预览'].includes(ch)) return false
   return (
@@ -43,7 +46,10 @@ export function readableWork(m: Meta, a: Agent, r: Role, w: WorkRecord) {
   )
 }
 export function visibleWork(m: Meta, a: Agent, r: Role) {
-  return { tasks: (a.tasks ?? []).filter((w) => readableWork(m, a, r, w)) }
+  return {
+    articles: (a.articles ?? []).filter((w) => readableWork(m, a, r, w)),
+    tasks: (a.tasks ?? []).filter((w) => readableWork(m, a, r, w)),
+  }
 }
 export async function applyWork(
   m: Meta,
@@ -61,6 +67,17 @@ export async function applyWork(
   const session = m.sessions[user].revision
   const current = debug ? a.revision : a.versions.length
   const initial = { id, user, channel, version, session, revision: 1, created: now, updated: now }
+  if (
+    cmd.op !== 'submitTask' &&
+    cmd.op !== 'retryTask' &&
+    cmd.op !== 'cancelTask' &&
+    cmd.op !== 'formatTask'
+  ) {
+    const article = a.articles?.find((w) => w.id === id)
+    if (a.kind !== '写作' || (article && !readableWork(m, a, user, article)))
+      throw Error('稿件不可用')
+    return applyWriting(m, table, a, user, cmd as WritingCommand, article, now)
+  }
   if (a.kind !== '任务' || !config?.task) throw Error('任务配置不可用')
   const t = a.tasks?.find((x) => x.id === id)
   if (
@@ -136,6 +153,17 @@ function cancelTask(t: Task) {
     }
 }
 export function stopUnavailable(m: Meta, a: Agent) {
+  for (const w of a.articles ?? [])
+    if (
+      w.candidate &&
+      (!readableWork(m, a, w.user, w) ||
+        !m.sessions[w.user].active ||
+        m.sessions[w.user].revision !== w.session)
+    ) {
+      delete w.candidate
+      w.due = 0
+    }
+
   for (const t of a.tasks ?? [])
     if (
       t.due &&
@@ -158,7 +186,7 @@ export const workKey = (k: WorkKey) => JSON.stringify(k)
 export function pendingWork(m: Meta, now = Infinity, paused?: ReadonlySet<string>) {
   const keys: WorkKey[] = []
   for (const a of agents(m))
-    for (const t of a.tasks ?? []) {
+    for (const t of [...(a.tasks ?? []), ...(a.articles ?? [])]) {
       if (!t.due || t.due > now) continue
       const key = {
         epoch: m.epoch,
@@ -170,7 +198,7 @@ export function pendingWork(m: Meta, now = Infinity, paused?: ReadonlySet<string
         revision: t.revision,
         due: t.due,
         attempt: t.attempt,
-        input: t.inputs.length,
+        input: 'inputs' in t ? t.inputs.length : t.editions.length,
       }
       if (!paused?.has(workKey(key))) keys.push(key)
     }
@@ -179,11 +207,14 @@ export function pendingWork(m: Meta, now = Infinity, paused?: ReadonlySet<string
 export function settleWork(m: Meta, k: WorkKey, failed = false, now = Date.now()) {
   if (!pendingWork(m, now).some((x) => workKey(x) === workKey(k))) return false
   const a = agents(m).find((x) => x.id === k.id)!
-  const t = a.tasks!.find((x) => x.id === k.object)!
+  const t = [...(a.tasks ?? []), ...(a.articles ?? [])].find((x) => x.id === k.object)!
   stopUnavailable(m, a)
   if (t.due) {
-    advanceTask(t, now, failed)
-    t.revision++
+    if ('editions' in t) finishWriting(t, failed)
+    else {
+      advanceTask(t, now, failed)
+      t.revision++
+    }
     t.updated = now
   }
   m.seq++

@@ -250,7 +250,6 @@ export function applyAgent(m: Meta, r: Role, cmd: AgentCommand, now = Date.now()
       return '成员与可见范围已生效，新增 ' + added + '，移除 ' + removed + '，变更 ' + changed
     }
     case 'publish': {
-      if (a.kind === '写作') throw Error('写作应用暂仅支持草稿')
       const c = a.draft
       for (const page of pagesFor(a.kind)) {
         const error = validateConfig(c, page)
@@ -259,7 +258,7 @@ export function applyAgent(m: Meta, r: Role, cmd: AgentCommand, now = Date.now()
       if (a.kind !== '对话' && bound(c).some((id) => !usable(m, a.owner, id) || !usable(m, r, id)))
         throw Error('知识配置 · 请移除失效来源')
       if (
-        (a.kind === '任务' || c.rag) &&
+        (a.kind === '写作' ? !c.writing?.allowEmpty : a.kind === '任务' || c.rag) &&
         !bound(c).some((id) => usable(m, a.owner, id) && usable(m, r, id))
       )
         throw Error('知识配置 · 请至少关联一个有效来源')

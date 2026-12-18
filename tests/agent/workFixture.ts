@@ -40,3 +40,15 @@ export async function choose(p: Page) {
     .getAttribute('value', { timeout: 4000 })
   await el.selectOption(v!)
 }
+export async function draft(p: Page) {
+  const el = p.getByLabel('参考素材', { exact: true })
+  const v = await el
+    .locator('option')
+    .filter({ hasText: '出差样例甲' })
+    .first()
+    .getAttribute('value', { timeout: 4000 })
+  await el.selectOption(v!)
+  await click(p, '确认大纲')
+  await click(p, '生成初稿')
+  await expect(p.getByLabel('正文 1')).toBeVisible()
+}

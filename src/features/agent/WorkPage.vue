@@ -8,6 +8,7 @@ import { beijing } from '../../domain/documents'
 import { useDirtyGuard } from '../../ui/useDirtyGuard'
 import ConfirmBox from '../../ui/ConfirmBox.vue'
 import { editPath } from './shared'
+import WriteArticle from './WriteArticle.vue'
 import TaskRun from './TaskRun.vue'
 import './work.css'
 const p = defineProps<{ app: AgentView; channel: WorkChannel }>()
@@ -27,9 +28,18 @@ const history = computed(() =>
       id: t.id,
       at: t.updated,
       title: t.inputs.at(-1)!.goal,
-      state: t.state,
+      state: String(t.state),
       channel: t.channel,
     }))
+    .concat(
+      p.app.articles.map((w) => ({
+        id: w.id,
+        at: w.updated,
+        title: w.outline.title,
+        state: w.editions.at(-1)!.final ? '已定稿' : '草稿',
+        channel: w.channel,
+      })),
+    )
     .filter((x) => x.channel === p.channel)
     .sort((a, b) => b.at - a.at),
 )
@@ -88,6 +98,17 @@ watch(lost, (v) => {
       </header>
       <main :key="selected + generation">
         <div v-if="lost" class="ag-empty">记录或来源暂不可访问，请核对授权或新建。</div>
+        <WriteArticle
+          v-else-if="config.writing"
+          :app-id="app.id"
+          :channel="channel"
+          :version="version"
+          :config="config.writing"
+          :article="app.articles.find((w) => w.id === selected && w.channel === channel)"
+          :options="options"
+          @select="select"
+          @dirty="dirty = $event"
+        />
         <TaskRun
           v-else-if="config.task"
           :app-id="app.id"

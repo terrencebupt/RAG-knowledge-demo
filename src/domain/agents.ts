@@ -1,3 +1,4 @@
+import { writingTemplate, writingError, type Article, type WritingConfig } from './agentWriting'
 import { taskTemplate, taskError, type Task, type TaskConfig } from './agentTasks'
 import { beijing } from './documents'
 import { charCount } from './knowledge'
@@ -22,6 +23,7 @@ export const templates = [
 export function defaults(name = '对话智能体', description = '', libraries: string[] = []) {
   return {
     name,
+    writing: undefined as WritingConfig | undefined,
     task: undefined as TaskConfig | undefined,
     description,
     avatar: '',
@@ -57,11 +59,13 @@ export function defaults(name = '对话智能体', description = '', libraries: 
 }
 export type Config = ReturnType<typeof defaults>
 export const sections = ['基础配置', '知识配置', '参数配置', '界面配置', '导航配置'] as const
-export type Section = (typeof sections)[number] | '任务配置'
+export type Section = (typeof sections)[number] | '任务配置' | '写作配置'
 export function pagesFor(kind: Kind): readonly Section[] {
+  if (kind === '写作') return ['基础配置', '写作配置', '知识配置']
   return kind === '任务' ? ['基础配置', '任务配置', '知识配置'] : sections
 }
 export const fields = {
+  写作配置: ['writing'],
   任务配置: ['task'],
   基础配置: ['name', 'description', 'avatar', 'tags'],
   知识配置: ['libraries', 'space'],
@@ -113,6 +117,8 @@ export function validateConfig(c: Config, section: string) {
   const integer = (n: number, min = 0, max = Number.MAX_SAFE_INTEGER) =>
     Number.isInteger(n) && n >= min && n <= max
   switch (section) {
+    case '写作配置':
+      return writingError(c.writing)
     case '任务配置':
       return taskError(c.task)
     case '基础配置':
@@ -227,6 +233,7 @@ export type Agent = {
   open: boolean
   sdk: boolean
   deleted?: boolean
+  articles?: Article[]
   tasks?: Task[]
   turns: Turn[]
 }
@@ -237,6 +244,7 @@ export function createAgent(
   draft = defaults(kind + '智能体'),
   now = Date.now(),
 ): Agent {
+  if (kind === '写作') draft.writing ??= writingTemplate()
   if (kind === '任务') draft.task ??= taskTemplate()
   return {
     id,
@@ -294,6 +302,7 @@ export function agents(m: Meta) {
     ]
   }
   for (const a of m.agents) {
+    if (a.kind === '写作') a.draft.writing ??= writingTemplate()
     if (a.kind === '任务') a.draft.task ??= taskTemplate()
   }
   return m.agents

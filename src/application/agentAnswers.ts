@@ -61,6 +61,7 @@ export function agentView(m: Meta, r: Role) {
         : undefined
     const display = live
       ? {
+          writing: live.writing,
           task: live.task,
           name: live.name,
           description: live.description,
