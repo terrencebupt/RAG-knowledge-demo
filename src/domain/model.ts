@@ -64,6 +64,7 @@ export type Run = {
   until: number
 }
 export type Meta = {
+  agents?: import('./agents').Agent[]
   studio?: import('./pipeline').Studio
   workspace?: import('./workbench').Workspace
   knowledge: Knowledge

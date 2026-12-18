@@ -30,7 +30,10 @@ import { applyFlow, type FlowCommand } from './pipelines'
 import { project } from '../domain/pipeline'
 import { take, prepareStep, settle, attachImport, control, type Control } from './execution'
 import { wakeAt } from '../domain/execution'
+import { agentView, nextAnswer, finishAnswers } from './agentAnswers'
+import { applyAgent, type AgentCommand } from './agents'
 export type Action =
+  | { kind: 'agent'; command: AgentCommand }
   | { kind: 'execution'; command: Control }
   | { kind: 'flow'; command: FlowCommand }
   | { kind: 'advanced'; command: AdvancedCommand }
@@ -77,6 +80,7 @@ export const snapshot = (role: Role) =>
       ),
     )
     return {
+      agents: allowed ? agentView(m, role) : [],
       studio: project(m.studio!, allowed ? role : 'c', knowledge.libraries),
       board: w.boards[role] ?? initialBoard(role),
       visits: (w.visits[role] ?? []).filter((v) => keys.has(v.key)),
@@ -84,7 +88,10 @@ export const snapshot = (role: Role) =>
       context: { epoch: m.epoch, role, session: m.sessions[role].revision },
       active: allowed,
       seq: m.seq,
-      due: m.studio!.jobs.reduce((next, j) => Math.min(next, wakeAt(j)), nextJob(m)),
+      due: Math.min(
+        nextAnswer(m),
+        m.studio!.jobs.reduce((next, j) => Math.min(next, wakeAt(j)), nextJob(m)),
+      ),
       boundary: nextBoundary(m),
       displayName: m.displayNames?.[role],
       knowledge,
@@ -164,6 +171,7 @@ export async function execute(ctx: Context, a: Action) {
       a.kind !== 'logout' &&
       a.kind !== 'knowledge' &&
       a.kind !== 'execution' &&
+      a.kind !== 'agent' &&
       a.kind !== 'flow' &&
       a.kind !== 'advanced' &&
       a.kind !== 'document' &&
@@ -173,6 +181,12 @@ export async function execute(ctx: Context, a: Action) {
       requireRole('a')
     let message = ''
     switch (a.kind) {
+      case 'agent': {
+        const msg = applyAgent(m, ctx.role, JSON.parse(JSON.stringify(a.command)))
+        await audit('agent.' + a.command.op)
+        m.seq++
+        return msg
+      }
       case 'board': {
         message = saveBoard(m.workspace!, ctx.role, JSON.parse(JSON.stringify(a.command)))
         break
@@ -283,6 +297,7 @@ export async function execute(ctx: Context, a: Action) {
         for (const k of ['receipt', 'run', 'read'] as const) delete m[k]
         delete m.studio
         delete m.workspace
+        delete m.agents
         Object.assign(m, seed())
         return '已恢复初始样本'
       case 'accept': {
@@ -377,7 +392,7 @@ export async function tick(ctx: Context) {
   const { changed, work } = await transact('readwrite', async (m, t) => {
     validate(m, ctx)
     const changed = await processDue(m, t, Date.now())
-    return { changed, work: take(m, worker) }
+    return { changed: (await finishAnswers(m, t, Date.now())) || changed, work: take(m, worker) }
   })
   if (!work) return changed
   try {

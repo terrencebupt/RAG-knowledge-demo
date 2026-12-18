@@ -51,15 +51,17 @@ export const routes: RouteRecordRaw[] = [
       label,
       path,
       'main',
-      path === '/home'
-        ? () => import('../features/HomePage.vue')
-        : path === '/knowledge'
-          ? list
-          : path === '/flow'
-            ? () => import('../features/flow/FlowList.vue')
-            : path === '/workbench'
-              ? () => import('../features/workbench/WorkbenchPage.vue')
-              : directory,
+      path === '/agent'
+        ? () => import('../features/agent/List.vue')
+        : path === '/home'
+          ? () => import('../features/HomePage.vue')
+          : path === '/knowledge'
+            ? list
+            : path === '/flow'
+              ? () => import('../features/flow/FlowList.vue')
+              : path === '/workbench'
+                ? () => import('../features/workbench/WorkbenchPage.vue')
+                : directory,
     ),
   ),
   route('/inbox', '站内信', '/inbox'),
@@ -151,7 +153,20 @@ export const routes: RouteRecordRaw[] = [
     'main',
     () => import('../features/flow/Runs.vue'),
   ),
-  route('/legacy-agent/edit', '应用配置', '/agent', 'editor'),
+  route(
+    '/legacy-agent/edit',
+    '应用配置',
+    '/agent',
+    'editor',
+    () => import('../features/agent/Editor.vue'),
+  ),
+  route(
+    '/agent/:appId/chat',
+    '应用首页',
+    '/agent',
+    'main',
+    () => import('../features/agent/ChatPage.vue'),
+  ),
   { path: '/setting', redirect: '/setting/system' },
   ...admin.map((i) => route(i.path, i.label, i.path, 'admin')),
   settings('role/:id', '角色详情', 'role'),

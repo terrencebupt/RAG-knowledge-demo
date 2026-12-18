@@ -122,6 +122,9 @@ export function seeded(i: Item): Version {
 }
 export function seededParts(v: Version): Part[] {
   if (v.format !== 'pdf' || v.count === 1) return [{ page: 1, text: v.summary }]
+  return travelPages()
+}
+export function travelPages(): Part[] {
   return [
     '出差样例甲 · 差旅制度库归档工作手册',
     '行程确认 · 确认出发地和目的地',
