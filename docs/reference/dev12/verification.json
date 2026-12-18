@@ -1,0 +1,204 @@
+{
+  "baseline": "ae593a4",
+  "source": "dc7620614183979efd0e6a6e0505bdb1a4200bb5",
+  "reviewInputSHA256": {
+    "独立复核.md": "6bd9c39f7431216642709475ce8195e53659066867ff02be79a86501a2b9ab57",
+    "extra.test.ts": "3f50d236ac74c659d8b492787207c0a125e62e58ff46321854dcdaf21f00b359",
+    "correction.json": "dbebd69022e04d4ae848c4d5dc46bb6bdffd74bd96c1e5a702d550d6a8e29be5",
+    "correction.png": "b44d8e83cdb7c9cf37821c0215dab7cdae412bede0d9a75e557430a7098a3ecf",
+    "extra.log": "2d9216983cdb71c2cbe1808275674fdffcfa1623841304c0815e2c7a26dd38c8",
+    "DEV12-开发指令.md": "1cf59a562cea1d6c9d0b94ab823aa4f9c525ed5dd770dfc879aaa2a3533587f8",
+    "agent-boundaries.test.ts": "8f08ce53bc3b5a06fad16736f0686181724e585f9501ee88007ae0207e542bf1"
+  },
+  "independentBefore": [
+    3,
+    11
+  ],
+  "independentAfter": [
+    3,
+    12
+  ],
+  "correctionBefore": "还缺费用凭证。",
+  "correctionAfter": "按你提供的清单，制度列出的两项都已提交。",
+  "development": {
+    "firstCross": {
+      "startTime": "2026-12-18T08:55:17.748Z",
+      "duration": 36554.736999999994,
+      "expected": 2,
+      "skipped": 0,
+      "unexpected": 2,
+      "flaky": 0
+    },
+    "retestCross": {
+      "startTime": "2026-12-18T08:56:23.711Z",
+      "duration": 9470.130000000001,
+      "expected": 2,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "hostAgent": {
+      "startTime": "2026-12-18T09:01:40.419Z",
+      "duration": 122217.038,
+      "expected": 33,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "hostBoard": {
+      "startTime": "2026-12-18T09:05:54.361Z",
+      "duration": 24200.831000000002,
+      "expected": 18,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    }
+  },
+  "firstPackage": {
+    "source": "3b2853a",
+    "stats": {
+      "dev02": {
+        "startTime": "2026-12-18T09:10:19.604Z",
+        "duration": 23116.15,
+        "expected": 8,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "dev03": {
+        "startTime": "2026-12-18T09:09:49.384Z",
+        "duration": 10182.042000000001,
+        "expected": 10,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "dev04": {
+        "startTime": "2026-12-18T09:10:43.151Z",
+        "duration": 21709.418999999998,
+        "expected": 16,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "dev05": {
+        "startTime": "2026-12-18T09:11:05.143Z",
+        "duration": 17848.781,
+        "expected": 19,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "dev06": {
+        "startTime": "2026-12-18T09:11:23.281Z",
+        "duration": 41913.865,
+        "expected": 14,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "dev07": {
+        "startTime": "2026-12-18T09:12:05.486Z",
+        "duration": 24063.34,
+        "expected": 18,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "dev08": {
+        "startTime": "2026-12-18T09:12:29.874Z",
+        "duration": 29193.501,
+        "expected": 15,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "dev09": {
+        "startTime": "2026-12-18T09:12:59.386Z",
+        "duration": 23460.411,
+        "expected": 18,
+        "skipped": 0,
+        "unexpected": 1,
+        "flaky": 0
+      },
+      "dev10": {
+        "startTime": "2026-12-18T09:13:23.163Z",
+        "duration": 59596.060999999994,
+        "expected": 14,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "dev12": {
+        "startTime": "2026-12-18T09:14:23.082Z",
+        "duration": 122546.083,
+        "expected": 33,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    "exitCodes": {
+      "shell": 0,
+      "integration": 0,
+      "e2e": 0,
+      "evidence": 0,
+      "home": 0,
+      "knowledge": 0,
+      "documents": 0,
+      "workbench": 0,
+      "advanced": 0,
+      "flow": 1,
+      "execution": 0,
+      "agent": 0
+    },
+    "failed": "L32–33 手动接收同秒，p3 排在 p4 前",
+    "sameSecondBefore": [
+      "Z",
+      "B",
+      "A"
+    ],
+    "sameSecondAfter": [
+      "B",
+      "A",
+      "Z"
+    ]
+  },
+  "L32Retest": {
+    "runtime": "host-dist",
+    "startTime": "2026-12-18T09:22:22.998Z",
+    "passed": 3,
+    "durationMs": 6863,
+    "tests": [
+      {
+        "name": "L32–33 保存不切换，发布 p4 保持启用，恢复 p3 后发布 p5",
+        "result": "passed",
+        "ms": 1736
+      },
+      {
+        "name": "L32–33 保存不切换，发布 p4 保持启用，恢复 p3 后发布 p5",
+        "result": "passed",
+        "ms": 1592
+      },
+      {
+        "name": "L32–33 保存不切换，发布 p4 保持启用，恢复 p3 后发布 p5",
+        "result": "passed",
+        "ms": 1582
+      }
+    ]
+  },
+  "finalExitCodes": {
+    "shell": 0,
+    "integration": 0,
+    "e2e": 0,
+    "evidence": 0,
+    "home": 0,
+    "knowledge": 0,
+    "documents": 0,
+    "workbench": 0,
+    "advanced": 0,
+    "flow": 0,
+    "execution": 0,
+    "agent": 0
+  }
+}

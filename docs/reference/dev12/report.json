@@ -1,0 +1,1627 @@
+{
+  "source": "dc7620614183979efd0e6a6e0505bdb1a4200bb5",
+  "platform": "darwin-arm64",
+  "node": "v24.21.0",
+  "lock": "d3c596c1e143f239c32ba0ab5a4479afaf67e63d4136725a893af9c0b4ac8c05",
+  "schema": 2,
+  "seed": 1,
+  "os": "macOS 27.2.1",
+  "browser": "Chrome",
+  "archive": "AIS-DEV12-macOS-arm64.zip",
+  "bytes": 42027259,
+  "sha256": "c6f21920a1b7099fa7992df699b1bd8f6c33bec84c0fbd430e72238eacc7286b",
+  "verifiedPackageFiles": 334,
+  "zipCheck": "passed",
+  "extractedDiff": "identical",
+  "distDiff": "identical",
+  "typecheck": "passed",
+  "lint": "passed",
+  "build": "passed",
+  "unitTests": [
+    {
+      "file": "advanced.test.ts",
+      "name": "知识库高级功能 结构表初始化与工作稿隔离，撤权即清除结果",
+      "result": "passed"
+    },
+    {
+      "file": "advanced.test.ts",
+      "name": "知识库高级功能 日期与数字按列定义校验",
+      "result": "passed"
+    },
+    {
+      "file": "advanced.test.ts",
+      "name": "知识库高级功能 仅可匹配当前源的开放字段",
+      "result": "passed"
+    },
+    {
+      "file": "advanced.test.ts",
+      "name": "知识库高级功能 按显式换行或指定字符切分",
+      "result": "passed"
+    },
+    {
+      "file": "advanced.test.ts",
+      "name": "知识库高级功能 地图任务防重、校验发起权限且不修改资料",
+      "result": "passed"
+    },
+    {
+      "file": "advanced.test.ts",
+      "name": "知识库高级功能 工作簿可解包，保留公式形态文本与宽表列号",
+      "result": "passed"
+    },
+    {
+      "file": "agent-boundaries.test.ts",
+      "name": "假设性提问后不应推断已提交",
+      "result": "passed"
+    },
+    {
+      "file": "agent-boundaries.test.ts",
+      "name": "检索异常应隔离为一轮失败，允许重试",
+      "result": "passed"
+    },
+    {
+      "file": "agent-boundaries.test.ts",
+      "name": "轮次为 1 时，已完成的无命中回答应占用最近一轮",
+      "result": "passed"
+    },
+    {
+      "file": "agent-recovery.test.ts",
+      "name": "R1 异步读取拒绝，清除残留并隔离其他会话，原题重试固定版本且只接受一次",
+      "result": "passed"
+    },
+    {
+      "file": "agent-recovery.test.ts",
+      "name": "R1 读取期间停止、重试、复位或撤权，迟到结果和失败补写均不得覆盖",
+      "result": "passed"
+    },
+    {
+      "file": "agent-recovery.test.ts",
+      "name": "R1 SDK 停用再启、撤销成员再授权、身份会话变更均不复活旧尝试",
+      "result": "passed"
+    },
+    {
+      "file": "agent-recovery.test.ts",
+      "name": "R1 规则、假设、否定、反问和更正不能自动成为事实",
+      "result": "passed"
+    },
+    {
+      "file": "agent-recovery.test.ts",
+      "name": "R1 明确的第一人称完成陈述兼容换行、逗号和同义说法",
+      "result": "passed"
+    },
+    {
+      "file": "agent-recovery.test.ts",
+      "name": "R1 0、1、2 轮边界，停止、失败跳过，正常未命中占位",
+      "result": "passed"
+    },
+    {
+      "file": "agent-recovery.test.ts",
+      "name": "R1 同名会话跨身份、应用、渠道，调试参数快照与正式计数独立",
+      "result": "passed"
+    },
+    {
+      "file": "agent-recovery.test.ts",
+      "name": "R1 失效、撤权、归档、解绑和旧版不能用于追问，允许追溯也不替换版本",
+      "result": "passed"
+    },
+    {
+      "file": "agent-recovery.test.ts",
+      "name": "R1 撤权后编辑、发布、调试均无导航标题、路径或旧引文，持久稿保留",
+      "result": "passed"
+    },
+    {
+      "file": "agent-recovery.test.ts",
+      "name": "R1 负评分类换序幂等，并发领取、越权完成、重开与改评保留日志",
+      "result": "passed"
+    },
+    {
+      "file": "agent-recovery.test.ts",
+      "name": "R1 单片上限下的冲突回答，移除冲突资料后也不能作为前提",
+      "result": "passed"
+    },
+    {
+      "file": "agents.test.ts",
+      "name": "DEV11 智能体 E01 甲的两个范围分离，创建命令可重放",
+      "result": "passed"
+    },
+    {
+      "file": "agents.test.ts",
+      "name": "DEV11 智能体 E07–08 可见字数边界、标签去重与正式版隔离",
+      "result": "passed"
+    },
+    {
+      "file": "agents.test.ts",
+      "name": "DEV11 智能体 E10–12 空间去重、归档后阻止发布和检索",
+      "result": "passed"
+    },
+    {
+      "file": "agents.test.ts",
+      "name": "DEV11 智能体 E12 未生效、未发布、等待准入和过期稿均无回答依据",
+      "result": "passed"
+    },
+    {
+      "file": "agents.test.ts",
+      "name": "DEV11 智能体 E13–17 检索边界、模型与变量校验",
+      "result": "passed"
+    },
+    {
+      "file": "agents.test.ts",
+      "name": "DEV11 智能体 E18–21 恢复 Prompt 新增历史，主题和导航单页校验",
+      "result": "passed"
+    },
+    {
+      "file": "agents.test.ts",
+      "name": "DEV11 智能体 E23 调试快照、邻片去重、上下文上限与关闭检索",
+      "result": "passed"
+    },
+    {
+      "file": "agents.test.ts",
+      "name": "DEV11 智能体 E25–27 团队与直接角色取最高权限，企业公开不授予外部账号",
+      "result": "passed"
+    },
+    {
+      "file": "agents.test.ts",
+      "name": "DEV11 智能体 E28–30 在途按 a1，后续按 a2，相同发布不新增",
+      "result": "passed"
+    },
+    {
+      "file": "agents.test.ts",
+      "name": "DEV11 智能体 E31–32 新会话和零轮次不继承材料",
+      "result": "passed"
+    },
+    {
+      "file": "agents.test.ts",
+      "name": "DEV11 智能体 E33 停止后迟到结果无效，同一会话一次只接收一问",
+      "result": "passed"
+    },
+    {
+      "file": "agents.test.ts",
+      "name": "DEV11 智能体 E34–35 QA 定位、同义提问和冲突规则",
+      "result": "passed"
+    },
+    {
+      "file": "agents.test.ts",
+      "name": "DEV11 智能体 E36 仅问答只见摘要，撤权后遮蔽旧回答和片段",
+      "result": "passed"
+    },
+    {
+      "file": "agents.test.ts",
+      "name": "DEV11 智能体 E36 追溯仅沿用原文权限，禁止以新版替代旧版",
+      "result": "passed"
+    },
+    {
+      "file": "agents.test.ts",
+      "name": "DEV11 智能体 E46–48 改评保留标识与首次时间，旧处理提交不得覆盖",
+      "result": "passed"
+    },
+    {
+      "file": "documents.test.ts",
+      "name": "DEV06 文档与版本约束 按字节与用户可见字符校验文件、容量和单批上限",
+      "result": "passed"
+    },
+    {
+      "file": "documents.test.ts",
+      "name": "DEV06 文档与版本约束 上海时间含开始不含结束，兼容既有日期范围",
+      "result": "passed"
+    },
+    {
+      "file": "documents.test.ts",
+      "name": "DEV06 文档与版本约束 迟到任务不能覆盖当前尝试，同版发布一次",
+      "result": "passed"
+    },
+    {
+      "file": "documents.test.ts",
+      "name": "DEV06 文档与版本约束 未发布不进搜索，成功后生效前不可回退，工作版本单独计量",
+      "result": "passed"
+    },
+    {
+      "file": "documents.test.ts",
+      "name": "DEV06 文档与版本约束 连续合并不改原文，相似问排重不区分大小写",
+      "result": "passed"
+    },
+    {
+      "file": "domain.test.ts",
+      "name": "入库与权限 拒绝超时或失效租约",
+      "result": "passed"
+    },
+    {
+      "file": "domain.test.ts",
+      "name": "入库与权限 财务撤权与恢复只改变相关对象",
+      "result": "passed"
+    },
+    {
+      "file": "domain.test.ts",
+      "name": "必经上游 允许上游引用，禁止循环",
+      "result": "passed"
+    },
+    {
+      "file": "domain.test.ts",
+      "name": "必经上游 跨互斥分支不允许引用",
+      "result": "passed"
+    },
+    {
+      "file": "domain.test.ts",
+      "name": "必经上游 丢失引用与类型变更不能发布",
+      "result": "passed"
+    },
+    {
+      "file": "execution.test.ts",
+      "name": "租约过期后新标签才可接管，旧结果失效",
+      "result": "passed"
+    },
+    {
+      "file": "execution.test.ts",
+      "name": "两次重试复用唯一后续运行，迟到结果不改写初次失败，保留 p3",
+      "result": "passed"
+    },
+    {
+      "file": "execution.test.ts",
+      "name": "写入前撤销发起人的执行权，旧工作结果无法提交",
+      "result": "passed"
+    },
+    {
+      "file": "execution.test.ts",
+      "name": "计算结束到提交前丢失目标写入权，阻止交付",
+      "result": "passed"
+    },
+    {
+      "file": "execution.test.ts",
+      "name": "取消请求优先于正在计算的节点结果",
+      "result": "passed"
+    },
+    {
+      "file": "execution.test.ts",
+      "name": "回执待核期间没有自动唤醒、重试或取消",
+      "result": "passed"
+    },
+    {
+      "file": "execution.test.ts",
+      "name": "成员变更版本冲突、个人管理者保护与日志目标过滤",
+      "result": "passed"
+    },
+    {
+      "file": "execution.test.ts",
+      "name": "北京时间筛选按历史名称计算，草稿改名不影响旧记录",
+      "result": "passed"
+    },
+    {
+      "file": "execution.test.ts",
+      "name": "L32–33 同秒手动接收按实际毫秒倒序，同毫秒继续按标识排序",
+      "result": "passed"
+    },
+    {
+      "file": "knowledge.test.ts",
+      "name": "DEV05 领域约束 K05 按可见字符验证名称、简介及分块边界",
+      "result": "passed"
+    },
+    {
+      "file": "knowledge.test.ts",
+      "name": "DEV05 领域约束 K06 单次创建、重复请求与无权提交",
+      "result": "passed"
+    },
+    {
+      "file": "knowledge.test.ts",
+      "name": "DEV05 领域约束 K08 拒绝空白布局和不合法数量",
+      "result": "passed"
+    },
+    {
+      "file": "knowledge.test.ts",
+      "name": "DEV05 领域约束 K40 公开、内部、成员、外部和独立后台权限",
+      "result": "passed"
+    },
+    {
+      "file": "knowledge.test.ts",
+      "name": "DEV05 领域约束 K41 五种角色分层、管理写入与所有者保护",
+      "result": "passed"
+    },
+    {
+      "file": "knowledge.test.ts",
+      "name": "DEV05 领域约束 K42 最近父级继承与直接授权受库级上限约束",
+      "result": "passed"
+    },
+    {
+      "file": "knowledge.test.ts",
+      "name": "DEV05 领域约束 上级归档、子级单独归档、原位恢复",
+      "result": "passed"
+    },
+    {
+      "file": "knowledge.test.ts",
+      "name": "DEV05 领域约束 K45 事务重验撤权及版本",
+      "result": "passed"
+    },
+    {
+      "file": "materials.test.ts",
+      "name": "材料更新后不得沿用旧缺项：更正，我还没交行程单。",
+      "result": "passed"
+    },
+    {
+      "file": "materials.test.ts",
+      "name": "材料更新后不得沿用旧缺项：更正，我已经提交了行程单和费用凭证。",
+      "result": "passed"
+    },
+    {
+      "file": "materials.test.ts",
+      "name": "材料更新后不得沿用旧缺项：更正，我已经提交了费用凭证和行程单。",
+      "result": "passed"
+    },
+    {
+      "file": "materials.test.ts",
+      "name": "材料更新后不得沿用旧缺项：更正，我已撤回行程单。",
+      "result": "passed"
+    },
+    {
+      "file": "materials.test.ts",
+      "name": "材料更新后不得沿用旧缺项：我已经补交了费用凭证。",
+      "result": "passed"
+    },
+    {
+      "file": "materials.test.ts",
+      "name": "材料更新后不得沿用旧缺项：更正，我交的是费用凭证，不是行程单。",
+      "result": "passed"
+    },
+    {
+      "file": "materials.test.ts",
+      "name": "在两轮窗口中经过正常未命中后仍可使用最早一轮，下一轮严格淘汰",
+      "result": "passed"
+    },
+    {
+      "file": "materials.test.ts",
+      "name": "阅读降为仅问答，重新提问仅返回摘要，旧明文和定位不可见",
+      "result": "passed"
+    },
+    {
+      "file": "materials.test.ts",
+      "name": "过期旧版本即便恢复更高权限也不能作为追问依据",
+      "result": "passed"
+    },
+    {
+      "file": "materials.test.ts",
+      "name": "旧会话等待任务在退出且重新进入后不能继续落结果",
+      "result": "passed"
+    },
+    {
+      "file": "materials.test.ts",
+      "name": "补写失败到达前原轮已完成，不能覆盖结果和反馈",
+      "result": "passed"
+    },
+    {
+      "file": "materials.test.ts",
+      "name": "前一次回答停止后迟到回写不污染同会话新一轮",
+      "result": "passed"
+    },
+    {
+      "file": "materials.test.ts",
+      "name": "清单顺序、补交与重复项等价，撤销或否定后不沿用旧清单",
+      "result": "passed"
+    },
+    {
+      "file": "navigation.test.ts",
+      "name": "公共导航与首页 唯一地址与分组顺序",
+      "result": "passed"
+    },
+    {
+      "file": "navigation.test.ts",
+      "name": "公共导航与首页 阅读者无后台权限，管理员无库权限",
+      "result": "passed"
+    },
+    {
+      "file": "navigation.test.ts",
+      "name": "公共导航与首页 问候时段、空姓名和日期",
+      "result": "passed"
+    },
+    {
+      "file": "pipelines.test.ts",
+      "name": "DEV09 知识加工 L01–03 北京时间七日边界和零分母",
+      "result": "passed"
+    },
+    {
+      "file": "pipelines.test.ts",
+      "name": "DEV09 知识加工 L06 禁用或撤权拦截发布，恢复后历史不变",
+      "result": "passed"
+    },
+    {
+      "file": "pipelines.test.ts",
+      "name": "DEV09 知识加工 L12、15 条件互斥、合流取交集、下游不可引用、默认路径执行",
+      "result": "passed"
+    },
+    {
+      "file": "pipelines.test.ts",
+      "name": "DEV09 知识加工 L13–15 删除只标记直接使用者，改名不漂移，类型不兼容拦截",
+      "result": "passed"
+    },
+    {
+      "file": "pipelines.test.ts",
+      "name": "DEV09 知识加工 L18 过去单次时间拒绝、每日未来时刻去重、停用期不接收",
+      "result": "passed"
+    },
+    {
+      "file": "pipelines.test.ts",
+      "name": "DEV09 知识加工 L19–20 清洗与审核三分支",
+      "result": "passed"
+    },
+    {
+      "file": "pipelines.test.ts",
+      "name": "DEV09 知识加工 L21 解析器冲突、格式覆盖与异常类型",
+      "result": "passed"
+    },
+    {
+      "file": "pipelines.test.ts",
+      "name": "DEV09 知识加工 L22 末片边界与长度、重叠校验",
+      "result": "passed"
+    },
+    {
+      "file": "pipelines.test.ts",
+      "name": "DEV09 知识加工 L23、24 校验阈值、模型、输入和建议标题映射",
+      "result": "passed"
+    },
+    {
+      "file": "pipelines.test.ts",
+      "name": "DEV09 知识加工 L25–27 目标授权、同名保护、基准版本变化",
+      "result": "passed"
+    },
+    {
+      "file": "pipelines.test.ts",
+      "name": "DEV09 知识加工 L28–30 空动作、缺模型、断线与调试隔离",
+      "result": "passed"
+    },
+    {
+      "file": "pipelines.test.ts",
+      "name": "DEV09 知识加工 L31–33 重复发布幂等，开关独立，已接收运行锁定旧版本",
+      "result": "passed"
+    },
+    {
+      "file": "search.test.ts",
+      "name": "文章搜索 保留完整字素，计入空白和组合字符",
+      "result": "passed"
+    },
+    {
+      "file": "search.test.ts",
+      "name": "文章搜索 匹配标题或摘要，保持顺序，区分同名文章",
+      "result": "passed"
+    },
+    {
+      "file": "search.test.ts",
+      "name": "文章搜索 先过滤可见范围",
+      "result": "passed"
+    },
+    {
+      "file": "search.test.ts",
+      "name": "文章搜索 最近五项去空白和大小写重复",
+      "result": "passed"
+    },
+    {
+      "file": "task.test.ts",
+      "name": "E37 旧草稿补齐专属配置，保留原名称；无步骤、缺输出、悬空与后置依赖拒绝",
+      "result": "passed"
+    },
+    {
+      "file": "task.test.ts",
+      "name": "E38 原题重试、清单变更和迟到回写只影响相关步骤，任务不产生正式问答",
+      "result": "passed"
+    },
+    {
+      "file": "task.test.ts",
+      "name": "E39 输入、应用版本分别冻结，停止和撤权不落结果，任务按代次隔离",
+      "result": "passed"
+    },
+    {
+      "file": "task.test.ts",
+      "name": "B24 任务只计正式完成对象，调试、预览、失败、格式修订不增加次数，SDK 独立",
+      "result": "passed"
+    },
+    {
+      "file": "task.test.ts",
+      "name": "E38 并列材料中的否定或假设不产生已经提供的判断，明确补交与重复材料按项核对",
+      "result": "passed"
+    },
+    {
+      "file": "task.test.ts",
+      "name": "E37 应用重新发布后，待补资料沿用接单版本，新增任务使用新范围",
+      "result": "passed"
+    },
+    {
+      "file": "task.test.ts",
+      "name": "E37 失权来源阻断更新发布，旧版及待修改草稿保留，修正后相同配置不重复发版",
+      "result": "passed"
+    },
+    {
+      "file": "workbench.test.ts",
+      "name": "B05–06 个人库容量单位、百分比与空分母",
+      "result": "passed"
+    },
+    {
+      "file": "workbench.test.ts",
+      "name": "B07 四类待办按处理历史和当前责任人去重",
+      "result": "passed"
+    },
+    {
+      "file": "workbench.test.ts",
+      "name": "B12–14 成功访问按库和文档去重，另一个身份不共享",
+      "result": "passed"
+    },
+    {
+      "file": "workbench.test.ts",
+      "name": "B16 上海自然日与跨年边界",
+      "result": "passed"
+    },
+    {
+      "file": "workbench.test.ts",
+      "name": "B23–25 必填、重复、显示数量和仅改标题",
+      "result": "passed"
+    },
+    {
+      "file": "workbench.test.ts",
+      "name": "B27–28 旧稿不能覆盖新版本，身份和库布局独立",
+      "result": "passed"
+    },
+    {
+      "file": "workbench.test.ts",
+      "name": "B30 权限撤回后过滤关系、动态和关联任务目标",
+      "result": "passed"
+    },
+    {
+      "file": "workbench.test.ts",
+      "name": "B05 个人库旧版不重计，回收保留，彻底移除释放，剩余 32 MB 时拒绝 33 MB",
+      "result": "passed"
+    },
+    {
+      "file": "writing.test.ts",
+      "name": "E40 来源、空章节和模板必填，初稿按素材提取，金额待补",
+      "result": "passed"
+    },
+    {
+      "file": "writing.test.ts",
+      "name": "E41 改写期间另存正文或恢复旧版后，迟到候选无法覆盖，全文采纳保留段落标识",
+      "result": "passed"
+    },
+    {
+      "file": "writing.test.ts",
+      "name": "E42 定稿只读、恢复为新修订，材料撤权立即隐藏全部历史和候选",
+      "result": "passed"
+    },
+    {
+      "file": "writing.test.ts",
+      "name": "B24 正式稿件首次定稿计一次，恢复再定稿和预览不会增加问答与反馈",
+      "result": "passed"
+    }
+  ],
+  "unitTestsPassed": 113,
+  "independentExcludedFromTotals": [
+    [
+      {
+        "file": "agent-boundaries.test.ts",
+        "name": "假设性提问后不应推断已提交",
+        "result": "passed"
+      },
+      {
+        "file": "agent-boundaries.test.ts",
+        "name": "检索异常应隔离为一轮失败，允许重试",
+        "result": "passed"
+      },
+      {
+        "file": "agent-boundaries.test.ts",
+        "name": "轮次为 1 时，已完成的无命中回答应占用最近一轮",
+        "result": "passed"
+      }
+    ],
+    [
+      {
+        "file": "extra.test.ts",
+        "name": "材料更新后不得沿用旧缺项：更正，我还没交行程单。",
+        "result": "passed"
+      },
+      {
+        "file": "extra.test.ts",
+        "name": "材料更新后不得沿用旧缺项：更正，我已经提交了行程单和费用凭证。",
+        "result": "passed"
+      },
+      {
+        "file": "extra.test.ts",
+        "name": "材料更新后不得沿用旧缺项：更正，我已经提交了费用凭证和行程单。",
+        "result": "passed"
+      },
+      {
+        "file": "extra.test.ts",
+        "name": "材料更新后不得沿用旧缺项：更正，我已撤回行程单。",
+        "result": "passed"
+      },
+      {
+        "file": "extra.test.ts",
+        "name": "材料更新后不得沿用旧缺项：我已经补交了费用凭证。",
+        "result": "passed"
+      },
+      {
+        "file": "extra.test.ts",
+        "name": "材料更新后不得沿用旧缺项：更正，我交的是费用凭证，不是行程单。",
+        "result": "passed"
+      },
+      {
+        "file": "extra.test.ts",
+        "name": "在两轮窗口中经过正常未命中后仍可使用最早一轮，下一轮严格淘汰",
+        "result": "passed"
+      },
+      {
+        "file": "extra.test.ts",
+        "name": "阅读降为仅问答，重新提问仅返回摘要，旧明文和定位不可见",
+        "result": "passed"
+      },
+      {
+        "file": "extra.test.ts",
+        "name": "过期旧版本即便恢复更高权限也不能作为追问依据",
+        "result": "passed"
+      },
+      {
+        "file": "extra.test.ts",
+        "name": "旧会话等待任务在退出且重新进入后不能继续落结果",
+        "result": "passed"
+      },
+      {
+        "file": "extra.test.ts",
+        "name": "补写失败到达前原轮已完成，不能覆盖结果和反馈",
+        "result": "passed"
+      },
+      {
+        "file": "extra.test.ts",
+        "name": "前一次回答停止后迟到回写不污染同会话新一轮",
+        "result": "passed"
+      }
+    ]
+  ],
+  "exitCodes": {
+    "shell": 0,
+    "integration": 0,
+    "e2e": 0,
+    "evidence": 0,
+    "home": 0,
+    "knowledge": 0,
+    "documents": 0,
+    "workbench": 0,
+    "advanced": 0,
+    "flow": 0,
+    "execution": 0,
+    "agent": 0
+  },
+  "suites": {
+    "dev02": {
+      "runtime": "package-copy",
+      "startTime": "2026-12-18T09:43:44.483Z",
+      "passed": 8,
+      "durationMs": 23167,
+      "tests": [
+        {
+          "name": "M2V01 深层刷新和静态资源",
+          "result": "passed",
+          "ms": 440
+        },
+        {
+          "name": "M2V02 两标签冲突与原子回滚",
+          "result": "passed",
+          "ms": 759
+        },
+        {
+          "name": "M2V03 断点接管与交付重放",
+          "result": "passed",
+          "ms": 16668
+        },
+        {
+          "name": "M2V04 新标签、撤权与退出",
+          "result": "passed",
+          "ms": 743
+        },
+        {
+          "name": "M2V05 旧结构、版本变化和复位",
+          "result": "passed",
+          "ms": 709
+        },
+        {
+          "name": "M2V06 中文预览、定位和 Worker 故障",
+          "result": "passed",
+          "ms": 969
+        },
+        {
+          "name": "M2V07 画布编辑、分支和定位",
+          "result": "passed",
+          "ms": 719
+        },
+        {
+          "name": "M2V08 独立目录冷启动、占用与重启",
+          "result": "passed",
+          "ms": 410
+        }
+      ]
+    },
+    "dev03": {
+      "runtime": "host-dist",
+      "startTime": "2026-12-18T09:43:13.920Z",
+      "passed": 10,
+      "durationMs": 10438,
+      "tests": [
+        {
+          "name": "T04 首页四视口收展及侧栏坐标",
+          "result": "passed",
+          "ms": 1085
+        },
+        {
+          "name": "主站 11 项、库内双栏和工作台参数",
+          "result": "passed",
+          "ms": 1659
+        },
+        {
+          "name": "后台长菜单、角色详情、表格翻页与返回",
+          "result": "passed",
+          "ms": 2438
+        },
+        {
+          "name": "未授权直达、未知地址和阅读者菜单",
+          "result": "passed",
+          "ms": 556
+        },
+        {
+          "name": "表单校验、上下层 Esc、后退取消和确认",
+          "result": "passed",
+          "ms": 359
+        },
+        {
+          "name": "通知半选、禁选、时间校验与持久化",
+          "result": "passed",
+          "ms": 506
+        },
+        {
+          "name": "全局搜索、浏览器返回及列表已提交条件恢复",
+          "result": "passed",
+          "ms": 716
+        },
+        {
+          "name": "搜索和账号浮层定位、焦点循环与遮罩关闭",
+          "result": "passed",
+          "ms": 394
+        },
+        {
+          "name": "共享会话撤权，移除详情、浮层、历史和搜索结果",
+          "result": "passed",
+          "ms": 1346
+        },
+        {
+          "name": "退出确认、选择身份及返回首页",
+          "result": "passed",
+          "ms": 361
+        }
+      ]
+    },
+    "dev04": {
+      "runtime": "zip-extracted",
+      "startTime": "2026-12-18T09:44:08.054Z",
+      "passed": 16,
+      "durationMs": 22317,
+      "tests": [
+        {
+          "name": "A01 根地址、品牌和首页回顶、刷新复位",
+          "result": "passed",
+          "ms": 467
+        },
+        {
+          "name": "A02 鼠标、键盘收展与 11 项提示",
+          "result": "passed",
+          "ms": 1164
+        },
+        {
+          "name": "A03 问候跨整点、午夜、空姓名和长姓名",
+          "result": "passed",
+          "ms": 383
+        },
+        {
+          "name": "A04 两处空态、缺图保留占位和说明",
+          "result": "passed",
+          "ms": 380
+        },
+        {
+          "name": "A05.1–2 两种侧栏、快捷键、焦点和空面板",
+          "result": "passed",
+          "ms": 356
+        },
+        {
+          "name": "A06.1 首尾选择、鼠标打开、返回与最近词",
+          "result": "passed",
+          "ms": 1075
+        },
+        {
+          "name": "A06.2 标题摘要、大小写、四条结果和滚动恢复",
+          "result": "passed",
+          "ms": 1502
+        },
+        {
+          "name": "A06.3 合成输入、慢查询与关闭期间的过期响应",
+          "result": "passed",
+          "ms": 1634
+        },
+        {
+          "name": "A07.1 空白、无匹配、清空和重查",
+          "result": "passed",
+          "ms": 841
+        },
+        {
+          "name": "A07.2 组合表情、截断与纯文本回显",
+          "result": "passed",
+          "ms": 522
+        },
+        {
+          "name": "A07.3 列表失败重试，空正文返回且不记入历史",
+          "result": "passed",
+          "ms": 1015
+        },
+        {
+          "name": "T08–10 工作台、组合回车、独立会话确认与弹窗拦截",
+          "result": "passed",
+          "ms": 1216
+        },
+        {
+          "name": "A09 四视口收展下的长结果、长正文和返回",
+          "result": "passed",
+          "ms": 4974
+        },
+        {
+          "name": "新标签正文失败、重试确认和来源历史隔离",
+          "result": "passed",
+          "ms": 859
+        },
+        {
+          "name": "连续跨文章跳转后，分别返回对应搜索来源",
+          "result": "passed",
+          "ms": 1218
+        },
+        {
+          "name": "A10 独立包两轮搜索与刷新复位",
+          "result": "passed",
+          "ms": 3230
+        }
+      ]
+    },
+    "dev05": {
+      "runtime": "zip-extracted",
+      "startTime": "2026-12-18T09:44:30.659Z",
+      "passed": 19,
+      "durationMs": 18019,
+      "tests": [
+        {
+          "name": "K01 范围、排序、类型和桌面坐标",
+          "result": "passed",
+          "ms": 607
+        },
+        {
+          "name": "K02 分类去重与标签交集、取消、清空和建库同步",
+          "result": "passed",
+          "ms": 739
+        },
+        {
+          "name": "K03 关注、任务阻断、库归档与恢复",
+          "result": "passed",
+          "ms": 1434
+        },
+        {
+          "name": "K04–06 默认值、离开、校验、提交失败和重试去重",
+          "result": "passed",
+          "ms": 1121
+        },
+        {
+          "name": "K07、K09 空库、树搜索、热门、动态与同步取消",
+          "result": "passed",
+          "ms": 532
+        },
+        {
+          "name": "K08 组件布局、撤销、放弃和发布隔离",
+          "result": "passed",
+          "ms": 608
+        },
+        {
+          "name": "K13 树展开、文件夹导航、末页定位与回收区",
+          "result": "passed",
+          "ms": 925
+        },
+        {
+          "name": "K14–15 高级筛选草稿、日期、处理状态与列偏好",
+          "result": "passed",
+          "ms": 642
+        },
+        {
+          "name": "K40 成员、企业内部和公开问答的权限变化",
+          "result": "passed",
+          "ms": 2338
+        },
+        {
+          "name": "K41–42 继承、直接收窄、恢复继承与撤销团队",
+          "result": "passed",
+          "ms": 1144
+        },
+        {
+          "name": "K43 权限嵌套尺寸、空选择、Esc 逐层退出",
+          "result": "passed",
+          "ms": 502
+        },
+        {
+          "name": "K44 子层去重、放弃父级与跨标签保存",
+          "result": "passed",
+          "ms": 817
+        },
+        {
+          "name": "K45 固定所有者、继承行和两页保存冲突",
+          "result": "passed",
+          "ms": 691
+        },
+        {
+          "name": "K02 修改既有库分类与标签，回到原筛选",
+          "result": "passed",
+          "ms": 586
+        },
+        {
+          "name": "K41 五档直接权限与问答身份、下载、编辑和管理",
+          "result": "passed",
+          "ms": 2289
+        },
+        {
+          "name": "K45 保存前失去管理权，旧表单撤下",
+          "result": "passed",
+          "ms": 688
+        },
+        {
+          "name": "文件夹子项归档和回收恢复，跨标签权限回访",
+          "result": "passed",
+          "ms": 821
+        },
+        {
+          "name": "K05 建库字符边界、分块首错和目录页尺寸",
+          "result": "passed",
+          "ms": 395
+        },
+        {
+          "name": "旧版数据首次进入不会覆盖会话和文档，库目录重载可用",
+          "result": "passed",
+          "ms": 421
+        }
+      ]
+    },
+    "dev06": {
+      "runtime": "zip-extracted",
+      "startTime": "2026-12-18T09:44:48.968Z",
+      "passed": 14,
+      "durationMs": 42384,
+      "tests": [
+        {
+          "name": "K19 导入预览最多十页，取消零写入，格式和重复检查",
+          "result": "passed",
+          "ms": 839
+        },
+        {
+          "name": "K20 J01 新库首次失败，同版本重试、回执、容量与全局命中",
+          "result": "passed",
+          "ms": 6089
+        },
+        {
+          "name": "K21 任务取消后刷新，手动重新提交，免重复写入",
+          "result": "passed",
+          "ms": 3360
+        },
+        {
+          "name": "K25–26 对比分栏、原件下载、切片回退与目录恢复",
+          "result": "passed",
+          "ms": 492
+        },
+        {
+          "name": "K27 有效期按北京时间边界撤回阅读，收藏与关注各自持久化",
+          "result": "passed",
+          "ms": 461
+        },
+        {
+          "name": "K28–29 跨标签失败保留 v1，成功切换 v2，历史只读与容量差额",
+          "result": "passed",
+          "ms": 5932
+        },
+        {
+          "name": "K30 QA 校验、相似问题检索与取消编辑",
+          "result": "passed",
+          "ms": 3552
+        },
+        {
+          "name": "K31–32 切片分页、连续合并、人工采纳和历史版本隔离",
+          "result": "passed",
+          "ms": 3752
+        },
+        {
+          "name": "K34–36 参数、证据定位、超时、无匹配、接口样例与越权",
+          "result": "passed",
+          "ms": 1158
+        },
+        {
+          "name": "K18 文件夹共享父级、两项原件和批次汇总",
+          "result": "passed",
+          "ms": 3231
+        },
+        {
+          "name": "K19、K24 Office 限配套样例，删除保留容量，彻底移除释放",
+          "result": "passed",
+          "ms": 3498
+        },
+        {
+          "name": "K26 解析缺失无替代下载，文件改名，持久化文本安全呈现",
+          "result": "passed",
+          "ms": 5130
+        },
+        {
+          "name": "K29 新发布内容尚未生效时读者不回退旧版，次日生效",
+          "result": "passed",
+          "ms": 3610
+        },
+        {
+          "name": "T05–07 直达、末页撤下、前进后退和原路返回",
+          "result": "passed",
+          "ms": 629
+        }
+      ]
+    },
+    "dev07": {
+      "runtime": "zip-extracted",
+      "startTime": "2026-12-18T09:45:31.639Z",
+      "passed": 18,
+      "durationMs": 24408,
+      "tests": [
+        {
+          "name": "B01 收展、区块间距、条数与操作区尺寸",
+          "result": "passed",
+          "ms": 523
+        },
+        {
+          "name": "B02–03 全部无参、专属十项、临时选择和错误参数修正",
+          "result": "passed",
+          "ms": 658
+        },
+        {
+          "name": "B04–06 个人库、未分配身份和实际容量联动",
+          "result": "passed",
+          "ms": 606
+        },
+        {
+          "name": "B07–08 待办分类、描述查询、抽屉与关联文档",
+          "result": "passed",
+          "ms": 927
+        },
+        {
+          "name": "B09–11 关注和收藏分开、取消确认、改名联动、最近访问保留",
+          "result": "passed",
+          "ms": 1167
+        },
+        {
+          "name": "B12–14 最近访问提交条件、成功去重、同名独立、空正文不前移",
+          "result": "passed",
+          "ms": 750
+        },
+        {
+          "name": "B16–19、X01 日期交集、非法范围、动态有条件和无条件返回",
+          "result": "passed",
+          "ms": 1439
+        },
+        {
+          "name": "B20 修订提交仅一次动态，失败重试不会生成第二条",
+          "result": "passed",
+          "ms": 4973
+        },
+        {
+          "name": "B21–23 布局尺寸、预览数量、选择、跨列、删除与撤销",
+          "result": "passed",
+          "ms": 744
+        },
+        {
+          "name": "B25 三轮发布区分属性值和展示上限，默认关注参数",
+          "result": "passed",
+          "ms": 988
+        },
+        {
+          "name": "B26 添加收藏、发布取消、返回拦截和放弃草稿",
+          "result": "passed",
+          "ms": 463
+        },
+        {
+          "name": "B27–28 多标签冲突、不同身份隔离、删除和重建实例",
+          "result": "passed",
+          "ms": 910
+        },
+        {
+          "name": "B15 补充 19 份本地文件并逐篇访问，换页、跳页与越界",
+          "result": "passed",
+          "ms": 4531
+        },
+        {
+          "name": "B27 发布写入失败、重试和重复点击",
+          "result": "passed",
+          "ms": 429
+        },
+        {
+          "name": "B06、B29 单块故障与容量重试不影响其他入口，连续检索仅展示新条件",
+          "result": "passed",
+          "ms": 528
+        },
+        {
+          "name": "X02 文件删除、权限收窄时搜索与工作台同步清理",
+          "result": "passed",
+          "ms": 1454
+        },
+        {
+          "name": "B24 八类组件与单库配置隔离，快捷入口、拖放和样例应用",
+          "result": "passed",
+          "ms": 2127
+        },
+        {
+          "name": "B10 取消关注写入失败后原行保留，可重试和重新关注",
+          "result": "passed",
+          "ms": 489
+        }
+      ]
+    },
+    "dev08": {
+      "runtime": "zip-extracted",
+      "startTime": "2026-12-18T09:45:56.341Z",
+      "passed": 15,
+      "durationMs": 29081,
+      "tests": [
+        {
+          "name": "K22 空选、只选文件和无适用对象",
+          "result": "passed",
+          "ms": 460
+        },
+        {
+          "name": "K23 本页 QA、跨页清空、混合下载与单项重试",
+          "result": "passed",
+          "ms": 754
+        },
+        {
+          "name": "K24 元数据、重新处理和目录归档恢复",
+          "result": "passed",
+          "ms": 3884
+        },
+        {
+          "name": "K36–37 齿轮路由、元数据字段防重与接口样例",
+          "result": "passed",
+          "ms": 646
+        },
+        {
+          "name": "K38–39 分块校验、隐藏字段、维度切换与历史隔离",
+          "result": "passed",
+          "ms": 697
+        },
+        {
+          "name": "K46–47 索引筛选、手动刷新、单项重试和防重",
+          "result": "passed",
+          "ms": 1581
+        },
+        {
+          "name": "K48 跨页三条、离页回访和失败补跑",
+          "result": "passed",
+          "ms": 2999
+        },
+        {
+          "name": "W03-05 DOCX 单选、模板关闭和窄屏新建菜单",
+          "result": "passed",
+          "ms": 3444
+        },
+        {
+          "name": "K10 两种目录、建表校验与 42 条分页",
+          "result": "passed",
+          "ms": 473
+        },
+        {
+          "name": "K11 结构表工作稿、映射修正、发布和记录定位",
+          "result": "passed",
+          "ms": 967
+        },
+        {
+          "name": "K12 直连建模、开放字段、切换与停用",
+          "result": "passed",
+          "ms": 1067
+        },
+        {
+          "name": "K16 空稿、撤销重做、双标签冲突与提交",
+          "result": "passed",
+          "ms": 3686
+        },
+        {
+          "name": "K17 模板选用与搜索、表格刷新、网页快照",
+          "result": "passed",
+          "ms": 880
+        },
+        {
+          "name": "K18 转换失败无空稿、DOCX 草稿和批量 QA 修复",
+          "result": "passed",
+          "ms": 3519
+        },
+        {
+          "name": "K17 在线表格发布后，下载保留公式形态的文本单元格",
+          "result": "passed",
+          "ms": 3325
+        }
+      ]
+    },
+    "dev09": {
+      "runtime": "zip-extracted",
+      "startTime": "2026-12-18T09:46:25.708Z",
+      "passed": 19,
+      "durationMs": 16219,
+      "tests": [
+        {
+          "name": "L01–03 指标、范围、日期交集、错误恢复与历史次数",
+          "result": "passed",
+          "ms": 690
+        },
+        {
+          "name": "L04、06 通知配置权限、算子禁用和已有引用阻断",
+          "result": "passed",
+          "ms": 715
+        },
+        {
+          "name": "L05 方案复制参数，保留本节点引用",
+          "result": "passed",
+          "ms": 421
+        },
+        {
+          "name": "L07–08 新建不落空记录、名称和描述边界、重复保存与刷新",
+          "result": "passed",
+          "ms": 521
+        },
+        {
+          "name": "L09 保存失败保留、离开确认与双标签旧稿保护",
+          "result": "passed",
+          "ms": 723
+        },
+        {
+          "name": "L10 画布坐标、四视口、缩放、定位和输出树",
+          "result": "passed",
+          "ms": 905
+        },
+        {
+          "name": "L11–15 插入、复制、删除、移动和撤销，引用按标识稳定",
+          "result": "passed",
+          "ms": 907
+        },
+        {
+          "name": "L12 连线自连、重复、循环与结束出口拦截",
+          "result": "passed",
+          "ms": 302
+        },
+        {
+          "name": "W04-03、04 切片单位与预标注独立保存，五类日志筛选",
+          "result": "passed",
+          "ms": 650
+        },
+        {
+          "name": "L10–12 缩放拖移后连线和节点保持对齐，返回恢复筛选及焦点",
+          "result": "passed",
+          "ms": 336
+        },
+        {
+          "name": "L16、26–27 文件触发去重、故障不落库与回执目标",
+          "result": "passed",
+          "ms": 2128
+        },
+        {
+          "name": "L17、31 新建离线事件，取消、超时核对、启用与重复事件",
+          "result": "passed",
+          "ms": 963
+        },
+        {
+          "name": "L19–24、28–30 长草稿修复，核对三片、停止调试与旧结果标记",
+          "result": "passed",
+          "ms": 1078
+        },
+        {
+          "name": "L25 目标库切换清理目录和映射，过滤未授权库和结构表",
+          "result": "passed",
+          "ms": 244
+        },
+        {
+          "name": "L32–33 保存不切换，发布 p4 保持启用，恢复 p3 后发布 p5",
+          "result": "passed",
+          "ms": 1484
+        },
+        {
+          "name": "阅读者仅看发布版，编辑者能调试但不能发布或维护算子",
+          "result": "passed",
+          "ms": 273
+        },
+        {
+          "name": "从空白流程绑定触发输入、解析、切片、变量标题和目标，删除变量阻止发布",
+          "result": "passed",
+          "ms": 933
+        },
+        {
+          "name": "L18 定时配置、同一时刻防重、条件分支跳过与断线修复",
+          "result": "passed",
+          "ms": 1085
+        },
+        {
+          "name": "新建与更新目标的同名拦截、变更基准复核和交付原子性",
+          "result": "passed",
+          "ms": 1145
+        }
+      ]
+    },
+    "dev10": {
+      "runtime": "zip-extracted",
+      "startTime": "2026-12-18T09:46:42.211Z",
+      "passed": 14,
+      "durationMs": 59514,
+      "tests": [
+        {
+          "name": "L40、43 导入原件失败后复用工作版本，双标签重试和唯一搜索结果",
+          "result": "passed",
+          "ms": 7787
+        },
+        {
+          "name": "L34、48 运行中刷新与任务队列回查，跨标签接管只交付一次",
+          "result": "passed",
+          "ms": 3642
+        },
+        {
+          "name": "L48 回执未知时在另一标签复位，旧任务与交付一并清除",
+          "result": "passed",
+          "ms": 3425
+        },
+        {
+          "name": "L45 加工成功后单节点复核，发布失败保留 v1，库内重试切换 v2",
+          "result": "passed",
+          "ms": 6739
+        },
+        {
+          "name": "L35 等待取消、重新发起和安全点取消",
+          "result": "passed",
+          "ms": 1889
+        },
+        {
+          "name": "L41 回执超时后先核对 · 已接收",
+          "result": "passed",
+          "ms": 4146
+        },
+        {
+          "name": "L41 回执超时后先核对 · 未接收",
+          "result": "passed",
+          "ms": 4096
+        },
+        {
+          "name": "L36、41 必需通知失败保留交付",
+          "result": "passed",
+          "ms": 6062
+        },
+        {
+          "name": "L36、41 可选通知失败保留交付",
+          "result": "passed",
+          "ms": 4156
+        },
+        {
+          "name": "L42 批次仅重试失败文件",
+          "result": "passed",
+          "ms": 7552
+        },
+        {
+          "name": "L39、42 配置失效须返回草稿，不能定位到同序号的其他节点",
+          "result": "passed",
+          "ms": 2731
+        },
+        {
+          "name": "L43 独立解析失败不占容量，重试后仅一次写入",
+          "result": "passed",
+          "ms": 5518
+        },
+        {
+          "name": "L37–39 按创建日期和名称查询、重置、零结果与跨页统计",
+          "result": "passed",
+          "ms": 394
+        },
+        {
+          "name": "L46–47 成员选择、管理者保护、团队授权与日志只读",
+          "result": "passed",
+          "ms": 709
+        }
+      ]
+    },
+    "dev12": {
+      "runtime": "zip-extracted",
+      "startTime": "2026-12-18T09:47:42.011Z",
+      "passed": 33,
+      "durationMs": 122001,
+      "tests": [
+        {
+          "name": "E01–05 切换范围、创建、编辑尺寸、离开与保存",
+          "result": "passed",
+          "ms": 633
+        },
+        {
+          "name": "J02、E31–36 乙回查第12页、继续追问、未命中、点赞改评",
+          "result": "passed",
+          "ms": 4661
+        },
+        {
+          "name": "E36 仅问答不显示出处，直达维护页无权",
+          "result": "passed",
+          "ms": 1507
+        },
+        {
+          "name": "E22–24 调试独立、选择性保存与取消发布",
+          "result": "passed",
+          "ms": 1821
+        },
+        {
+          "name": "E33 停止与失败重试不另建轮次",
+          "result": "passed",
+          "ms": 2874
+        },
+        {
+          "name": "J01 → J02 新库真实加工、仅绑定该库、发布后引用末片",
+          "result": "passed",
+          "ms": 8013
+        },
+        {
+          "name": "E06、E09 双标签旧稿冲突与删除后旧地址",
+          "result": "passed",
+          "ms": 581
+        },
+        {
+          "name": "E25–29 成员授权、SDK 独立停用、站内可用",
+          "result": "passed",
+          "ms": 1816
+        },
+        {
+          "name": "E43–48 正式回答历史、领取、处理、重开、导出",
+          "result": "passed",
+          "ms": 2035
+        },
+        {
+          "name": "E10–21 知识空间去重、参数校验、导航与主题",
+          "result": "passed",
+          "ms": 981
+        },
+        {
+          "name": "E04、20 列表与编辑基准、五种宽度问答区可用",
+          "result": "passed",
+          "ms": 1119
+        },
+        {
+          "name": "E07–08、E28 新建缺项、头像与标签、首次发布和响应核对",
+          "result": "passed",
+          "ms": 1059
+        },
+        {
+          "name": "E22、E32 输入法、换行、新会话、QA 回原文",
+          "result": "passed",
+          "ms": 4231
+        },
+        {
+          "name": "E03、E44 跨页保留标签、列表返回与反馈条件重置",
+          "result": "passed",
+          "ms": 1965
+        },
+        {
+          "name": "E52 生成中撤销应用使用权，恢复授权后仍无迟到回答，H 可继续使用",
+          "result": "passed",
+          "ms": 2050
+        },
+        {
+          "name": "E53 仅撤销资料权限，三类应用可进，旧正文、候选和历史依据关闭",
+          "result": "passed",
+          "ms": 7614
+        },
+        {
+          "name": "E54 本地三类应用刷新、关页重开与跨标签取消及确认复位",
+          "result": "passed",
+          "ms": 5978
+        },
+        {
+          "name": "B24 已发布应用按次数和标识排序，三类入口、旧链接、刷新和空态",
+          "result": "passed",
+          "ms": 6401
+        },
+        {
+          "name": "AG17 任务 SDK 在途停用、恢复与站内隔离，写作改稿离开保护及切稿拦截",
+          "result": "passed",
+          "ms": 3294
+        },
+        {
+          "name": "DEV12 五档桌面列表、配置、执行、候选和定稿可滚动操作",
+          "result": "passed",
+          "ms": 8656
+        },
+        {
+          "name": "材料更正的两种排列给出同一结论、同一制度定位",
+          "result": "passed",
+          "ms": 8324
+        },
+        {
+          "name": "R1 真实事务中止只影响单轮，文档、流程和另一会话继续，刷新及双标签重试",
+          "result": "passed",
+          "ms": 1974
+        },
+        {
+          "name": "R1 补写也中止时明确提示，暂停该次尝试，刷新后恢复",
+          "result": "passed",
+          "ms": 3240
+        },
+        {
+          "name": "R1 乙在 G a2 的一轮窗口，规则题不算事实，未命中占位，关闭后恢复",
+          "result": "passed",
+          "ms": 9879
+        },
+        {
+          "name": "R1 确认导出时读取最新授权，归档后隐藏原回答，失去导出权后拒绝下载",
+          "result": "passed",
+          "ms": 1768
+        },
+        {
+          "name": "R1 乙失去知识库权限，旧回答和引用隐藏，追问无泄露",
+          "result": "passed",
+          "ms": 2851
+        },
+        {
+          "name": "R1 双标签领取只记一次，旧修订不能完成，处理后重开",
+          "result": "passed",
+          "ms": 1998
+        },
+        {
+          "name": "R1 等待中跨标签复位，回到初始应用后无旧轮次或引用",
+          "result": "passed",
+          "ms": 1760
+        },
+        {
+          "name": "E37–39 任务补料、第二步失败、重试、改清单、结果版本与取消",
+          "result": "passed",
+          "ms": 10738
+        },
+        {
+          "name": "E37 新建任务应用校验步骤和发布",
+          "result": "passed",
+          "ms": 786
+        },
+        {
+          "name": "E40–42 提醒初稿、局部压缩、引用核对、定稿和恢复",
+          "result": "passed",
+          "ms": 5267
+        },
+        {
+          "name": "E41 生成后撤销操作、迟到拦截、超时与双标签冲突",
+          "result": "passed",
+          "ms": 4424
+        },
+        {
+          "name": "E40 新建写作应用，模板校验、无资料显式许可、保存与定稿",
+          "result": "passed",
+          "ms": 851
+        }
+      ]
+    }
+  },
+  "browserTestsPassed": 166,
+  "skipped": 0,
+  "flaky": 0,
+  "unexpected": 0,
+  "integrationExcludedFromTotals": {
+    "runtime": "host-dist",
+    "startTime": "2026-12-18T09:43:24.653Z",
+    "passed": 4,
+    "durationMs": 19515,
+    "tests": [
+      {
+        "name": "M2V02 两标签冲突与原子回滚",
+        "result": "passed",
+        "ms": 754
+      },
+      {
+        "name": "M2V03 断点接管与交付重放",
+        "result": "passed",
+        "ms": 16590
+      },
+      {
+        "name": "M2V04 新标签、撤权与退出",
+        "result": "passed",
+        "ms": 829
+      },
+      {
+        "name": "M2V05 旧结构、版本变化和复位",
+        "result": "passed",
+        "ms": 700
+      }
+    ]
+  }
+}

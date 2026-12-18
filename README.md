@@ -2,11 +2,24 @@
 
 目标是还原指定 TorchV 部署的整个知识管理网站。首页是首个模块。全站需要可导航、可操作、跨页数据一致，并支持本地离线演示。
 
-## 当前阶段 · M5 / DEV11-R1 智能体专项修复与复核
+## 当前阶段 · M5 / DEV12 任务与写作智能体，待独立复核
+
+[交付报告](docs/04K-DEV12专项交付报告.md) · [自动化明细](docs/reference/dev12/report.json) · [补料结果](docs/reference/dev12/result.png) · [改写对照](docs/reference/dev12/diff.png) · [工作台入口](docs/reference/dev12/board.png)
+
+解压 `release/AIS-DEV12-macOS-arm64.zip`，在 Apple Silicon Mac 双击 `启动.command`，用 Chrome 打开下列地址。开发服务器对应端口为 5173。使用同一浏览器与地址保存本地数据。
+
+1. 用甲进入[任务编辑](http://127.0.0.1:4173/demo/apps/T/edit)和[写作编辑](http://127.0.0.1:4173/demo/apps/W/edit)。初始两项均为草稿。分别填写说明并保存，检查专属配置，在知识配置勾选差旅制度库并保存，成员管理添加乙为使用者并保存，在发布渠道确认发布。也可从[应用列表](http://127.0.0.1:4173/agent)新建。
+2. 在[演示工具](http://127.0.0.1:4173/demo/tools)切换乙。进入[材料核对](http://127.0.0.1:4173/demo/apps/T/use)，选「出差样例甲」并提交。提示缺清单时点「使用附件样例 M」，勾选模拟第二步失败，确认修改后原样重试。核对引用后把清单改为「费用凭证、行程单」，对照前后结果。
+3. 进入[内部提醒](http://127.0.0.1:4173/demo/apps/W/use)，选相同素材，确认大纲并生成初稿。手改首段并保存，默认压缩末段，先拒绝再生成采纳。核对原文，定稿后再次编辑，可从历史修订恢复。
+4. 在[差旅助手](http://127.0.0.1:4173/agent/G/chat)先说「我只交了行程单，归档要交什么？」，再说「更正，我已经提交了行程单和费用凭证。」，最后问「那缺哪一项？」。两项顺序互换结果相同。到[工作台](http://127.0.0.1:4173/workbench)配置并发布「热门应用」可从同一组件进入三类应用。
+
+专用流程为本地方案，以虚构样例进行规则核对和文稿改写。不会外发、审批或自动入库。DEV13 等待复核。
+
+## DEV11-R1 智能体专项修复与复核
 
 [专项报告](docs/04J-DEV11-R1专项修复报告.md) · [回归结果](docs/reference/dev11-r1/report.json) · [失败重试](docs/reference/dev11-r1/failure.png) · [一轮窗口](docs/reference/dev11-r1/window.png)
 
-本次源码 `38c44e9`，Apple Silicon 包为 `release/AIS-DEV11-R1-macOS-arm64.zip`。单轮资料读取失败不会回滚同批任务。问「只交行程单就够了吗？」仍会得到规则和引用，接着问「那缺哪一项？」会要求补充已提交材料。若把多轮轮次改为 1 并发布，正常未命中也占这一轮。DEV12 尚未启动。
+本次源码 `38c44e9`，Apple Silicon 包为 `release/AIS-DEV11-R1-macOS-arm64.zip`。单轮资料读取失败不会回滚同批任务。问「只交行程单就够了吗？」仍会得到规则和引用，接着问「那缺哪一项？」会要求补充已提交材料。若把多轮轮次改为 1 并发布，正常未命中也占这一轮。以上为 R1 当时的验证范围。
 
 打开[智能体](http://127.0.0.1:5173/agent)，点击「差旅助手」。使用 Apple Silicon 独立包时解压后双击 `启动.command`，打开 [4173 端口的智能体](http://127.0.0.1:4173/agent)。
 
@@ -15,7 +28,7 @@
 3. 用「知识配置」绑定新库，保存后在「对话调试」试问。「发布配置」可选择纳入的修改，确认保存后再确认发布。站内发布和 SDK 开关独立。要复现 J02，可先按下方 DEV10 步骤发布一份三片的 PDF，然后仅绑定这个新库并提问。
 4. 在[演示身份](http://127.0.0.1:5173/demo/tools)中切换乙和丁。乙可读原文，丁只能看到归档材料摘要。应用使用权和资料权限分别校验。
 
-问答使用随包样例、已生效的文档与本地匹配规则。SDK 仅提供站内模拟链接。任务和写作应用当前可创建草稿，专用流程留到 DEV12。全站运营对账、下载中心和最终断网验收按后续阶段执行。
+问答使用随包样例、已生效的文档与本地匹配规则。SDK 仅提供站内模拟链接。任务和写作操作见上方 DEV12。全站运营对账、下载中心和最终断网验收按后续阶段执行。
 
 [列表](docs/reference/dev11/list.png) · [编辑](docs/reference/dev11/editor.png) · [调试](docs/reference/dev11/debug.png) · [加工稿引用](docs/reference/dev11/handoff.png) · [反馈](docs/reference/dev11/feedback.png) · [阶段验收](docs/04E-智能体验收.md)
 
@@ -158,7 +171,7 @@ npm run test:agent
 npm run test:integration
 ```
 
-浏览器测试使用本机 Chrome 和临时用户配置，默认单进程串行。公共框架回归和集成测试使用已构建的 dist 和宿主 Node。公共框架结果写入 `artifacts/dev03`，首页与全局搜索专项结果写入 `artifacts/dev04`，知识库截图、测量与浏览器结果写入 `artifacts/dev05`，文档专项结果写入 `artifacts/dev06`，工作台专项写入 `artifacts/dev07`，知识库高级功能专项写入 `artifacts/dev08`，流程设计专项写入 `artifacts/dev09`，执行管理专项写入 `artifacts/dev10`，智能体截图写入 `artifacts/dev11`，R1 的专项结果、恢复证据与四视口截图写入 `artifacts/dev11-r1`。完整离线验证还需在 Apple Silicon Mac 上执行以下命令。若已备好运行时压缩包可跳过下载。
+浏览器测试使用本机 Chrome 和临时用户配置，默认单进程串行。公共框架回归和集成测试使用已构建的 dist 和宿主 Node。公共框架结果写入 `artifacts/dev03`，首页与全局搜索专项结果写入 `artifacts/dev04`，知识库截图、测量与浏览器结果写入 `artifacts/dev05`，文档专项结果写入 `artifacts/dev06`，工作台专项写入 `artifacts/dev07`，知识库高级功能专项写入 `artifacts/dev08`，流程设计专项写入 `artifacts/dev09`，执行管理专项写入 `artifacts/dev10`，智能体截图写入 `artifacts/dev11`，R1 恢复证据与四视口截图写入 `artifacts/dev11-r1`，当前智能体测试结果与新增截图写入 `artifacts/dev12`。完整离线验证还需在 Apple Silicon Mac 上执行以下命令。若已备好运行时压缩包可跳过下载。
 
 ```sh
 mkdir -p tmp
@@ -190,7 +203,7 @@ AIS_HOME_BUNDLE="$(cat release/latest.txt)" npm run test:agent
 
 ## 需求基线与估算
 
-**2026-12-16 · v0.10 需求基线候选。** 技术设计以此为依据。M2–M8 原估 72–115 人日。扣除 M2–M4 与 DEV09–11 原排期后，DEV12 至 DEV22 合计 37–60 人日，另留 2–4 人日补查原站证据。
+**2026-12-16 · v0.10 需求基线候选。** 技术设计以此为依据。M2–M8 原估 72–115 人日。扣除 M2–M5 原排期后，DEV13 至 DEV22 合计 34–55 人日，另留 2–4 人日补查原站证据。
 
 - [02H 审查结论](docs/02H-全站审查与需求基线.md)按 15 个入口核对范围，记录规则修订和 8 组待核事项。
 - [02I 数据与状态](docs/02I-全站数据与状态约定.md)统一六条演示链路的对象、标识、统计和恢复规则。
