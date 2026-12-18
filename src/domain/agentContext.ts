@@ -1,36 +1,52 @@
 import type { Agent, Turn } from './agents'
 
-// 在判断语气前保留问号与分句边界。只把完整的第一人称、已完成陈述作为事实。
-const statement =
-  /^(?:我|本人)(?:目前|这次|本次)?(?:已经|已)?(?:只|仅)(?:提交|上交|交)(?:了)?(?:一份)?行程单/
-const completed = /(?:已|了)/
+export const materials = ['行程单', '费用凭证'] as const
+export function materialList(value: string) {
+  return [
+    ...new Set(
+      value
+        .replace(/\s+/g, '')
+        .split(/(?:以及|和|及|、|,|，|;|；)+/)
+        .filter(Boolean),
+    ),
+  ]
+}
+type Change = { mode: 'replace' | 'add' | 'invalidate'; items: string[] }
+function change(text: string): Change | undefined {
+  const clean = text.replace(/\s+/g, '').replace(/[。！!]+$/, '')
+  const body = clean.replace(/^(?:更正|其实|刚才说错了)[，,：:]?/, '')
+  if (/^(?:如果|假如|要是|假设|难道)/.test(body) || /[?？吗么]$/.test(body)) return
+  const invalid: Change = { mode: 'invalidate', items: [] }
+  const personal = /^(我|本人)/.test(body)
+  if (!personal) return body !== clean ? invalid : undefined
+  if (/没|未|不是|并非|撤回|撤销|退回|作废/.test(body)) return invalid
+  const claim = body.match(
+    /^(?:我|本人)(?:目前|这次|本次)?(已经|已)?(只|仅)?(补交|提交|上交|交)(了|的是)?(.*)$/,
+  )
+  if (!claim || !(claim[1] || claim[4])) return body !== clean ? invalid : undefined
+  const items = materialList(claim[5].replace(/一份/g, ''))
+  if (!items.length || items.some((v) => !materials.some((m) => m === v))) return invalid
+  const complete = !!claim[2] || items.length === materials.length
+  return { mode: complete ? 'replace' : claim[3] === '补交' ? 'add' : 'invalidate', items }
+}
 const archiveRule =
   /^(?:这次|本次)?(?:需要提交哪些归档材料|归档(?:要交什么|需要哪些材料|要提交什么材料|需要提交什么))$/
 const sufficiency =
   /^(?:(?:如果|假设|假如|要是|如果说)?(?:我|本人)?(?:只|仅)(?:交|提交|上交)了?行程单)(?:这样)?(?:就)?(?:够了?|可以了?)吗$/
 export function travelIntent(text: string) {
   const raw = text.trim().replace(/[^\S\n]/g, '')
-  const clauses = raw.split(/[,，。!！;；\n]+/).filter(Boolean)
-  const first = clauses[0] ?? ''
-  const claim = first.match(statement)?.[0] ?? ''
-  const rest = first.slice(claim.length)
-  const rule = (s: string) => archiveRule.test(s.replace(/[?？]+$/, ''))
   const normalized = raw.replace(/[\s?？。！!,，、;；]/g, '')
-  const submitted =
-    completed.test(claim) &&
-    (rest
-      ? clauses.length === 1 && rule(rest)
-      : clauses.length === 1 || (clauses.length === 2 && rule(clauses[1])))
+  const rule = archiveRule.test(normalized)
+  const suffix = raw.match(
+    /(?:这次|本次)?(?:需要提交哪些归档材料|归档(?:要交什么|需要哪些材料|要提交什么材料|需要提交什么))[?？。！!]*$/,
+  )
+  const fact = change(suffix ? raw.slice(0, suffix.index).replace(/[,，。!！;；\n]+$/, '') : raw)
   const reverse = sufficiency.test(normalized)
   return {
-    submitted,
+    fact,
     reverse,
-    archive: submitted || reverse || rule(normalized) || (clauses.length === 2 && rule(clauses[1])),
+    archive: !!suffix || rule || reverse || (!!fact && fact.mode !== 'invalidate'),
     follow: /^(?:那|还|我|那么)*(?:缺哪一项|缺什么|缺什么材料)$/.test(normalized),
-    correction:
-      /^(?:更正|其实|刚才说错了)?(?:我|本人).*(?:(?:没|未|并非|不是|撤回|更正).*行程单|(?:交|提交)了?费用凭证)/.test(
-        normalized,
-      ),
   }
 }
 

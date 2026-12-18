@@ -8,7 +8,7 @@ import {
   type Source,
   type Turn,
 } from '../domain/agents'
-import { recentTurns, travelIntent } from '../domain/agentContext'
+import { materials, recentTurns, travelIntent } from '../domain/agentContext'
 import { stale } from '../domain/advanced'
 import { published, travelPages } from '../domain/documents'
 import { available, effective, itemLevel, itemPath, libraryLevel } from '../domain/knowledge'
@@ -152,11 +152,15 @@ async function answer(
   const scope = new Set(bound(c))
   const binder = t.debug ? t.user : a.owner
   let basis: Source | undefined
+  const supplied = new Set<string>()
   if (follow) {
-    for (const prior of recentTurns(a, t, c.rounds).reverse()) {
-      const fact = travelIntent(prior.question)
-      if (fact.correction) break
-      if (!fact.submitted) continue
+    for (const prior of recentTurns(a, t, c.rounds)) {
+      const { fact } = travelIntent(prior.question)
+      if (!fact) continue
+      const before = basis
+      basis = undefined
+      if (fact.mode !== 'add') supplied.clear()
+      if (fact.mode === 'invalidate') continue
       // 旧版即使允许回看，也不能作为本轮的现行规则。冲突回答不能确立材料依据。
       const s = prior.sources[0]
       if (
@@ -170,9 +174,20 @@ async function answer(
         const item = m.knowledge.libraries
           .find((l) => l.id === s.library)
           ?.items.find((i) => i.id === s.item)
-        if (item && published(item)?.n === s.v) basis = s
+        if (
+          item &&
+          published(item)?.n === s.v &&
+          (fact.mode === 'replace' ||
+            (before &&
+              before.path === s.path &&
+              before.index === s.index &&
+              before.library === s.library))
+        ) {
+          basis = s
+          for (const name of fact.items) supplied.add(name)
+        }
       }
-      break
+      if (!basis) supplied.clear()
     }
     if (!basis) return missing
   }
@@ -308,12 +323,15 @@ async function answer(
     return best.quote
   }
   if (best.summary) return both(best) ? '请备齐行程与费用两类证明。' : '请备齐行程证明。'
+  if (follow) {
+    const required = both(best) ? materials : materials.slice(0, 1)
+    const absent = required.filter((name) => !supplied.has(name))
+    return absent.length
+      ? '还缺' + absent.join('、') + '。'
+      : '按你提供的清单，制度列出的' + (required.length === 2 ? '两项都' : '材料') + '已提交。'
+  }
   if (!both(best)) return '本次归档只需提交行程单。'
-  return follow
-    ? '还缺费用凭证。'
-    : reverse
-      ? '不够。归档需要行程单和费用凭证。'
-      : '本次归档需交行程单和费用凭证。'
+  return reverse ? '不够。归档需要行程单和费用凭证。' : '本次归档需交行程单和费用凭证。'
 }
 // 只跨事务传递定位信息，不复用上次读到的授权或业务对象。
 export type AnswerAttempt = Pick<
