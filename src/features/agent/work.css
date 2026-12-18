@@ -12,6 +12,8 @@
   gap: 10px;
 }
 .aw .aw-history {
+  overflow-wrap: anywhere;
+  flex-shrink: 0;
   display: grid;
   gap: 5px;
 }
@@ -32,6 +34,7 @@
   flex: 1;
 }
 .aw-content {
+  overflow-wrap: anywhere;
   max-width: 1080px;
   margin: auto;
   gap: 18px;

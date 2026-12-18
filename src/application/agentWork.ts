@@ -13,7 +13,7 @@ import {
 } from '../domain/agentTasks'
 import type { Meta, Role } from '../domain/model'
 import type { WriteTable } from '../infra/database'
-import { pickSource, sourceLevel, usable } from './agentSources'
+import { choices, pickSource, sourceLevel, usable } from './agentSources'
 export type WorkTarget = {
   id: string
   object: string
@@ -48,7 +48,24 @@ export function readableWork(m: Meta, a: Agent, r: Role, w: WorkRecord) {
 export function visibleWork(m: Meta, a: Agent, r: Role) {
   return {
     articles: (a.articles ?? []).filter((w) => readableWork(m, a, r, w)),
-    tasks: (a.tasks ?? []).filter((w) => readableWork(m, a, r, w)),
+    tasks: (a.tasks ?? [])
+      .filter((w) => readableWork(m, a, r, w))
+      .map((w) => {
+        // 补料沿用接收时的发布范围。制度已经选定时只展示原版本。
+        const source = w.source
+        const version = w.channel !== '调试' && a.versions[w.version - 1]
+        const options = source
+          ? [
+              {
+                key: w.inputs.at(-1)!.sourceKey,
+                label: source.scope + ' / ' + source.title + ' · v' + source.v,
+              },
+            ]
+          : version
+            ? choices(m, r, a.owner, version.config)
+            : undefined
+        return { ...w, options }
+      }),
   }
 }
 export async function applyWork(

@@ -91,3 +91,25 @@ it('E42 定稿只读、恢复为新修订，材料撤权立即隐藏全部历史
   expect(view.options).toEqual([])
   await expect(applyWork(m, noStore, 'b', { ...key(), op: 'restore', n: 2 })).rejects.toThrow()
 })
+it('B24 正式稿件首次定稿计一次，恢复再定稿和预览不会增加问答与反馈', async () => {
+  const { m, a, initial, key } = await fixture()
+  const count = () => agentView(m, 'b').find((x) => x.id === 'W')!.uses
+  a.sdk = true
+  expect(count()).toBe(0)
+  for (const op of ['finalize', 'reopen', 'finalize'] as const) {
+    await applyWork(m, noStore, 'b', { ...key(), op })
+    expect(count()).toBe(1)
+  }
+  for (const channel of ['预览', '调试', 'SDK'] as const) {
+    const cmd = {
+      ...initial,
+      channel,
+      object: channel,
+      version: channel === '调试' ? a.revision : 1,
+    }
+    await applyWork(m, noStore, 'a', cmd)
+    await applyWork(m, noStore, 'a', { ...cmd, revision: 1, op: 'finalize' })
+    expect(count()).toBe(channel === 'SDK' ? 2 : 1)
+  }
+  expect(agents(m).flatMap((a) => a.turns)).toEqual([])
+})

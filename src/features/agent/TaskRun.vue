@@ -231,7 +231,9 @@ async function act(op: 'submitTask' | 'retryTask' | 'cancelTask' | 'formatTask')
     </div>
     <div v-if="task && output" class="aw-card stack">
       <div class="fields">
-        <h3>{{ task.state === '已完成' ? '核对结果' : '历史结果' }} · {{ output.format }}</h3>
+        <h3>
+          {{ task.state === '已完成' && !selected ? '核对结果' : '历史结果' }} · {{ output.format }}
+        </h3>
         <select class="field" aria-label="结果修订" v-model="selected">
           <option :value="0">最新修订</option>
           <option v-for="(r, i) in task.results" :key="i" :value="i + 1">

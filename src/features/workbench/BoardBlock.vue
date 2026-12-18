@@ -20,6 +20,7 @@ import {
   Bot,
   ArrowUpRight,
 } from 'lucide-vue-next'
+import { usePath } from '../agent/shared'
 import { canEnter } from '../../app/navigation'
 import { useSession } from '../../application/session'
 import { type Tile } from '../../domain/workbench'
@@ -62,7 +63,7 @@ const shortcut = computed(() =>
           .filter((a) => a.display)
           .sort((a, b) => b.uses - a.uses || a.id.localeCompare(b.id))
           .slice(0, limit.value)
-          .map((a) => ({ title: a.display!.name, path: '/agent/' + a.id + '/chat' }))
+          .map((a) => ({ title: a.display!.name, path: usePath(a.id, a.kind) }))
       : [],
 )
 const empty = computed(() =>

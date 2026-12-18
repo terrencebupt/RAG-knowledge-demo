@@ -95,7 +95,13 @@ export function agentView(m: Meta, r: Role) {
         created: a.created,
         updated: a.updated,
         version: a.versions.length,
-        uses: a.turns.filter((t) => official(t) && t.state === '已完成').length,
+        uses:
+          a.kind === '任务'
+            ? (a.tasks ?? []).filter((t) => official(t) && t.results.length > 0).length
+            : a.kind === '写作'
+              ? (a.articles ?? []).filter((w) => official(w) && w.editions.some((e) => e.final))
+                  .length
+              : a.turns.filter((t) => official(t) && t.state === '已完成').length,
         turns,
       },
     ]

@@ -41,7 +41,14 @@ import {
 } from './agentAnswers'
 import { official } from '../domain/agents'
 import { applyAgent, type AgentCommand } from './agents'
-import { applyWork, pendingWork, workKey, settleWork, type WorkCommand } from './agentWork'
+import {
+  stopUnavailable,
+  applyWork,
+  pendingWork,
+  workKey,
+  settleWork,
+  type WorkCommand,
+} from './agentWork'
 export type Action =
   | { kind: 'agentWork'; command: WorkCommand }
   | { kind: 'agent'; command: AgentCommand }
@@ -251,6 +258,7 @@ export async function execute(ctx: Context, a: Action) {
       }
       case 'document': {
         const msg = await applyDocument(m, t, ctx.role, a.command)
+        for (const app of m.agents ?? []) stopUnavailable(m, app)
         if (a.command.intent.op === 'upload')
           attachImport(m, ctx.role, a.command.library, a.command.intent)
         await audit(a.command.intent.op)
@@ -261,6 +269,7 @@ export async function execute(ctx: Context, a: Action) {
         const command = a.command
         const now = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 23).replace('T', ' ')
         message = applyKnowledge(m.knowledge, ctx.role, JSON.parse(JSON.stringify(command)), now)
+        for (const app of m.agents ?? []) stopUnavailable(m, app)
         const library =
           'id' in command ? m.knowledge.libraries.find((l) => l.id === command.id) : undefined
         await t('audit').put(

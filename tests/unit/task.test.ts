@@ -86,3 +86,78 @@ it('E39 输入、应用版本分别冻结，停止和撤权不落结果，任务
   expect(a.tasks![0].state).toBe('已取消')
   expect(agentView(m, 'b').find((x) => x.id === 'T')!.tasks).toEqual([])
 })
+it('B24 任务只计正式完成对象，调试、预览、失败、格式修订不增加次数，SDK 独立', async () => {
+  const { m, a, input, target, submit, run } = fixture()
+  const view = () => agentView(m, 'b').find((x) => x.id === 'T')!
+  a.sdk = true
+  await submit(true)
+  run()
+  expect(view().uses).toBe(0)
+  const t = a.tasks![0]
+  await applyWork(m, noStore, 'b', { ...target, revision: t.revision, op: 'retryTask' })
+  run()
+  await applyWork(m, noStore, 'b', {
+    ...target,
+    revision: t.revision,
+    op: 'formatTask',
+    format: '分项清单',
+  })
+  expect(view().uses).toBe(1)
+  for (const channel of ['调试', '预览', 'SDK'] as const) {
+    const cmd = {
+      ...target,
+      op: 'submitTask' as const,
+      channel,
+      object: channel,
+      input,
+      fault: false,
+      version: channel === '调试' ? a.revision : 1,
+    }
+    if (channel !== 'SDK') await expect(applyWork(m, noStore, 'b', cmd)).rejects.toThrow()
+    await applyWork(m, noStore, 'a', cmd)
+    run()
+    expect(view().uses).toBe(channel === 'SDK' ? 2 : 1)
+  }
+  expect(view().tasks).toHaveLength(1)
+  expect(view().turns).toEqual([])
+  expect(agents(m).flatMap((a) => a.turns)).toEqual([])
+})
+it('E38 并列材料中的否定或假设不产生已经提供的判断，明确补交与重复材料按项核对', async () => {
+  const { a, submit } = fixture()
+  await submit()
+  const source = a.tasks![0].source!
+  for (const list of ['未交行程单和费用凭证', '如果交了费用凭证及行程单', '撤回行程单、费用凭证']) {
+    expect(checks(source, list).every((x) => x.status.includes('核实'))).toBe(true)
+  }
+  expect(checks(source, '我已经补交了费用凭证和行程单、行程单').map((x) => x.status)).toEqual([
+    '已提供',
+    '已提供',
+  ])
+})
+it('E37 应用重新发布后，待补资料沿用接单版本，新增任务使用新范围', async () => {
+  const { m, a, input, submit, run } = fixture()
+  const saved = input.sourceKey
+  input.sourceKey = ''
+  await submit()
+  a.draft.libraries = ['B']
+  applyAgent(m, 'a', { op: 'publish', id: 'T', revision: a.revision })
+  const view = agentView(m, 'b').find((x) => x.id === 'T')!
+  expect(view.options.some((o) => o.key === saved)).toBe(false)
+  expect(view.tasks[0].options?.some((o) => o.key === saved)).toBe(true)
+  input.sourceKey = saved
+  await submit()
+  run()
+  expect(a.tasks![0].results[0].source.library).toBe('A')
+})
+it('E37 失权来源阻断更新发布，旧版及待修改草稿保留，修正后相同配置不重复发版', () => {
+  const { m, a } = fixture()
+  const original = structuredClone(a.versions[0])
+  a.draft.libraries.push('unavailable')
+  const publish = () => applyAgent(m, 'a', { op: 'publish', id: 'T', revision: a.revision })
+  expect(publish).toThrow(/失效来源/)
+  expect(a.draft.libraries).toContain('unavailable')
+  expect(a.versions).toEqual([original])
+  a.draft.libraries = ['A']
+  expect(publish()).toContain('一致')
+  expect(a.versions).toEqual([original])
+})

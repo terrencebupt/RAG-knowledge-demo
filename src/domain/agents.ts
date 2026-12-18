@@ -316,7 +316,7 @@ export function access(a: Agent, r: Role) {
     r === 'b' ? ranks.indexOf(a.members.team!) + 1 : 0,
   )
 }
-export const official = (t: Turn) => t.channel === '站内' || t.channel === 'SDK'
+export const official = (t: Pick<Turn, 'channel'>) => t.channel === '站内' || t.channel === 'SDK'
 export const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value))
 export function mergeConfig(base: Config, next: Config, keys: (keyof Config)[]) {
   const result = copy(base)

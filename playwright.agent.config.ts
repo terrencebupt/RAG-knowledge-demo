@@ -6,5 +6,5 @@ export default defineConfig({
   testDir: 'tests/agent',
   timeout: 30000,
   expect: { timeout: 6500 },
-  reporter: [['list'], ['json', { outputFile: 'artifacts/dev11-r1/results.json' }]],
+  reporter: [['list'], ['json', { outputFile: 'artifacts/dev12/results.json' }]],
 })

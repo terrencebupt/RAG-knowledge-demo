@@ -116,7 +116,7 @@ watch(lost, (v) => {
           :version="version"
           :config="config.task"
           :task="task"
-          :options="options"
+          :options="task?.options ?? options"
           @select="select"
           @dirty="dirty = $event"
         />

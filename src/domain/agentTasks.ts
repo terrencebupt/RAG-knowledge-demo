@@ -94,16 +94,22 @@ export function missing(c: TaskConfig, x: TaskInput) {
   ].filter(Boolean)
 }
 export function checks(source: Source, list: string): Check[] {
-  const entries = list
-    .split(/[、，,；;。\n]|以及|和|及/)
-    .map((v) => v.replace(/\s/g, ''))
-    .filter(Boolean)
+  // 同一分句的否定或假设可能修饰多个并列材料，不能拆开后把后项当作已提交。
+  const entries = list.split(/[，,；;。\n]/).flatMap((clause) => {
+    const group = clause.replace(/\s/g, '')
+    const uncertain = /未|没|撤|作废|假如|假设|如果|是否|[?？]|待补|不含|缺少/.test(group)
+    return group
+      .split(/、|以及|和|及/)
+      .filter(Boolean)
+      .map((text) => ({ text, uncertain }))
+  })
   const required = source.quote.includes('费用凭证') ? materials : materials.slice(0, 1)
   return required.map((name) => {
-    const hits = entries.flatMap((v, i) => (v.includes(name) ? [i] : []))
+    const hits = entries.flatMap((v, i) => (v.text.includes(name) ? [i] : []))
     const unsure = hits.some(
       (i) =>
-        !['', '已交', '已提交', '补交', '已补交'].some((prefix) => entries[i] === prefix + name),
+        entries[i].uncertain ||
+        entries[i].text.replace(/^(?:我|本人)?(?:已经|已)?(?:补交|提交|上交|交)了?/, '') !== name,
     )
     return {
       name,
