@@ -16,43 +16,8 @@ import type { Meta, Role } from '../domain/model'
 import type { WriteTable } from '../infra/database'
 import { contentFor } from './documents'
 
-export function usable(m: Meta, who: Role, id: string) {
-  const l = m.knowledge.libraries.find((l) => l.id === id)
-  return !!l && l.state === '使用中' && libraryLevel(l, who) >= 2
-}
-export function permittedLink(m: Meta, role: Role, x: Config['links'][number]) {
-  if (x.type === '预设问题') return true
-  if (x.type === '本地页面')
-    return ['/home', '/workbench', '/agent', '/knowledge'].includes(x.target)
-  return m.knowledge.libraries.some((l) =>
-    l.items.some((i) => {
-      const v = published(i)
-      return (
-        i.kind !== 'folder' &&
-        x.target === itemPath(l.id, i) &&
-        available(l, i) &&
-        itemLevel(l, i, role) >= 2 &&
-        v &&
-        v.publishedAt &&
-        v.stage === '处理完成' &&
-        effective(v)
-      )
-    }),
-  )
-}
-function sourceLevel(m: Meta, r: Role, s: Source) {
-  const l = m.knowledge.libraries.find((l) => l.id === s.library)
-  const i = l?.items.find((i) => i.id === s.item)
-  if (!l || !i || !available(l, i)) return 0
-  const v = published(i)
-  const level = itemLevel(l, i, r)
-  if (v?.n === s.v) return v.publishedAt && v.stage === '处理完成' && effective(v) ? level : 0
-  // 历史版本沿用原文阅读器的追溯范围。
-  return level >= 4 &&
-    i.versions?.some((v) => v.n === s.v && v.publishedAt && v.stage === '处理完成' && effective(v))
-    ? level
-    : 0
-}
+import { usable, permittedLink, sourceLevel, choices, archiveSentence } from './agentSources'
+import { visibleWork, stopUnavailable } from './agentWork'
 // 编辑区保留无效位置供显式移除或重新选择，隐藏受限标题与地址。
 function visibleConfig(m: Meta, r: Role, c: Config): Config {
   return {
@@ -96,6 +61,7 @@ export function agentView(m: Meta, r: Role) {
         : undefined
     const display = live
       ? {
+          task: live.task,
           name: live.name,
           description: live.description,
           tags: live.tags,
@@ -115,6 +81,9 @@ export function agentView(m: Meta, r: Role) {
     return [
       {
         id: a.id,
+        ...visibleWork(m, a, r),
+        options: live && a.kind !== '对话' ? choices(m, r, a.owner, live) : [],
+        debugOptions: edit && a.kind !== '对话' ? choices(m, r, r, a.draft) : [],
         owner: a.owner,
         kind: a.kind,
         level,
@@ -242,11 +211,7 @@ async function answer(
         }
       }
       for (const [n, p] of parts.entries()) {
-        const match = archive
-          ? p.text.match(
-              /(?:本次)?归档(?:(?:需要|需)(?:提交|交)?行程单和费用凭证|(?:只需|只要求|仅需)(?:提交|交)?行程单)(?:[。！]|$)/,
-            )
-          : null
+        const match = archive ? p.text.match(archiveSentence) : null
         if (
           !match &&
           !(
@@ -396,6 +361,7 @@ export function clearResult(t: Turn, state: '已停止' | '失败' | '等待中'
   t.sources = []
 }
 export function cancelRevoked(m: Meta, a: Agent) {
+  stopUnavailable(m, a)
   for (const t of a.turns) if (t.state === '等待中' && !mayAnswer(m, a, t)) clearResult(t, '已停止')
 }
 // 只在当前尝试仍挂起时落库。原事务中止时，恢复事务也走同一入口。

@@ -1,0 +1,118 @@
+.aw {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  height: 100%;
+  background: var(--subtle);
+}
+.aw .ag-side {
+  padding: 20px 14px;
+  background: white;
+  border-right: 1px solid var(--line);
+  overflow: auto;
+  gap: 10px;
+}
+.aw .aw-history {
+  display: grid;
+  gap: 5px;
+}
+.aw > section {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+.aw header {
+  padding: 16px 26px;
+  background: white;
+  border-bottom: 1px solid var(--line);
+}
+.aw main {
+  overflow: auto;
+  padding: 24px clamp(20px, 4vw, 70px);
+  flex: 1;
+}
+.aw-content {
+  max-width: 1080px;
+  margin: auto;
+  gap: 18px;
+}
+.aw-card {
+  background: white;
+  border: 1px solid var(--line);
+  padding: 20px 24px;
+  border-radius: 12px;
+  min-width: 0;
+  line-height: 1.7;
+}
+.aw .ag-pairs {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.aw .field {
+  max-width: 100%;
+  min-width: 0;
+}
+.aw textarea {
+  min-height: 88px;
+  resize: vertical;
+  line-height: 1.7;
+}
+.aw .fields {
+  flex-wrap: wrap;
+}
+.aw .fields > .field {
+  width: auto;
+}
+.aw .aw-progress {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+  gap: 12px;
+}
+.aw-progress > div {
+  border-radius: 8px;
+  padding: 12px;
+  background: var(--subtle);
+  border-top: 3px solid var(--line);
+  font-size: 13px;
+}
+.aw-progress > [data-state='已完成'] {
+  border-color: #168269;
+}
+.aw-progress > [data-state='执行中'] {
+  border-color: var(--tone);
+  background: var(--soft);
+}
+.aw-progress > [data-state='失败'] {
+  border-color: #b35419;
+  background: #fff7e7;
+}
+.aw details > summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 500;
+}
+.aw .aw-good {
+  color: #08725b;
+}
+.aw .aw-check {
+  color: #925406;
+}
+.aw .aw-text {
+  white-space: pre-wrap;
+  line-height: 1.85;
+}
+.aw .aw-diff {
+  background: var(--soft);
+  padding: 14px;
+  border-radius: 8px;
+}
+.aw h3 {
+  font-size: 16px;
+}
+@media (max-width: 960px) {
+  .aw {
+    grid-template-columns: 185px minmax(0, 1fr);
+  }
+  .aw .ag-pairs {
+    grid-template-columns: 1fr;
+  }
+}

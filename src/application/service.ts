@@ -41,7 +41,9 @@ import {
 } from './agentAnswers'
 import { official } from '../domain/agents'
 import { applyAgent, type AgentCommand } from './agents'
+import { applyWork, pendingWork, workKey, settleWork, type WorkCommand } from './agentWork'
 export type Action =
+  | { kind: 'agentWork'; command: WorkCommand }
   | { kind: 'agent'; command: AgentCommand }
   | { kind: 'execution'; command: Control }
   | { kind: 'flow'; command: FlowCommand }
@@ -99,6 +101,7 @@ export const snapshot = (role: Role, paused?: ReadonlySet<string>) =>
       seq: m.seq,
       due: Math.min(
         nextAnswer(m, paused),
+        pendingWork(m, Infinity, paused).reduce((n, k) => Math.min(n, k.due), Infinity),
         m.studio!.jobs.reduce((next, j) => Math.min(next, wakeAt(j)), nextJob(m)),
       ),
       boundary: nextBoundary(m),
@@ -195,6 +198,7 @@ export async function execute(ctx: Context, a: Action) {
       a.kind !== 'logout' &&
       a.kind !== 'knowledge' &&
       a.kind !== 'execution' &&
+      a.kind !== 'agentWork' &&
       a.kind !== 'agent' &&
       a.kind !== 'flow' &&
       a.kind !== 'advanced' &&
@@ -205,6 +209,12 @@ export async function execute(ctx: Context, a: Action) {
       requireRole('a')
     let message = ''
     switch (a.kind) {
+      case 'agentWork': {
+        const msg = await applyWork(m, t, ctx.role, JSON.parse(JSON.stringify(a.command)))
+        await audit('agent.' + a.command.op)
+        m.seq++
+        return msg
+      }
       case 'agent': {
         const msg = applyAgent(m, ctx.role, JSON.parse(JSON.stringify(a.command)))
         await audit('agent.' + a.command.op)
@@ -419,7 +429,11 @@ export async function tick(ctx: Context, paused = new Set<string>()) {
     validate(m, ctx)
     const now = Date.now()
     const changed = await processDue(m, t, now)
-    return { changed, work: take(m, worker), pending: pendingAnswers(m, now, paused) }
+    return {
+      changed,
+      work: take(m, worker),
+      pending: [...pendingAnswers(m, now, paused), ...pendingWork(m, now, paused)],
+    }
   })
   // 不让问答读取或回滚等待占用流程租约。
   const advance = async () => {
@@ -429,7 +443,7 @@ export async function tick(ctx: Context, paused = new Set<string>()) {
       try {
         const result = await transact('readwrite', async (m, t) => {
           validate(m, ctx)
-          return finishAttempt(m, t, key)
+          return 'object' in key ? settleWork(m, key) : finishAttempt(m, t, key)
         })
         updated ||= result
       } catch (error) {
@@ -437,13 +451,13 @@ export async function tick(ctx: Context, paused = new Set<string>()) {
         try {
           const recovered = await transact('readwrite', async (m) => {
             validate(m, ctx)
-            return failAnswer(m, key)
+            return 'object' in key ? settleWork(m, key, true) : failAnswer(m, key)
           })
           updated ||= recovered
         } catch (recovery) {
           if (recovery instanceof StaleSessionError) break
           // 两次写入均失败时暂停本标签的该次尝试，刷新页面后从持久状态恢复。
-          paused.add(attemptKey(key))
+          paused.add('object' in key ? workKey(key) : attemptKey(key))
           unsaved = true
         }
       }

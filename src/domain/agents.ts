@@ -1,3 +1,4 @@
+import { taskTemplate, taskError, type Task, type TaskConfig } from './agentTasks'
 import { beijing } from './documents'
 import { charCount } from './knowledge'
 import type { Role, Meta } from './model'
@@ -21,6 +22,7 @@ export const templates = [
 export function defaults(name = '对话智能体', description = '', libraries: string[] = []) {
   return {
     name,
+    task: undefined as TaskConfig | undefined,
     description,
     avatar: '',
     tags: [] as string[],
@@ -55,7 +57,12 @@ export function defaults(name = '对话智能体', description = '', libraries: 
 }
 export type Config = ReturnType<typeof defaults>
 export const sections = ['基础配置', '知识配置', '参数配置', '界面配置', '导航配置'] as const
+export type Section = (typeof sections)[number] | '任务配置'
+export function pagesFor(kind: Kind): readonly Section[] {
+  return kind === '任务' ? ['基础配置', '任务配置', '知识配置'] : sections
+}
 export const fields = {
+  任务配置: ['task'],
   基础配置: ['name', 'description', 'avatar', 'tags'],
   知识配置: ['libraries', 'space'],
   参数配置: [
@@ -87,7 +94,7 @@ export const fields = {
     'questions',
   ],
   导航配置: ['links'],
-} satisfies Record<(typeof sections)[number], (keyof Config)[]>
+} satisfies Record<Section, (keyof Config)[]>
 export const theme = {
   welcome: '欢迎语',
   first: '开场输入提示',
@@ -106,6 +113,8 @@ export function validateConfig(c: Config, section: string) {
   const integer = (n: number, min = 0, max = Number.MAX_SAFE_INTEGER) =>
     Number.isInteger(n) && n >= min && n <= max
   switch (section) {
+    case '任务配置':
+      return taskError(c.task)
     case '基础配置':
       if (!c.name.trim() || charCount(c.name.trim()) > 100) return '名称须为 1–100 字'
       if (!c.description.trim() || charCount(c.description.trim()) > 200) return '描述须为 1–200 字'
@@ -218,6 +227,7 @@ export type Agent = {
   open: boolean
   sdk: boolean
   deleted?: boolean
+  tasks?: Task[]
   turns: Turn[]
 }
 export function createAgent(
@@ -227,6 +237,7 @@ export function createAgent(
   draft = defaults(kind + '智能体'),
   now = Date.now(),
 ): Agent {
+  if (kind === '任务') draft.task ??= taskTemplate()
   return {
     id,
     kind,
@@ -281,6 +292,9 @@ export function agents(m: Meta) {
       createAgent('T', '任务', 'a', defaults('材料核对'), time - 120000),
       createAgent('W', '写作', 'a', defaults('内部提醒'), time - 180000),
     ]
+  }
+  for (const a of m.agents) {
+    if (a.kind === '任务') a.draft.task ??= taskTemplate()
   }
   return m.agents
 }

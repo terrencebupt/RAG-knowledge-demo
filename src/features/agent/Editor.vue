@@ -8,7 +8,8 @@ import {
   fields,
   limits,
   mergeConfig,
-  sections,
+  pagesFor,
+  type Section,
   theme,
   unique,
   validColor,
@@ -22,27 +23,36 @@ import { useSession } from '../../application/session'
 import { useDirtyGuard } from '../../ui/useDirtyGuard'
 import SurfaceLayer from '../../ui/SurfaceLayer.vue'
 import ConfirmBox from '../../ui/ConfirmBox.vue'
+import TaskConfig from './TaskConfig.vue'
 import Chat from './Chat.vue'
 import Params from './Params.vue'
 import Sources from './Sources.vue'
 import Links from './Links.vue'
 import Members from './Members.vue'
 import Records from './Records.vue'
-import { chatPath, clipboard, send } from './shared'
+import { usePath, clipboard, send } from './shared'
 const router = useRouter(),
   route = useRoute(),
   s = useSession(),
-  id = String(route.query.mjAppid)
+  id = String(route.params.appId ?? route.query.mjAppid)
 const app = computed(() => s.data?.agents.find((a) => a.id === id && a.edit))
 const manage = computed(() => !!app.value && app.value.level >= 3)
+const sections = computed(() => pagesFor(app.value?.kind ?? '对话'))
 const groups = computed(() => ({
-  配置: sections,
+  配置: sections.value,
   发布: ['发布渠道'],
-  运营: ['对话调试', ...(manage.value ? ['成员管理'] : []), '聊天历史', '反馈历史'],
+  运营:
+    app.value?.kind !== '对话'
+      ? manage.value
+        ? ['成员管理']
+        : []
+      : ['对话调试', ...(manage.value ? ['成员管理'] : []), '聊天历史', '反馈历史'],
 }))
 const page = ref<string>('基础配置'),
   debug = computed(() => page.value === '对话调试')
-const editable = computed(() => sections.some((x) => x === page.value) || page.value === '成员管理')
+const editable = computed(
+  () => sections.value.some((x) => x === page.value) || page.value === '成员管理',
+)
 const c = ref<Config>(),
   saved = ref<Config>(),
   grants = ref<Grants>({}),
@@ -96,7 +106,7 @@ function describe(config: Config, k: keyof Config) {
     : String(value).slice(0, 120) || '未设置'
 }
 const previewText = ref('')
-const sdk = location.origin + chatPath(id) + '?sdk=1'
+const sdk = computed(() => location.origin + usePath(id, app.value?.kind, 'sdk'))
 const capture = () => JSON.stringify([c.value, grants.value, open.value])
 const dirty = computed(() => !!app.value && !!c.value && original.value !== capture())
 const changes = computed(() =>
@@ -111,7 +121,7 @@ const lastDebug = computed(() =>
   app.value?.turns.findLast((t) => t.channel === '调试' && t.state === '已完成'),
 )
 const changedPages = computed(() =>
-  sections.filter((section) =>
+  sections.value.filter((section) =>
     fields[section].some(
       (k) =>
         JSON.stringify(app.value?.edit?.draft[k]) !== JSON.stringify(app.value?.edit?.live?.[k]),
@@ -202,7 +212,7 @@ async function save(include?: (keyof Config)[]) {
     return issue('模拟保存失败，输入已保留')
   }
   const config = include ? mergeConfig(saved.value, c.value, include) : c.value
-  const section = page.value as (typeof sections)[number] | '对话调试'
+  const section = page.value as Section | '对话调试'
   const invalid = validateConfig(config, debug.value ? '参数配置' : page.value)
   if (invalid) return issue(invalid)
   const revision = rev.value
@@ -259,7 +269,7 @@ function back() {
       ><b>{{ c.name }}</b
       ><span class="ag-tag">{{ app.version ? '已发布 a' + app.version : '未发布' }}</span
       ><small v-if="dirty">未保存</small>
-      <RouterLink v-if="app.display" class="text-action ag-push" :to="chatPath(id)"
+      <RouterLink v-if="app.display" class="text-action ag-push" :to="usePath(id, app.kind)"
         >应用首页 <ExternalLink :size="14"
       /></RouterLink>
     </header>
@@ -267,7 +277,13 @@ function back() {
       <aside class="ag-side">
         <template v-for="(items, label) in groups" :key="label"
           ><h4>{{ label }}</h4>
-          <button v-for="v in items" :key="v" @click="go(v)" :class="{ selected: page === v }">
+          <button
+            v-for="v in items"
+            :key="v"
+            :disabled="s.busy"
+            @click="go(v)"
+            :class="{ selected: page === v }"
+          >
             {{ v }}
           </button></template
         >
@@ -351,9 +367,7 @@ function back() {
                 v-model="tag"
               /><button class="text-action">添加标签</button>
             </form>
-            <p v-if="app.kind !== '对话'" class="ag-warning">
-              {{ app.kind }}应用当前可保存草稿，暂未开放发布和运行。
-            </p>
+
             <div v-if="manage" class="ag-row fields">
               开发信息 <code>DEMO-••••-INVALID</code
               ><button class="text-action" @click="clipboard('DEMO-ONLY-INVALID')">
@@ -408,6 +422,7 @@ function back() {
               ><button @click="c.questions.splice(i, 1)">移除</button>
             </div>
           </template>
+          <TaskConfig v-else-if="page === '任务配置' && c.task" v-model="c.task" />
           <Links v-else-if="page === '导航配置'" v-model="c.links" />
           <Members
             v-else-if="page === '成员管理'"
@@ -442,10 +457,21 @@ function back() {
               <div v-if="app.sdk && app.version" class="fields">
                 <code>{{ sdk }}</code><button class="text-action" @click="clipboard(sdk)">
                   复制链接</button
-                ><RouterLink class="text-action" :to="chatPath(id) + '?preview=1'">预览</RouterLink>
+                ><RouterLink class="text-action" :to="usePath(id, app.kind, 'preview')"
+                  >预览</RouterLink
+                >
               </div>
               <p v-else>{{ app.version ? '渠道已停用' : '发布后可用' }}</p>
-              <button class="text-action ag-push" @click="go('界面配置')">界面配置</button>
+              <button
+                v-if="app.kind === '对话'"
+                class="text-action ag-push"
+                @click="go('界面配置')"
+              >
+                界面配置
+              </button>
+              <RouterLink v-else class="text-action" :to="usePath(id, app.kind, 'debug')"
+                >调试保存稿</RouterLink
+              >
             </div>
           </template>
           <div v-else-if="debug" class="ag-debug">
@@ -492,7 +518,9 @@ function back() {
       ><div class="stack">
         <b>{{ app.edit!.draft.name }} · 站内{{ app.sdk ? '与 SDK' : '' }}</b>
         <p>{{ changedPages.join('、') || '没有配置变化' }}</p>
-        <p>上次调试 · {{ lastDebug ? beijing(lastDebug.time) : '尚未调试' }}</p>
+        <p v-if="app.kind === '对话'">
+          上次调试 · {{ lastDebug ? beijing(lastDebug.time) : '尚未调试' }}
+        </p>
         <p v-if="c.rag">关联 {{ bound(c).length }} 个来源，空库或未生效文档不会产生引用。</p>
       </div></ConfirmBox
     >

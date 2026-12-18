@@ -7,7 +7,8 @@ import {
   fields,
   mergeConfig,
   official,
-  sections,
+  pagesFor,
+  type Section,
   unique,
   validateConfig,
   type Config,
@@ -17,10 +18,11 @@ import {
 } from '../domain/agents'
 import { beijing } from '../domain/documents'
 import { roles, type Meta, type Role } from '../domain/model'
-import { permittedLink, usable, cancelRevoked, clearResult } from './agentAnswers'
+import { permittedLink, usable } from './agentSources'
+import { cancelRevoked, clearResult } from './agentAnswers'
 
 type Change = { revision: number } & (
-  | { op: 'save'; page: (typeof sections)[number] | '对话调试'; config: Config }
+  | { op: 'save'; page: Section | '对话调试'; config: Config }
   | { op: 'members'; members: Members; open: boolean }
   | { op: 'delete' | 'publish' | 'sdk' }
 )
@@ -196,6 +198,8 @@ export function applyAgent(m: Meta, r: Role, cmd: AgentCommand, now = Date.now()
   switch (cmd.op) {
     case 'save': {
       const debug = cmd.page === '对话调试'
+      if (cmd.page === '对话调试' ? a.kind !== '对话' : !pagesFor(a.kind).includes(cmd.page))
+        throw Error('配置页不可用')
       const c = mergeConfig(
         a.draft,
         cmd.config,
@@ -246,13 +250,18 @@ export function applyAgent(m: Meta, r: Role, cmd: AgentCommand, now = Date.now()
       return '成员与可见范围已生效，新增 ' + added + '，移除 ' + removed + '，变更 ' + changed
     }
     case 'publish': {
-      if (a.kind !== '对话') throw Error('任务和写作应用暂仅支持草稿')
+      if (a.kind === '写作') throw Error('写作应用暂仅支持草稿')
       const c = a.draft
-      for (const page of sections) {
+      for (const page of pagesFor(a.kind)) {
         const error = validateConfig(c, page)
         if (error) throw Error(page + ' · ' + error)
       }
-      if (c.rag && !bound(c).some((id) => usable(m, a.owner, id) && usable(m, r, id)))
+      if (a.kind !== '对话' && bound(c).some((id) => !usable(m, a.owner, id) || !usable(m, r, id)))
+        throw Error('知识配置 · 请移除失效来源')
+      if (
+        (a.kind === '任务' || c.rag) &&
+        !bound(c).some((id) => usable(m, a.owner, id) && usable(m, r, id))
+      )
         throw Error('知识配置 · 请至少关联一个有效来源')
       if (c.links.some((x) => !permittedLink(m, r, x))) throw Error('导航配置 · 目标已失效')
       if (JSON.stringify(c) === JSON.stringify(a.versions.at(-1)?.config)) return '与当前发布版一致'

@@ -17,13 +17,13 @@ import { roles } from '../../domain/model'
 import { beijing } from '../../domain/documents'
 import { useSession } from '../../application/session'
 import Pager from '../knowledge/Pager.vue'
-import { send, editPath, chatPath } from './shared'
+import { send, editPath, usePath } from './shared'
 const s = useSession(),
   router = useRouter()
 const legacy = useRoute().query.app
 onMounted(() => {
   if (typeof legacy === 'string' && /^[a-zA-Z0-9-]+$/.test(legacy))
-    void router.replace(chatPath(legacy))
+    void router.replace(usePath(legacy, s.data?.agents.find((x) => x.id === legacy)?.kind))
 })
 const icons = [MessagesSquare, ListChecks, PenLine]
 const hints = ['基于知识库回答问题', '分步骤核对材料', '起草与修订文稿']
@@ -182,9 +182,11 @@ async function create(kind: Kind) {
               class="ag-glyph"
               ><Bot
             /></span>
-            <RouterLink class="ag-name" :to="a.display ? chatPath(a.id) : editPath(a.id, a.kind)">{{
-              a.info.name
-            }}</RouterLink>
+            <RouterLink
+              class="ag-name"
+              :to="a.display ? usePath(a.id, a.kind) : editPath(a.id, a.kind)"
+              >{{ a.info.name }}</RouterLink
+            >
             <RouterLink
               v-if="a.edit"
               class="icon-btn ag-push"

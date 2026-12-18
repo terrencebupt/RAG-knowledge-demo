@@ -154,6 +154,22 @@ export const routes: RouteRecordRaw[] = [
     () => import('../features/flow/Runs.vue'),
   ),
   route(
+    '/demo/apps/:appId/edit',
+    '应用配置',
+    '/agent',
+    'editor',
+    () => import('../features/agent/Editor.vue'),
+  ),
+  ...['use', 'channel/:channelId'].map((path) =>
+    route(
+      '/demo/apps/:appId/' + path,
+      '应用首页',
+      '/agent',
+      'main',
+      () => import('../features/agent/ChatPage.vue'),
+    ),
+  ),
+  route(
     '/legacy-agent/edit',
     '应用配置',
     '/agent',
