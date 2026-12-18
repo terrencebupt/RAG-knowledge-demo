@@ -1,5 +1,6 @@
 import { openDB, type IDBPDatabase, type IDBPObjectStore } from 'idb'
 import { initialize } from '../domain/advanced'
+import { seedStudio } from '../domain/pipeline'
 import { prepareWorkspace } from '../application/workbench'
 import { seed, type Meta } from '../domain/model'
 export const dbName = 'ais-knowledge-demo'
@@ -72,6 +73,7 @@ export async function transact<T, Mode extends 'readonly' | 'readwrite'>(
       meta.knowledge = defaults.knowledge
       meta.sessions = { ...defaults.sessions, ...meta.sessions }
     }
+    meta.studio ??= seedStudio()
     prepareWorkspace(meta)
     initialize(meta.knowledge)
     const result = await fn(meta, (key) => tx.objectStore(key))

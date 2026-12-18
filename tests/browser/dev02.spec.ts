@@ -399,7 +399,8 @@ test('M2V06 中文预览、定位和 Worker 故障', async ({ page }) => {
   })
 })
 test('M2V07 画布编辑、分支和定位', async ({ page }) => {
-  await open(page, '/flow/add/P')
+  // DEV09 将正式路由交给业务编辑器，M2 的故障注入保留在独立验证台。
+  await open(page, '/demo/flow')
   await expect(page.locator('.node')).toHaveCount(13)
   const graph = () => page.locator('.node').allTextContents()
   const initial = await graph()

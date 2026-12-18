@@ -64,6 +64,7 @@ export type Run = {
   until: number
 }
 export type Meta = {
+  studio?: import('./pipeline').Studio
   workspace?: import('./workbench').Workspace
   knowledge: Knowledge
   displayNames?: Partial<Record<Role, string>>

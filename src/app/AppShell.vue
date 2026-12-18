@@ -73,6 +73,17 @@ const editor = computed(
     (route.path.endsWith('/home/edit') && layout.value === 'library'),
 )
 const permitted = computed(() => {
+  if (menu.value === '/flow') {
+    const role = session.role,
+      id = route.params.flowId
+    if (route.path === '/flow') return ['a', 'editor', 'b'].includes(role)
+    if (!id) return role === 'a'
+    if (id === 'new') return role === 'a' && route.path.startsWith('/flow/add/')
+    return (
+      !!session.data?.studio.flows.some((f) => f.id === id) &&
+      (role !== 'b' || route.path.startsWith('/flow/view/'))
+    )
+  }
   if (!canEnter(session.role, menu.value)) return false
   if (route.path === '/knowledge/create') return session.role === 'a'
   if (layout.value !== 'library') return true
@@ -348,9 +359,7 @@ onBeforeUnmount(() => {
         state="denied"
         ><RouterLink class="text-action" to="/home">返回首页</RouterLink></StatePanel
       >
-      <div v-else-if="layout === 'editor' && menu === '/flow'" class="lab">
-        <div class="view"><RouterView /></div>
-      </div>
+
       <RouterView v-else :key="route.fullPath + '-' + session.data?.authRevision" />
     </main>
     <AccountMenu v-if="account" @close="account = false" />

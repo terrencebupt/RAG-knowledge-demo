@@ -55,9 +55,11 @@ export const routes: RouteRecordRaw[] = [
         ? () => import('../features/HomePage.vue')
         : path === '/knowledge'
           ? list
-          : path === '/workbench'
-            ? () => import('../features/workbench/WorkbenchPage.vue')
-            : directory,
+          : path === '/flow'
+            ? () => import('../features/flow/FlowList.vue')
+            : path === '/workbench'
+              ? () => import('../features/workbench/WorkbenchPage.vue')
+              : directory,
     ),
   ),
   route('/inbox', '站内信', '/inbox'),
@@ -121,8 +123,34 @@ export const routes: RouteRecordRaw[] = [
     ),
   route(library + '/:item/preview', '文档预览', '/knowledge', 'library', inside),
   route(library + '/health/issues', '待处理任务', '/knowledge', 'library'),
-  route('/flow/add/P', '资料入库', '/flow', 'editor', flow),
-  route('/knowledge-production/processing/runs', '运行日志', '/flow'),
+  route(
+    '/flow/operator',
+    '算子配置',
+    '/flow',
+    'main',
+    () => import('../features/flow/Operators.vue'),
+  ),
+  route(
+    '/flow/add/:flowId',
+    '流程设计',
+    '/flow',
+    'editor',
+    () => import('../features/flow/FlowEditor.vue'),
+  ),
+  route(
+    '/flow/view/:flowId',
+    '查看流程',
+    '/flow',
+    'editor',
+    () => import('../features/flow/FlowEditor.vue'),
+  ),
+  route(
+    '/knowledge-production/processing/runs',
+    '运行日志',
+    '/flow',
+    'main',
+    () => import('../features/flow/Runs.vue'),
+  ),
   route('/legacy-agent/edit', '应用配置', '/agent', 'editor'),
   { path: '/setting', redirect: '/setting/system' },
   ...admin.map((i) => route(i.path, i.label, i.path, 'admin')),

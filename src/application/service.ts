@@ -26,7 +26,10 @@ import {
 export type Context = { role: Role; epoch: string; session: number }
 import { applyAdvanced, draftKey, type AdvancedCommand } from './advanced'
 import { queryModels, recordText, stale, type Online } from '../domain/advanced'
+import { applyFlow, type FlowCommand } from './pipelines'
+import { project } from '../domain/pipeline'
 export type Action =
+  | { kind: 'flow'; command: FlowCommand }
   | { kind: 'advanced'; command: AdvancedCommand }
   | { kind: 'board'; command: BoardAction }
   | { kind: 'document'; command: DocumentCommand }
@@ -71,6 +74,7 @@ export const snapshot = (role: Role) =>
       ),
     )
     return {
+      studio: project(m.studio!, allowed ? role : 'c'),
       board: w.boards[role] ?? initialBoard(role),
       visits: (w.visits[role] ?? []).filter((v) => keys.has(v.key)),
       todos: w.tasks.filter((t) => allowed && inScope(t, role, 'all')),
@@ -136,7 +140,7 @@ export const collect = (ctx: Context, finance: boolean) =>
 
 export async function execute(ctx: Context, a: Action) {
   let blob: Blob | undefined
-  if (a.kind === 'accept') {
+  if (a.kind === 'accept' || (a.kind === 'flow' && a.command.op === 'deliver')) {
     const response = await fetch('/samples/X-v1.pdf')
     if (!response.ok) throw Error('无法读取本地原件')
     blob = await response.blob()
@@ -156,6 +160,7 @@ export async function execute(ctx: Context, a: Action) {
       a.kind !== 'login' &&
       a.kind !== 'logout' &&
       a.kind !== 'knowledge' &&
+      a.kind !== 'flow' &&
       a.kind !== 'advanced' &&
       a.kind !== 'document' &&
       a.kind !== 'board' &&
@@ -167,6 +172,18 @@ export async function execute(ctx: Context, a: Action) {
       case 'board': {
         message = saveBoard(m.workspace!, ctx.role, JSON.parse(JSON.stringify(a.command)))
         break
+      }
+      case 'flow': {
+        message = await applyFlow(
+          m,
+          t,
+          ctx.role,
+          JSON.parse(JSON.stringify(a.command)),
+          blob ? new File([blob], '出差样例甲.pdf', { type: 'application/pdf' }) : undefined,
+        )
+        await audit('flow.' + a.command.op)
+        m.seq++
+        return message
       }
       case 'advanced': {
         message = await applyAdvanced(m, t, ctx.role, JSON.parse(JSON.stringify(a.command)))
@@ -252,6 +269,7 @@ export async function execute(ctx: Context, a: Action) {
           if (a.fail && name === 'versions') throw Error('复位中止，已保留原数据')
         }
         for (const k of ['receipt', 'run', 'read'] as const) delete m[k]
+        delete m.studio
         delete m.workspace
         Object.assign(m, seed())
         return '已恢复初始样本'

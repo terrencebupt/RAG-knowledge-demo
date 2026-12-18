@@ -85,7 +85,7 @@ export const main: Entry[] = [
     path: '/flow',
     group: '知识生产',
     icon: Settings,
-    roles: ['a'],
+    roles: ['a', 'editor'],
   },
   {
     pageId: 'P06',

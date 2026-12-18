@@ -69,22 +69,6 @@ const rows = computed<RecordItem[]>(() => {
       return [row('type', '知识库类型', '基础配置', '通用库', name.value ?? '')]
     return []
   }
-  if (page === '/flow') {
-    const run = s.data?.production?.run
-    if (route.path.endsWith('/runs'))
-      return run ? [row(run.id, '资料入库', run.id, run.state, '当前尝试 ' + run.attempt)] : []
-    return [
-      row('P', '资料入库', '文件上传', 'p3', '', '/flow/add/P'),
-      row(
-        'logs',
-        '运行日志',
-        '执行记录',
-        run?.state ?? '暂无运行',
-        '',
-        '/knowledge-production/processing/runs',
-      ),
-    ]
-  }
   if (page === '/agent' && s.data?.knowledge.canAsk)
     return ['差旅助手', '办公助手'].map((label, i) =>
       row(
