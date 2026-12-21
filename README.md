@@ -2,9 +2,22 @@
 
 目标是还原指定 TorchV 部署的整个知识管理网站。首页是首个模块。全站需要可导航、可操作、跨页数据一致，并支持本地离线演示。
 
-## 当前阶段 · M5 / DEV12-R1 本地复验通过
+## 当前阶段 · M6 / DEV13 知识治理与单库分析
 
-[修复与复验](docs/04L-DEV12-R1专项修复报告.md) · [原交付报告](docs/04K-DEV12专项交付报告.md) · [最新测试明细](docs/reference/dev12-r1/report.json) · [补料结果](docs/reference/dev12/result.png) · [改写对照](docs/reference/dev12/diff.png) · [工作台入口](docs/reference/dev12/board.png)
+[交付与验收](docs/04M-DEV13知识治理与单库分析.md) · [测试明细](docs/reference/dev13/report.json) · [全局看板](docs/reference/dev13/health.png) · [两级审批](docs/reference/dev13/admission.png) · [质检历史](docs/reference/dev13/inspection.png)
+
+解压 `release/AIS-DEV13-macOS-arm64.zip`，在 Apple Silicon Mac 双击 `启动.command`，用 Chrome 打开下面的页面。若旧包仍在运行，请先保存手稿并在原终端按 Ctrl+C。使用同一浏览器和地址可保留本地数据。
+
+1. 以甲打开[知识健康分析](http://127.0.0.1:4173/knowledge-health/analytics)。默认显示可见库。切换「评分组」，初始应见 4 个库、53.3 分、健康库占比 33.33% 和 2 个待处理问题。A、B 随本地操作更新。C、D 为展示零分与未评分的独立样例。
+2. 从[差旅制度库的问题列表](http://127.0.0.1:4173/knowledge/A/health/issues)打开「检索可用性」，填说明后提交处理，复检并验收通过。回到[健康总览](http://127.0.0.1:4173/knowledge/A/health)，按原权重重算，核对 72.0 → 82.0。到[质检计划](http://127.0.0.1:4173/knowledge/A/health/inspection)可新建手动或周期抽检。
+3. 在[知识准入](http://127.0.0.1:4173/knowledge/A/health/admission)启用「标准复核」，依次添加甲和丙，保存后到[库目录](http://127.0.0.1:4173/knowledge/A/0/folder)上传新文件。甲通过首节点，再从[演示工具](http://127.0.0.1:4173/demo/tools)切换丙，选择「待我审批」完成第二节点。可在版本描述中写「禁止入库」验证自动驳回。
+4. 切回甲，在[知识分析](http://127.0.0.1:4173/knowledge/A/analysis/visits)核对[正式问答](http://127.0.0.1:4173/agent/G/chat)命中。没有记录时可选「分析样例」并查询。选择「21 条命中样例」可核对跨页导出。生成后点击「领取文件」下载 Excel。
+
+版本准入、质检和健康评分使用本地规则及虚构数据。全站问答与反馈对账由 DEV14 接续，资产和消费分析由 DEV15 接续。
+
+## M5 / DEV12-R1 本地复验通过
+
+[修复与复验](docs/04L-DEV12-R1专项修复报告.md) · [原交付报告](docs/04K-DEV12专项交付报告.md) · [DEV12-R1 测试明细](docs/reference/dev12-r1/report.json) · [补料结果](docs/reference/dev12/result.png) · [改写对照](docs/reference/dev12/diff.png) · [工作台入口](docs/reference/dev12/board.png)
 
 解压 `release/AIS-DEV12-R1-macOS-arm64.zip`，在 Apple Silicon Mac 双击 `启动.command`，用 Chrome 打开下列地址。开发服务器对应端口为 5173。使用同一浏览器与地址保存本地数据。
 
@@ -15,7 +28,7 @@
 
 切换到 R1 前先保存手稿、停止旧服务，再从新包启动并刷新页面。同一浏览器与地址保留已保存的任务和稿件。修改材料时先提交或放弃修改，再转换结果格式。另一标签更新同一任务时，可对照清单后重新提交。定稿或恢复期间稿件有更新，原确认框会关闭，请审阅新稿再操作。
 
-专用流程为本地方案，以虚构样例进行规则核对和文稿改写。不会外发、审批或自动入库。DEV13 尚未启动。
+专用流程为本地方案，以虚构样例进行规则核对和文稿改写。任务和稿件不会外发、审批或自动入库。
 
 ## DEV11-R1 智能体专项修复与复核
 
@@ -47,7 +60,7 @@
 
 [日志筛选](docs/reference/dev10/logs.png) · [失败定位](docs/reference/dev10/failure.png) · [关联重试](docs/reference/dev10/retry.png) · [回执核对](docs/reference/dev10/verify.png) · [流程成员](docs/reference/dev10/members.png) · [本批验收与限制](docs/04D-知识加工验收.md) · [回归记录](docs/reference/dev10/report.json)
 
-浏览器在前台时推进本地队列，关闭所有标签后暂停，再打开同一浏览器和端口继续。开发端口 5173 与离线端口 4173 分开保存数据。加工成功表示流程完成，文档准入、发布和可检索状态单独核对。当前可模拟单节点复核，两级审批留到 M6。
+浏览器在前台时推进本地队列，关闭所有标签后暂停，再打开同一浏览器和端口继续。开发端口 5173 与离线端口 4173 分开保存数据。加工成功表示流程完成，文档准入、发布和可检索状态单独核对。未启用库内策略时仍可模拟单节点复核。启用标准复核后按库内配置逐级审批。
 
 ## DEV09 知识加工流程设计
 
@@ -170,10 +183,11 @@ npm run test:advanced
 npm run test:flow
 npm run test:execution
 npm run test:agent
+npm run test:governance
 npm run test:integration
 ```
 
-浏览器测试使用本机 Chrome 和临时用户配置，默认单进程串行。公共框架回归和集成测试使用已构建的 dist 和宿主 Node。公共框架结果写入 `artifacts/dev03`，首页与全局搜索专项结果写入 `artifacts/dev04`，知识库截图、测量与浏览器结果写入 `artifacts/dev05`，文档专项结果写入 `artifacts/dev06`，工作台专项写入 `artifacts/dev07`，知识库高级功能专项写入 `artifacts/dev08`，流程设计专项写入 `artifacts/dev09`，执行管理专项写入 `artifacts/dev10`，智能体截图写入 `artifacts/dev11`，R1 恢复证据与四视口截图写入 `artifacts/dev11-r1`，当前智能体测试结果与新增截图写入 `artifacts/dev12`。完整离线验证还需在 Apple Silicon Mac 上执行以下命令。若已备好运行时压缩包可跳过下载。
+浏览器测试使用本机 Chrome 和临时用户配置，默认单进程串行。公共框架回归和集成测试使用已构建的 dist 和宿主 Node。公共框架结果写入 `artifacts/dev03`，首页与全局搜索专项结果写入 `artifacts/dev04`，知识库截图、测量与浏览器结果写入 `artifacts/dev05`，文档专项结果写入 `artifacts/dev06`，工作台专项写入 `artifacts/dev07`，知识库高级功能专项写入 `artifacts/dev08`，流程设计专项写入 `artifacts/dev09`，执行管理专项写入 `artifacts/dev10`，智能体截图写入 `artifacts/dev11`，R1 恢复证据与四视口截图写入 `artifacts/dev11-r1`，智能体测试结果与新增截图写入 `artifacts/dev12`，治理专项写入 `artifacts/dev13`。完整离线验证还需在 Apple Silicon Mac 上执行以下命令。若已备好运行时压缩包可跳过下载。
 
 ```sh
 mkdir -p tmp
@@ -185,7 +199,7 @@ npm run evidence
 
 脚本核对预置的运行时 SHA-256。`release/latest.txt` 指向最新独立包。完整测试先将包复制到临时目录并核对文件清单，测试结果在 `artifacts/dev02`。如仅需本机 Node 回归可运行 `AIS_HOST_NODE=1 npm run test:e2e`，该模式不作为独立包验收证据。测试会操作临时副本中的 Worker 文件，不触碰原包。当前锁定的 ESLint 9 和 lucide-vue-next 有弃用提示，升级检查工具和图标包时需重跑构建与界面回归。
 
-要用独立包复测首页、知识库、工作台、知识加工与智能体，在项目根目录执行以下命令。也可将 `AIS_HOME_BUNDLE` 指向已解压、含启动脚本的目录。其中首页专项会多执行一项 A10 双轮复位测试。测试前请关闭已有的 4173 实例。
+要用独立包复测首页、知识库、工作台、知识加工、智能体与知识治理，在项目根目录执行以下命令。也可将 `AIS_HOME_BUNDLE` 指向已解压、含启动脚本的目录。其中首页专项会多执行一项 A10 双轮复位测试。测试前请关闭已有的 4173 实例。
 
 ```sh
 AIS_HOME_BUNDLE="$(cat release/latest.txt)" npm run test:home
@@ -196,6 +210,7 @@ AIS_HOME_BUNDLE="$(cat release/latest.txt)" npm run test:advanced
 AIS_HOME_BUNDLE="$(cat release/latest.txt)" npm run test:flow
 AIS_HOME_BUNDLE="$(cat release/latest.txt)" npm run test:execution
 AIS_HOME_BUNDLE="$(cat release/latest.txt)" npm run test:agent
+AIS_HOME_BUNDLE="$(cat release/latest.txt)" npm run test:governance
 ```
 
 正文与 PDF 样本均为本地虚构文件。演示身份只模拟应用内可见范围，不能用于保护真实资料。只有重新制作样本才需要 Python、ReportLab 和支持中文的本地字体，见 [生成脚本](scripts/fixture.py)。
@@ -205,7 +220,7 @@ AIS_HOME_BUNDLE="$(cat release/latest.txt)" npm run test:agent
 
 ## 需求基线与估算
 
-**2026-12-16 · v0.10 需求基线候选。** 技术设计以此为依据。M2–M8 原估 72–115 人日。扣除 M2–M5 原排期后，DEV13 至 DEV22 合计 34–55 人日，另留 2–4 人日补查原站证据。
+**2026-12-16 · v0.10 需求基线候选。** 技术设计以此为依据。M2–M8 原估 72–115 人日。扣除已交付的 DEV01–13 原排期后，DEV14 至 DEV22 合计 30–49 人日，另留 2–4 人日补查原站证据。
 
 - [02H 审查结论](docs/02H-全站审查与需求基线.md)按 15 个入口核对范围，记录规则修订和 8 组待核事项。
 - [02I 数据与状态](docs/02I-全站数据与状态约定.md)统一六条演示链路的对象、标识、统计和恢复规则。
