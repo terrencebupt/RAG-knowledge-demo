@@ -88,6 +88,7 @@ export type Flow = {
   memberRevision?: number
   id: string
   owner: Role
+  creator?: Role
   created: string
   saved: string
   revision: number

@@ -86,6 +86,7 @@ export function agentView(m: Meta, r: Role) {
         options: live && a.kind !== '对话' ? choices(m, r, a.owner, live) : [],
         debugOptions: edit && a.kind !== '对话' ? choices(m, r, r, a.draft) : [],
         owner: a.owner,
+        creator: a.creator ?? a.owner,
         kind: a.kind,
         level,
         edit,

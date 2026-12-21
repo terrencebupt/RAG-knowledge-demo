@@ -8,7 +8,14 @@ import SurfaceLayer from '../../ui/SurfaceLayer.vue'
 const grants = defineModel<Grants>({ required: true })
 const props = defineProps<{ owner: Role; inherited?: Grants; external: boolean }>()
 const s = useSession()
-const lookup = (id: string) => members[id as keyof typeof members]
+const choices = computed(() => s.data?.candidates)
+const lookup = (id: string) =>
+  choices.value?.teams.find((t) => t.id === id)?.name ??
+  choices.value?.people.find((p) => p.id === id)?.name ??
+  members[id as keyof typeof members] ??
+  id
+const group = (id: string) => choices.value?.teams.some((t) => t.id === id)
+const department = ref('')
 const search = ref(''),
   tab = ref('人员管理'),
   query = ref(''),
@@ -24,16 +31,20 @@ const rows = computed(() =>
 const editable = (id: string) => id !== props.owner && id !== s.role && !!grants.value[id]
 const ids = computed(() => rows.value.filter(editable))
 const people = computed(() =>
-  Object.keys(members).filter(
-    (id) =>
-      id !== 'team' &&
-      (props.external || id !== 'outside') &&
-      lookup(id).includes(query.value.trim()),
-  ),
+  (choices.value?.people ?? [])
+    .filter((p) => !department.value || p.org === department.value)
+    .map((p) => p.id)
+    .filter(
+      (id) =>
+        id !== 'team' &&
+        (props.external || id !== 'outside') &&
+        lookup(id).includes(query.value.trim()),
+    ),
 )
 function open() {
   chosen.value = []
   tab.value = '人员管理'
+  department.value = ''
   query.value = ''
   picker.value = true
 }
@@ -108,7 +119,7 @@ function modify(ids: string[], level: number) {
           :disabled="!editable(id)"
         />
         <span>{{ lookup(id) }}</span><small class="muted"
-          >{{ id === 'team' ? '团队' : id === 'outside' ? '外部' : '人员'
+          >{{ group(id) ? '团队' : id === 'outside' ? '外部' : '人员'
           }}{{ id !== owner && !grants[id] ? ' · 继承' : '' }}</small
         >
         <select
@@ -159,7 +170,31 @@ function modify(ids: string[], level: number) {
           >
           <span v-if="!people.length" class="caption">未找到人员</span></template
         >
-        <p v-else class="muted">暂无{{ tab }}</p>
+        <template v-else-if="tab === '团队'">
+          <label v-for="t in choices?.teams" :key="t.id" class="fields"
+            ><input type="checkbox" :value="t.id" v-model="chosen" :disabled="!!grants[t.id]" />{{
+              t.name
+            }}</label
+          >
+          <p v-if="!choices?.teams.some((t) => t.id !== 'team')" class="muted">
+            暂无团队新增记录
+          </p></template
+        >
+        <template v-else-if="choices?.orgs.length"
+          ><select class="field" v-model="department" aria-label="选择组织">
+            <option value="">全部组织</option>
+            <option v-for="o in choices.orgs" :key="o.id" :value="o.id">{{ o.name }}</option>
+          </select>
+          <label v-for="id in people" :key="id" class="fields"
+            ><input
+              type="checkbox"
+              v-model="chosen"
+              :value="id"
+              :disabled="id === owner || id === s.role || !!grants[id]"
+            />{{ lookup(id) }}</label
+          ></template
+        >
+        <p v-else class="muted">暂无组织</p>
         <p class="caption">已选择 {{ chosen.length }} 人。确认后加入协作者草稿，保存后生效。</p>
       </div>
       <template #actions

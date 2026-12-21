@@ -1,3 +1,4 @@
+import { authorized } from './permissions'
 import { knowledgeSeed, type Knowledge } from './knowledge'
 export const roles = {
   a: '甲 · 维护者',
@@ -64,6 +65,8 @@ export type Run = {
   until: number
 }
 export type Meta = {
+  directory?: import('./permissions').Directory
+  officeInvalidated?: boolean
   transfers?: {
     library: string
     parent: string
@@ -119,10 +122,20 @@ export function seed(): Meta {
 }
 export function visible(role: Role, m: Meta) {
   if (!m.sessions[role].active || !['a', 'b'].includes(role)) return []
-  return docs.filter((d) => role !== 'b' || m.finance || d.libraryId !== 'finance')
+  return docs.filter(
+    (d) =>
+      (role !== 'b' || m.finance || d.libraryId !== 'finance') &&
+      (!m.directory || authorized(m.directory, role, 'knowledge', '读取正文', d.libraryId)),
+  )
 }
 export function canCollect(role: Role, m: Meta, finance: boolean) {
-  return role === 'b' && m.sessions.b.active && (!finance || (m.finance && !m.invalidated))
+  return (
+    role === 'b' &&
+    m.sessions.b.active &&
+    (finance ? m.finance && !m.invalidated : !m.officeInvalidated) &&
+    (!m.directory ||
+      authorized(m.directory, role, 'knowledge', '读取正文', finance ? 'finance' : 'office'))
+  )
 }
 export function canCommit(run: Run | undefined, owner: string, attempt: number, now: number) {
   return (

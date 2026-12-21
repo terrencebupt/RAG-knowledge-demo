@@ -58,7 +58,7 @@ const rows = computed(() =>
 const shortcut = computed(() =>
   kind.value === '快捷入口'
     ? props.tools.shortcuts.value
-    : session.data && canEnter(session.role, '/agent')
+    : session.data && canEnter(session.role, '/agent', session.data?.rights)
       ? session.data.agents
           .filter((a) => a.display)
           .sort((a, b) => b.uses - a.uses || a.id.localeCompare(b.id))

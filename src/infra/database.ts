@@ -1,3 +1,4 @@
+import { prepareDirectory } from '../domain/directory'
 import { captureMonthEnd } from '../domain/assets'
 import { trackInventory } from '../domain/assetJournal'
 import { openDB, type IDBPDatabase, type IDBPObjectStore } from 'idb'
@@ -78,6 +79,7 @@ export async function transact<T, Mode extends 'readonly' | 'readwrite'>(
     meta.studio ??= seedStudio()
     prepareWorkspace(meta)
     initialize(meta.knowledge)
+    prepareDirectory(meta)
     if (mode === 'readwrite') captureMonthEnd(meta)
     const capture = mode === 'readwrite' ? trackInventory(meta) : undefined
     const result = await fn(meta, (key) => tx.objectStore(key))

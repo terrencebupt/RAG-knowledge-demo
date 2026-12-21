@@ -4,6 +4,7 @@ import { Search, Download, FileText } from 'lucide-vue-next'
 import { collect } from '../application/service'
 import { roles } from '../domain/model'
 import { useSession } from '../application/session'
+import { editPath } from './agent/shared'
 const s = useSession()
 const term = ref(''),
   selection = ref(0)
@@ -57,6 +58,35 @@ async function download(index: number) {
     </div>
     <span class="badge">{{ roles[s.role] }}</span>
   </div>
+  <section
+    v-if="
+      s.data?.agents.some((x) => x.edit) || s.data?.knowledge.libraries.some((l) => l.level === 6)
+    "
+    class="fields"
+  >
+    <h2>授权与交接结果</h2>
+    <RouterLink
+      v-for="a in s.data.agents.filter((x) => x.edit)"
+      :key="a.id"
+      :to="editPath(a.id, a.kind)"
+      class="action"
+      >{{ a.edit!.draft.name }} · {{ a.display ? '编辑' : '未发布' }}</RouterLink
+    >
+    <RouterLink
+      v-for="l in s.data.knowledge.libraries.filter((l) => l.level === 6)"
+      :key="l.id"
+      :to="'/knowledge/' + l.id + (l.type === '数据库直连' ? '/db-home' : '/home')"
+      class="action"
+      >{{ l.name }}</RouterLink
+    >
+    <RouterLink
+      v-for="f in s.data.studio.flows.filter((f) => f.owner === s.role)"
+      :key="f.id"
+      :to="'/flow/view/' + f.id"
+      class="action"
+      >{{ f.draft.name }}</RouterLink
+    >
+  </section>
   <div v-if="s.role === 'c'" class="grid">
     <section>
       <h2>乙的资料范围</h2>

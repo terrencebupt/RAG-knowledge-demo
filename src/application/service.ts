@@ -1,3 +1,5 @@
+import { applyDirectory, dependencies, inventory, type Command } from '../domain/directory'
+import { assigned, authorized, leaf } from '../domain/permissions'
 import {
   applyDocument,
   contentFor,
@@ -24,7 +26,7 @@ import {
   type Run,
 } from '../domain/model'
 
-export type Context = { role: Role; epoch: string; session: number }
+export type Context = { role: Role; epoch: string; session: number; generation?: number }
 import { applyAdvanced, draftKey, type AdvancedCommand } from './advanced'
 import { queryModels, recordText, stale, type Online } from '../domain/advanced'
 import { applyFlow, type FlowCommand } from './pipelines'
@@ -55,9 +57,13 @@ import { analysis, example, table, type Tab, type Filters } from '../domain/anal
 import { operationView, processOperation, type OperationCommand } from './operations'
 import { assets, captureMonthEnd } from '../domain/assets'
 import { calls } from '../domain/consumption'
+function requireAnalytics(m: Meta, ctx: Context) {
+  if (!authorized(m.directory!, ctx.role, 'analytics')) throw Error('无权访问分析页面')
+}
 export function readAssets(ctx: Context, group: string) {
   return transact('readonly', async (m) => {
     validate(m, ctx)
+    requireAnalytics(m, ctx)
     if (group === '本地记录') captureMonthEnd(m)
     return assets(m, ctx.role, group)
   })
@@ -65,12 +71,14 @@ export function readAssets(ctx: Context, group: string) {
 export function readUsage(ctx: Context, group: string) {
   return transact('readonly', async (m) => {
     validate(m, ctx)
+    requireAnalytics(m, ctx)
     return calls(m, ctx.role, group)
   })
 }
 export function readOperations(ctx: Context, sample: string) {
   return transact('readonly', async (m) => {
     validate(m, ctx)
+    requireAnalytics(m, ctx)
     return operationView(m, ctx.role, sample)
   })
 }
@@ -87,6 +95,7 @@ export function readAnalysis(ctx: Context, id: string, tab: Tab, filters: Filter
   })
 }
 export type Action =
+  | { kind: 'directory'; command: Command }
   | { kind: 'operation'; command: OperationCommand }
   | { kind: 'governance'; command: GovernanceCommand }
   | { kind: 'agentWork'; command: WorkCommand }
@@ -112,6 +121,10 @@ export class StaleSessionError extends Error {}
 function validate(m: Meta, ctx: Context, login = false) {
   if (m.epoch !== ctx.epoch) throw new StaleSessionError('数据已复位，旧操作失效')
   const session = m.sessions[ctx.role]
+  if (!m.directory?.people.some((p) => p.id === ctx.role && p.enabled))
+    throw new StaleSessionError('账号已禁用，请选择其他身份')
+  if ((ctx.generation ?? 0) !== (m.directory.changes[ctx.role] ?? 0))
+    throw new StaleSessionError('授权已变化，请重新打开页面')
   if (session.revision !== ctx.session || (!login && !session.active))
     throw new StaleSessionError('会话已变化，请重新选择身份')
 }
@@ -128,7 +141,14 @@ export const snapshot = (role: Role, paused?: ReadonlySet<string>) =>
       receipts: await count('receipts'),
       runs: await count('runs'),
     }
-    const allowed = m.sessions[role].active
+    const directory = m.directory!
+    const enabled = directory.people.some((p) => p.id === role && p.enabled)
+    const allowed = enabled && m.sessions[role].active
+    const rights = allowed ? [...new Set(assigned(directory, role).flatMap((p) => p.rights))] : []
+    const can = (id: string) => rights.includes(leaf(id))
+    const manage = can('member') && rights.includes(leaf('member', '修改'))
+    const admin = can('role') || can('institution') || can('team') || can('member')
+    const generation = directory.changes[role] ?? 0
     const w = m.workspace!
     const knowledge = kbView(m.knowledge, allowed ? role : 'c')
     const governance = governanceView(m, allowed ? role : 'c')
@@ -138,6 +158,38 @@ export const snapshot = (role: Role, paused?: ReadonlySet<string>) =>
       ),
     )
     return {
+      enabled,
+      rights,
+      candidates: allowed
+        ? {
+            teams: directory.teams.map(({ id, name }) => ({ id, name })),
+            orgs: directory.orgs,
+            people: directory.people
+              .filter((p) => p.enabled && p.id !== 'c')
+              .map(({ id, name, org }) => ({ id, name, org })),
+          }
+        : undefined,
+      directory: admin
+        ? {
+            ...directory,
+            people: directory.people.map((p) =>
+              manage
+                ? p
+                : {
+                    ...p,
+                    phone: p.phone ? '***' : '',
+                    email: p.email ? '***' : '',
+                    code: '***',
+                    login: '***',
+                  },
+            ),
+            history: manage ? directory.history : [],
+          }
+        : undefined,
+      assets: manage ? inventory(m) : [],
+      related: can('team')
+        ? Object.fromEntries(directory.teams.map((t) => [t.id, dependencies(m, t.id)]))
+        : {},
       agents: allowed ? agentView(m, role) : [],
       studio: project(m.studio!, allowed ? role : 'c', knowledge.libraries),
       board: w.boards[role] ?? initialBoard(role),
@@ -153,7 +205,7 @@ export const snapshot = (role: Role, paused?: ReadonlySet<string>) =>
           .map((l) => [l.id, analysis(m, l, role).metrics]),
       ),
       todos: [...w.tasks, ...governance.tasks].filter((t) => allowed && inScope(t, role, 'all')),
-      context: { epoch: m.epoch, role, session: m.sessions[role].revision },
+      context: { epoch: m.epoch, role, session: m.sessions[role].revision, generation },
       active: allowed,
       seq: m.seq,
       due: Math.min(
@@ -173,8 +225,8 @@ export const snapshot = (role: Role, paused?: ReadonlySet<string>) =>
       unread: allowed
         ? notices.filter((n) => !m.read?.[role]?.includes(n.id)).map((n) => n.id)
         : [],
-      finance: m.finance,
-      authRevision: m.authRevision,
+      finance: m.finance && authorized(directory, 'b', 'knowledge', '读取正文', 'finance'),
+      authRevision: m.authRevision + generation,
       downloads: [canCollect(role, m, true), canCollect(role, m, false)],
       production:
         allowed && role === 'a'
@@ -210,7 +262,10 @@ export function readAgentTurns(ctx: Context, id: string, purpose: 'export' | 'co
 export async function readCatalog({ context, authRevision, knowledge }: Snapshot) {
   return transact('readonly', async (m) => {
     validate(m, context)
-    if (authRevision !== m.authRevision || knowledge.accessRevision !== m.knowledge.accessRevision)
+    if (
+      authRevision !== m.authRevision + (context.generation ?? 0) ||
+      knowledge.accessRevision !== m.knowledge.accessRevision
+    )
       throw new StaleSessionError('授权范围已更新')
     const hits = kbHits(m.knowledge, context.role)
     return [
@@ -257,8 +312,69 @@ export async function execute(ctx: Context, a: Action) {
     const requireRole = (role: Role) => {
       if (ctx.role !== role) throw Error('当前角色无权操作')
     }
-    if (a.kind === 'grant') requireRole('c')
-    else if (
+    if (a.kind === 'directory') {
+      const cmd: Command = JSON.parse(JSON.stringify(a.command))
+      const id = key('directory/' + ctx.role + '/' + cmd.attempt)
+      const prior = await t('commands').get(id)
+      if (prior) {
+        if (prior.payload !== JSON.stringify(cmd)) throw Error('重复命令内容不一致')
+        return prior.result
+      }
+      const result = applyDirectory(m, ctx.role, cmd)
+      for (const app of m.agents ?? []) {
+        cancelRevoked(m, app)
+        stopUnavailable(m, app)
+      }
+      await t('commands').put({ payload: JSON.stringify(cmd), result }, id)
+      const change = cmd.change
+      await t('audit').put(
+        {
+          action: 'directory.' + change.kind,
+          at: new Date().toISOString(),
+          actor: ctx.role,
+          attempt: cmd.attempt,
+          result,
+          objects:
+            'row' in change
+              ? [change.row.id]
+              : 'ids' in change
+                ? change.ids
+                : change.kind === 'transfer'
+                  ? change.keys
+                  : change.rows.map((e) => e.row.id),
+          fields: 'row' in change ? Object.keys(change.row) : Object.keys(change),
+        },
+        key(String(++m.seq)),
+      )
+      return result
+    }
+    const modules: Partial<Record<Action['kind'], string>> = {
+      knowledge: 'knowledge',
+      document: 'knowledge',
+      advanced: 'knowledge',
+      flow: 'flow',
+      execution: 'flow',
+      agent: 'agent',
+      agentWork: 'agent',
+      board: 'workbench',
+      operation: 'analytics',
+    }
+    const moduleId = modules[a.kind]
+    if (moduleId && !authorized(m.directory!, ctx.role, moduleId)) throw Error('模块权限不足')
+    if (moduleId === 'agent' && !authorized(m.directory!, ctx.role, 'agent', '查看', 'agent'))
+      throw Error('无智能体范围')
+    if (moduleId === 'flow' && !authorized(m.directory!, ctx.role, 'flow', '查看', 'flow'))
+      throw Error('无流程范围')
+    if (
+      a.kind === 'knowledge' &&
+      a.command.op !== 'change' &&
+      !authorized(m.directory!, ctx.role, 'knowledge', '读取正文', 'library')
+    )
+      throw Error('无业务知识库维护权限')
+    if (a.kind === 'grant') {
+      requireRole('c')
+      if (!authorized(m.directory!, ctx.role, 'role', '修改')) throw Error('无权限管理资料范围')
+    } else if (
       a.kind !== 'login' &&
       a.kind !== 'logout' &&
       a.kind !== 'operation' &&
@@ -411,6 +527,8 @@ export async function execute(ctx: Context, a: Action) {
           if (a.fail && name === 'versions') throw Error('复位中止，已保留原数据')
         }
         for (const k of ['receipt', 'run', 'read'] as const) delete m[k]
+        delete m.directory
+        delete m.officeInvalidated
         delete m.assetJournal
         delete m.operationSamples
         delete m.governance

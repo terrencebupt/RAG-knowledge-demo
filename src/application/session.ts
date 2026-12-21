@@ -127,7 +127,9 @@ export const useSession = defineStore('session', () => {
   if (channel)
     channel.onmessage = (ev) =>
       void refresh(
-        ['grant', 'reset', 'logout', 'login', 'knowledge', 'agent'].includes(ev.data?.kind),
+        ['directory', 'grant', 'reset', 'logout', 'login', 'knowledge', 'agent'].includes(
+          ev.data?.kind,
+        ),
       )
   else window.setInterval(() => void refresh(), 1500)
   window.addEventListener('focus', () => void refresh())

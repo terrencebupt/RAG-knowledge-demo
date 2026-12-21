@@ -202,8 +202,24 @@ export const routes: RouteRecordRaw[] = [
     () => import('../features/agent/ChatPage.vue'),
   ),
   { path: '/setting', redirect: '/setting/system' },
-  ...admin.map((i) => route(i.path, i.label, i.path, 'admin')),
-  settings('role/:id', '角色详情', 'role'),
+  ...admin.map((i) =>
+    route(
+      i.path,
+      i.path === '/setting/kl-space' ? '知识配置' : i.label,
+      i.path,
+      'admin',
+      ['/setting/role', '/setting/team', '/setting/institution', '/setting/member'].includes(i.path)
+        ? () => import('../features/admin/Accounts.vue')
+        : directory,
+    ),
+  ),
+  route(
+    '/setting/role/:id',
+    '角色编辑',
+    '/setting/role',
+    'admin',
+    () => import('../features/admin/Policy.vue'),
+  ),
   settings('admission/rule-lab', '规则实验室', 'admission'),
   settings('admission/policies', '准入策略', 'admission'),
   { path: '/demo', redirect: '/demo/workspace' },

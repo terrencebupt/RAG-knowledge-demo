@@ -46,7 +46,9 @@ const flows = computed(() => studio.value.flows),
   stats = computed(() => week(studio.value.jobs))
 const mock = ref(false)
 function group(i: number) {
-  return flows.value.filter((f) => !i || (i === 4 ? f.owner === s.role : status(f) === filters[i]))
+  return flows.value.filter(
+    (f) => !i || (i === 4 ? (f.creator ?? f.owner) === s.role : status(f) === filters[i]),
+  )
 }
 const logs = computed(() => flows.value.some((f) => allows(f, s.role, 'logs')))
 const metrics = computed(() => [
@@ -223,7 +225,9 @@ onMounted(async () => {
               <p class="summary">{{ f.draft.description || '暂无描述' }}</p>
             </div>
             <div class="caption line">
-              {{ person(f.owner) }} · {{ f.created }} 创建<span v-if="current(f)" class="push"
+              {{ person(f.creator ?? f.owner) }} · {{ f.created }} 创建<span
+                v-if="current(f)"
+                class="push"
                 >p{{ current(f)?.n }}</span
               >
             </div>

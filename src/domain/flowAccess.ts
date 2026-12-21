@@ -1,3 +1,4 @@
+import { cap, inFlowTeam } from './permissions'
 import type { Role } from './model'
 import type { Flow } from './pipeline'
 export const rights = {
@@ -28,11 +29,9 @@ export function membership(f: Flow): Membership {
   )
 }
 export function allows(f: Flow, role: Role, right: Ability) {
+  if (!cap(f, role, 'flow', 'flow')) return false
   const grants = membership(f)
-  const list = [
-    ...(grants[role] ?? []),
-    ...(['b', 'editor'].includes(role) ? (grants.team ?? []) : []),
-  ]
+  const list = [...(grants[role] ?? []), ...(inFlowTeam(f, role) ? (grants.team ?? []) : [])]
   return (
     list.includes(right) ||
     (right === 'view' && !!list.length) ||

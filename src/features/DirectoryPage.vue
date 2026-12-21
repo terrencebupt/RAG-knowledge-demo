@@ -3,8 +3,8 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { useSession } from '../application/session'
-import { admin, canEnter, main, docPath } from '../app/navigation'
-import { notices, roles, type Role } from '../domain/model'
+import { admin, docPath } from '../app/navigation'
+import { notices } from '../domain/model'
 import RecordTable, { type RecordItem } from '../ui/RecordTable.vue'
 import SurfaceLayer from '../ui/SurfaceLayer.vue'
 import ConfirmBox from '../ui/ConfirmBox.vue'
@@ -69,26 +69,11 @@ const rows = computed<RecordItem[]>(() => {
     return []
   }
   if (route.meta.layout === 'admin') {
-    if (page === '/setting/role') {
-      if (!route.params.id)
-        return Object.entries(roles).map(([id, label]) =>
-          row(id, label, '演示角色', '启用', '', page + '/' + id),
-        )
-      const role = String(route.params.id) as Role
-      if (!Object.hasOwn(roles, role)) return []
-      return [...main, ...admin]
-        .filter((i) => canEnter(role, i.path))
-        .map((i) => row(i.path, i.label, i.group, '可访问', roles[role] + ' · ' + i.path))
-    }
     if (page === '/setting/system')
       return [
         row('name', '系统名称', '基础信息', '知识管理平台', '本地知识管理演示'),
         row('admin', '后台导航', '菜单', '27 项', '六组管理入口'),
       ]
-    if (page === '/setting/member')
-      return Object.entries(roles).map(([id, label]) =>
-        row(id, label, '虚构人员', '启用', '本地演示身份'),
-      )
     if (page === '/setting/model')
       return samples.models.map((m) => row(m.id, m.name, m.type, '模拟', m.id))
     return []

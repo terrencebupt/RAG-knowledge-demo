@@ -103,9 +103,13 @@ function folder() {
         <button class="action push" @click="dialog = 'AI 生成摘要'"><Sparkles />AI 生成摘要</button>
       </div>
       <div class="fields caption">
-        {{ members[library.owner as keyof typeof members] }}　{{ library.created }} 创建　{{
-          library.config?.embedding ?? '本地数据源'
-        }}　<button class="plain" @click="copy(library.id)">
+        {{ members[(library.creator ?? library.owner) as keyof typeof members] }}　{{
+          library.created
+        }}
+        创建　{{ library.config?.embedding ?? '本地数据源' }}　<button
+          class="plain"
+          @click="copy(library.id)"
+        >
           ID {{ library.id }} <Copy :size="14" />
         </button>
       </div>

@@ -285,7 +285,8 @@ watch(
               }}</span>
             </div>
             <div class="caption cut">
-              {{ members[l.owner as keyof typeof members] }} 创建于 {{ l.created.slice(0, 10) }}
+              {{ members[(l.creator ?? l.owner) as keyof typeof members] }} 创建于
+              {{ l.created.slice(0, 10) }}
             </div>
             <div class="line foot">
               <span class="caption cut">{{

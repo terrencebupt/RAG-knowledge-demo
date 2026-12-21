@@ -41,8 +41,12 @@ const sub = computed(() => layout.value === 'modules')
 const railKey = 'ais.sidebar.' + session.role
 const expanded = ref(route.path !== '/home' && sessionStorage.getItem(railKey) === 'open')
 const wide = computed(() => expanded.value || sub.value)
-const primary = computed(() => groups(main.filter((i) => canEnter(session.role, i.path))))
-const settings = groups(admin)
+const primary = computed(() =>
+  groups(main.filter((i) => canEnter(session.role, i.path, session.data?.rights))),
+)
+const settings = computed(() =>
+  groups(admin.filter((i) => canEnter(session.role, i.path, session.data?.rights))),
+)
 function moduleLink(index: number) {
   const slug = index < 2 ? modules[index].slug : instancePath(session.data!.board, index)
   return slug ? modulePath(slug) : ''
@@ -75,6 +79,7 @@ const editor = computed(
 )
 const permitted = computed(() => {
   if (menu.value === '/flow') {
+    if (!session.data?.rights.includes('flow.查看')) return false
     const role = session.role,
       id = route.params.flowId
     const flows = session.data?.studio.flows ?? []
@@ -86,7 +91,7 @@ const permitted = computed(() => {
       (f) => f.id === id && (route.path.startsWith('/flow/view/') || allows(f, role, 'edit')),
     )
   }
-  if (!canEnter(session.role, menu.value)) return false
+  if (!canEnter(session.role, menu.value, session.data?.rights)) return false
   if (route.path === '/knowledge/create') return session.role === 'a'
   if (layout.value !== 'library') return true
   const lib = library.value
@@ -373,7 +378,9 @@ onBeforeUnmount(() => {
         :key="
           route.fullPath +
           '-' +
-          session.data?.authRevision +
+          ($route.meta.layout === 'admin'
+            ? session.data?.rights.join(',')
+            : session.data?.authRevision) +
           '-' +
           (route.path.startsWith('/flow/view/')
             ? (session.data?.studio.flows.find((f) => f.id === route.params.flowId)

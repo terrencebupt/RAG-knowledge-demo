@@ -16,7 +16,7 @@ import {
 } from 'lucide-vue-next'
 import FormField from '../ui/FormField.vue'
 import { useDirtyGuard } from '../ui/useDirtyGuard'
-import { profile, canEnter } from './navigation'
+import { profile, canEnter, admin } from './navigation'
 import { runLabel } from '../domain/execution'
 import { useSession } from '../application/session'
 import SurfaceLayer from '../ui/SurfaceLayer.vue'
@@ -74,9 +74,10 @@ const sections = [
     ['退出登录', LogOut],
   ],
 ] as const
+const landing = admin.find((i) => canEnter(s.role, i.path, s.data?.rights))?.path
 const items = sections
   .flatMap((g, n) => g.map(([label, icon]) => ({ label, icon, n })))
-  .filter((i) => i.label !== '管理中心' || canEnter(s.role, '/setting/system'))
+  .filter((i) => i.label !== '管理中心' || !!landing)
 const action = ref(''),
   menu = ref<HTMLElement>()
 const question = ref(''),
@@ -93,7 +94,7 @@ function close() {
 function open(label: string) {
   if (label === '通知' || label === '管理中心') {
     close()
-    router.push(label === '通知' ? '/inbox' : '/setting/system')
+    router.push(label === '通知' ? '/inbox' : landing!)
     return
   }
   action.value = label

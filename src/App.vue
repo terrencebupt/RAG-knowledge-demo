@@ -30,7 +30,7 @@ void session.refresh()
       <form class="login stack" @submit.prevent="enter">
         <img src="/mark.svg" width="40" alt="" />
         <h1>选择演示身份</h1>
-        <p>当前会话已退出</p>
+        <p>{{ session.data.enabled ? '当前会话已退出' : '账号已禁用，请选择其他身份' }}</p>
         <select v-model="selected" aria-label="演示身份">
           <option v-for="(label, id) in roles" :key="id" :value="id">{{ label }}</option>
         </select>
@@ -45,7 +45,9 @@ void session.refresh()
         session.role +
         session.data.context.session +
         '-' +
-        session.data.authRevision
+        ($route.meta.layout === 'admin'
+          ? session.data?.rights.join(',')
+          : session.data.authRevision)
       "
     />
     <div v-if="session.notice" class="feedback" :role="session.error ? 'alert' : 'status'">

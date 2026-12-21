@@ -1,3 +1,4 @@
+import { cap, scopeOf, teamGrant } from './permissions'
 import type { Sheet, Template, Connection, MapNode } from './advanced'
 import { beijing, sizeOf, MB, published, type Version, type Period } from './documents'
 import type { Role, ArticleSummary } from './model'
@@ -109,6 +110,7 @@ export type Draft = {
 export type Library = Draft & {
   id: string
   owner: Role
+  creator?: Role
   state: ResourceState
   created: string
   revision: number
@@ -264,13 +266,16 @@ export function knowledgeSeed(): Knowledge {
   p.personal = true
   return { libraries: [a, b, s, r, p], categories: [], following: {}, accessRevision: 0 }
 }
-export function libraryLevel(lib: Library, who: Role) {
+export function libraryLevel(lib: Library, who: Role): number {
+  return Math.min(cap(lib, who, 'knowledge', scopeOf(lib.id)), objectLevel(lib, who))
+}
+function objectLevel(lib: Library, who: Role) {
   if (who === 'c' || (who === 'b' && lib.financeRevoked)) return 0
   if (lib.owner === who) return 6
   if (lib.personal || (who === 'outside' && (!lib.external || !lib.grants[who]))) return 0
   return (
     lib.grants[who] ??
-    (who === 'b' ? lib.grants.team : undefined) ??
+    teamGrant(lib, who, lib.grants) ??
     (lib.scope === scopes[1] ? 2 : lib.scope === scopes[2] ? 1 : 0)
   )
 }
@@ -292,7 +297,7 @@ export function itemLevel(lib: Library, item: Item, who: Role) {
   let result = cap
   for (const node of [...chain, item]) {
     if (result < 2) return result
-    const direct = node.grants[who] ?? (who === 'b' ? node.grants.team : undefined)
+    const direct = node.grants[who] ?? teamGrant(lib, who, node.grants)
     if (direct !== undefined) result = Math.min(cap, direct)
   }
   return result

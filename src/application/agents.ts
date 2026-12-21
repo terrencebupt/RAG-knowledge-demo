@@ -1,3 +1,5 @@
+import { groupsOf, validPrincipal } from '../domain/permissions'
+import { ranks } from '../domain/agents'
 import { resolveFeedback, type Resolution } from '../domain/feedback'
 import {
   access,
@@ -233,10 +235,20 @@ export function applyAgent(m: Meta, r: Role, cmd: AgentCommand, now = Date.now()
         : '已保存草稿'
     }
     case 'members': {
+      if (
+        m.directory &&
+        Object.keys(cmd.members).some(
+          (k) => !validPrincipal(a, k) || !ranks.includes(cmd.members[k as keyof Members]!),
+        )
+      )
+        throw Error('成员或角色已变化，请重新载入')
       if (cmd.members[a.owner] || cmd.members.c) throw Error('所有者和后台身份不可修改')
       if (
         level !== 4 &&
-        (cmd.members[r] !== a.members[r] || (r === 'b' && a.members.team !== cmd.members.team))
+        (cmd.members[r] !== a.members[r] ||
+          groupsOf(a, r).some(
+            (k) => a.members[k as keyof Members] !== cmd.members[k as keyof Members],
+          ))
       )
         throw Error('不能修改自己的授权')
       const before = Object.keys(a.members) as (keyof Members)[]

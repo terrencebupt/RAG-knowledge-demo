@@ -1,3 +1,4 @@
+import { cap, groupsOf } from './permissions'
 import { writingTemplate, writingError, type Article, type WritingConfig } from './agentWriting'
 import { taskTemplate, taskError, type Task, type TaskConfig } from './agentTasks'
 import { beijing } from './documents'
@@ -224,6 +225,7 @@ export type Agent = {
   id: string
   kind: Kind
   owner: Role
+  creator?: Role
   created: number
   updated: number
   revision: number
@@ -309,12 +311,12 @@ export function agents(m: Meta) {
   return m.agents
 }
 export function access(a: Agent, r: Role) {
-  if (a.deleted || r === 'c') return 0
+  if (a.deleted || r === 'c' || !cap(a, r, 'agent', 'agent')) return 0
   if (a.owner === r) return 4
   return Math.max(
     a.open && r !== 'outside' ? 1 : 0,
     ranks.indexOf(a.members[r]!) + 1,
-    r === 'b' ? ranks.indexOf(a.members.team!) + 1 : 0,
+    ...groupsOf(a, r).map((k) => ranks.indexOf(a.members[k as keyof Members]!) + 1),
   )
 }
 export const official = (t: Pick<Turn, 'channel'>) => t.channel === '站内' || t.channel === 'SDK'

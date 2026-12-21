@@ -150,7 +150,10 @@ test('后台长菜单、角色详情、表格翻页与返回', async ({ page }) 
   for (const item of await page.locator('nav a').all()) {
     await item.click()
     await expect(page.locator('nav a.active')).toHaveCount(1)
-    await expect(page.locator('main h1')).toHaveText((await item.innerText()).trim())
+    const menuTitle = (await item.innerText()).trim()
+    await expect(page.locator('main h1')).toHaveText(
+      menuTitle === '知识库配置' ? '知识配置' : menuTitle,
+    )
   }
   await link(page, '资源包').scrollIntoViewIfNeeded()
   await expect(button(page, '用户菜单')).toBeInViewport()

@@ -142,33 +142,8 @@ export const main: Entry[] = [
     roles: ['a', 'editor'],
   },
 ]
-export const adminGroups = [
-  [
-    '系统管理',
-    'system 通用设置',
-    'admission 知识准入',
-    'model 模型管理',
-    'strategy 解析策略',
-    'kl-space 知识库配置',
-    'global-prompt 全局配置',
-    'sensitive 敏感词设置',
-    'dictionary 字典管理',
-    'termBase 术语管理',
-  ],
-  ['账号权限', 'role 角色管理', 'institution 组织管理', 'team 团队管理', 'member 人员管理'],
-  ['安全审计', 'sys-log 系统日志', 'device-analysis 设备登录分析', 'device-config 登录安全配置'],
-  [
-    '内容与工具',
-    'metadata 元数据管理',
-    'notice 通知管理',
-    'tag 标签管理',
-    'prompt 提示词',
-    'template 文档模板',
-    'watermark 水印设置',
-  ],
-  ['开放平台', 'account 三方平台', 'apikeys 开放密钥'],
-  ['财务中心', 'overview 财务总览', 'fee 费用明细', 'package 资源包'],
-]
+import { adminGroups } from '../domain/permissions'
+export { adminGroups }
 const adminIcons: Record<string, LucideIcon> = {
   system: SlidersHorizontal,
   admission: ShieldCheck,
@@ -250,10 +225,19 @@ export function groups<T extends { group: string }>(rows: T[]) {
     items: rows.filter((item) => item.group === label),
   }))
 }
-export function canEnter(role: Role, menu: string) {
+export function canEnter(role: Role, menu: string, rights?: string[]) {
   if (menu === '/inbox') return true
   if (menu.startsWith('/setting/'))
-    return (role === 'a' || role === 'c') && admin.some((i) => i.path === menu)
+    return (
+      (rights ? rights.includes(menu.slice(9) + '.查看') : role === 'a' || role === 'c') &&
+      admin.some((i) => i.path === menu)
+    )
+  const feature =
+    menu.startsWith('/operation') || menu.startsWith('/knowledge-health')
+      ? 'analytics'
+      : menu.slice(1)
+  if (rights && !rights.includes(feature + '.查看')) return false
+  if (menu === '/flow' && rights?.includes('flow.接收交接')) return true
   const entry = main.find((i) => i.path === menu)
   return !!entry && (!entry.roles || entry.roles.includes(role))
 }

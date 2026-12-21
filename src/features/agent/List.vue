@@ -45,7 +45,7 @@ watch(f, () => sessionStorage.setItem(key, JSON.stringify(f)))
 const apps = computed(() => s.data!.agents)
 const scope = computed(() =>
   apps.value
-    .filter((a) => (f.mine ? a.owner === s.role : a.display))
+    .filter((a) => (f.mine ? a.creator === s.role && !!a.edit : a.display))
     .map((a) => ({ ...a, info: f.mine ? a.edit!.draft : a.display! })),
 )
 const tags = computed(() => [...new Set(scope.value.flatMap((a) => a.info.tags))])
@@ -135,7 +135,8 @@ async function create(kind: Kind) {
             }
           "
         >
-          {{ v }} · {{ apps.filter((a) => (i ? a.owner === s.role : a.display)).length }}
+          {{ v }} ·
+          {{ apps.filter((a) => (i ? a.creator === s.role && !!a.edit : a.display)).length }}
         </button>
         <form
           class="fields ag-push"

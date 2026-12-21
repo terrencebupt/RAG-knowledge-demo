@@ -1,3 +1,4 @@
+import { validPrincipal, participants, hasDirectory } from './permissions'
 import type { Role } from './model'
 import {
   available,
@@ -36,9 +37,16 @@ export type KnowledgeCommand =
   | { op: 'category'; name: string }
   | { op: 'create'; id: string; draft: Draft }
   | { op: 'change'; id: string; revision: number; intent: Intent }
-function validateGrants(grants: Grants, owner: Role) {
+function validateGrants(grants: Grants, owner: Role, source: object) {
   for (const [id, n] of Object.entries(grants)) {
-    if (!Object.hasOwn(members, id) || id === owner || !Number.isInteger(n) || n < 1 || n > 5)
+    if (
+      (!validPrincipal(source, id) &&
+        (!Object.hasOwn(members, id) || (id === 'team' && hasDirectory(source)))) ||
+      id === owner ||
+      !Number.isInteger(n) ||
+      n < 1 ||
+      n > 5
+    )
       throw Error('协作者或角色无效')
   }
 }
@@ -141,13 +149,14 @@ function change(lib: Library, who: Role, x: Intent, day: string, categories: str
     case 'access': {
       const target = item ?? lib
       if (!item && lib.personal) throw Error('个人库不开放协作')
-      validateGrants(x.grants, lib.owner)
+      validateGrants(x.grants, lib.owner, lib)
       if (x.grants[who] !== target.grants[who]) throw Error('不能更改自己的角色')
       if (item) {
         for (const [id, n] of Object.entries(x.grants)) {
           if (n === item.grants[id]) continue
-          const who = id === 'team' ? 'b' : (id as Role)
-          if (n > libraryLevel(lib, who)) throw Error('直接授权不能超过库级权限，请先核对库成员')
+          const users = participants(lib, id) ?? [id === 'team' ? 'b' : id]
+          if (users.some((r) => n > libraryLevel(lib, r as Role)))
+            throw Error('直接授权不能超过库级权限，请先核对库成员')
         }
       }
       if (!item) {
@@ -222,7 +231,7 @@ export function applyKnowledge(k: Knowledge, who: Role, cmd: KnowledgeCommand, n
   const d = cmd.draft
   const error = Object.values(validateDraft(d, k.categories))[0]
   if (error) throw Error(error)
-  validateGrants(d.grants, who)
+  validateGrants(d.grants, who, k)
   const config = d.type === types[1] ? undefined : { ...d.config! }
   if (config) {
     if (!['语义分块', '固定长度'].includes(config.chunk)) {

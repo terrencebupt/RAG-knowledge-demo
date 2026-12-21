@@ -29,7 +29,7 @@ export function useBoard() {
     ...[
       { title: '知识库', path: '/knowledge' },
       { title: '智能体', path: '/agent' },
-    ].filter((x) => canEnter(session.role, x.path)),
+    ].filter((x) => canEnter(session.role, x.path, session.data?.rights)),
   ])
   function list(kind: Section, doc = false) {
     const d = data.value

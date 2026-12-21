@@ -1,6 +1,17 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import { members } from '../../domain/knowledge'
+import { ref, computed } from 'vue'
+import { useSession } from '../../application/session'
+const s = useSession()
+const teams = computed(() => s.data?.candidates?.teams ?? [])
+const members = computed(
+  () =>
+    Object.fromEntries(
+      [...(s.data?.candidates?.people ?? []), ...teams.value].map((x) => [
+        x.id as keyof Members,
+        x.name,
+      ]),
+    ) as Record<keyof Members, string>,
+)
 import { roles, type Role } from '../../domain/model'
 import { ranks, type Members } from '../../domain/agents'
 import SurfaceLayer from '../../ui/SurfaceLayer.vue'
@@ -8,7 +19,7 @@ const grants = defineModel<Members>({ required: true })
 const visible = defineModel<boolean>('open', { required: true })
 defineProps<{ owner: Role }>()
 const adding = ref(false),
-  chosen = ref<(keyof typeof members)[]>([])
+  chosen = ref<(keyof Members)[]>([])
 function add() {
   for (const id of chosen.value) grants.value[id] ??= '使用者'
   adding.value = false
@@ -35,7 +46,7 @@ function add() {
   </div>
   <template v-for="(label, id) in members" :key="id"
     ><div v-if="grants[id]" class="ag-row fields">
-      {{ label }}<small>{{ id === 'team' ? '团队' : '个人' }}</small>
+      {{ label }}<small>{{ teams.some((t) => t.id === id) ? '团队' : '个人' }}</small>
       <select
         :aria-label="label + '角色'"
         v-model="grants[id]"

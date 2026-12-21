@@ -1,0 +1,272 @@
+.ad {
+  color: #182749;
+  --action-bg: #335dd8;
+  --accent: #315bd4;
+  --line: #e2e7f1;
+  --secondary: #264cb6;
+}
+.ad.view {
+  padding-top: 92px;
+  gap: 24px;
+}
+.ad.view.policy {
+  padding-top: 68px;
+  gap: 18px;
+}
+.ad .push {
+  margin-left: auto;
+}
+.ad h1 {
+  font-size: 22px;
+}
+.ad h2 {
+  font-size: 16px;
+  font-weight: 600;
+}
+.ad svg {
+  width: 16px;
+  height: 16px;
+  vertical-align: middle;
+}
+.ad .action,
+.ad .text-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.ad .action {
+  min-height: 36px;
+}
+.ad .action:disabled,
+.ad .text-action:disabled {
+  color: #99a4ba;
+  cursor: not-allowed;
+}
+.ad .action.solid:disabled {
+  background: #eaf0fc;
+  border-color: transparent;
+}
+.ad .field {
+  min-height: 36px;
+  color: #253557;
+}
+.ad .fields > .field {
+  width: auto;
+}
+.ad .ad-input {
+  position: relative;
+}
+.ad-input svg {
+  position: absolute;
+  left: 11px;
+  top: 11px;
+  color: #7987a5;
+}
+.ad .ad-input input {
+  width: 272px;
+  padding-left: 34px;
+}
+.ad .ad-query {
+  gap: 14px;
+}
+.ad .ad-grid {
+  overflow: auto;
+  padding: 0;
+  border-radius: 10px;
+  max-height: 65vh;
+}
+.ad table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+  font-size: 14px;
+  text-align: left;
+}
+.ad th,
+.ad td {
+  padding: 12px 16px;
+  white-space: nowrap;
+  height: 54px;
+  max-width: 420px;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.ad th {
+  height: 46px;
+  background: #f5f7fc;
+  color: #536386;
+  font-weight: 500;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.ad tr + tr td {
+  border-top: 1px solid #edf0f7;
+}
+.ad td:last-child,
+.ad th:last-child {
+  width: 145px;
+}
+.ad .ad-grid td:last-child,
+.ad .ad-grid th:last-child {
+  position: sticky;
+  right: 0;
+  box-shadow: -1px 0 #eef1f8;
+}
+.ad .ad-grid td:last-child {
+  background: white;
+}
+.ad .ad-grid th:last-child {
+  z-index: 2;
+}
+.ad .ad-grid th:has(input) {
+  width: 46px;
+}
+.ad .ad-grid tr:hover td {
+  background: #f8faff;
+}
+.ad td .fields {
+  flex-wrap: nowrap;
+}
+.ad small,
+.ad .caption,
+.ad-pages {
+  font-size: 13px;
+  color: #6b7c99;
+}
+.ad .ad-tag {
+  font-size: 12px;
+  border-radius: 5px;
+  background: #eff4ff;
+  color: #395bbb;
+  padding: 3px 7px;
+  margin-left: 6px;
+}
+.ad-on {
+  color: #008473;
+}
+.ad .ad-on:before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #09a58a;
+  margin-right: 7px;
+  vertical-align: 2px;
+}
+.ad-pages {
+  justify-content: flex-end;
+}
+.ad .ad-pages input.field {
+  width: 48px;
+  text-align: center;
+}
+.ad .ad-pages .field {
+  min-height: 30px;
+  padding: 5px 8px;
+}
+.ad-anchor {
+  position: relative;
+}
+.ad .ad-advanced {
+  position: absolute;
+  top: 34px;
+  left: 0;
+  z-index: 4;
+  width: 320px;
+  height: 344px;
+  justify-content: space-between;
+  box-shadow: 0 10px 32px #1f325622;
+  background: white;
+}
+.ad .ad-empty {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 12px;
+  color: #75819b;
+  min-height: 240px;
+}
+.ad .ad-empty svg {
+  width: 44px;
+  height: 44px;
+  stroke-width: 1.2;
+  color: #92a6cf;
+}
+.ad fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ad .pane.stack {
+  padding: 20px;
+}
+.ad .ad-form,
+.ad .ad-choice {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.ad .ad-choice {
+  padding: 14px;
+  background: #f6f8fc;
+  border-radius: 8px;
+  max-height: 230px;
+  overflow: auto;
+}
+.ad label > .field {
+  display: block;
+  margin-top: 7px;
+}
+.ad label {
+  cursor: pointer;
+}
+.ad input[type='checkbox'] {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--accent);
+  margin: 0 7px 0 0;
+  vertical-align: -2px;
+}
+.policy footer {
+  position: sticky;
+  bottom: 0;
+  background: #fffffff7;
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+  z-index: 2;
+}
+.policy th:first-child {
+  width: 22%;
+}
+.policy th:last-child {
+  width: 48%;
+}
+.policy td {
+  height: 45px;
+}
+.policy td label {
+  margin-right: 12px;
+}
+.policy td small {
+  margin-left: 6px;
+}
+dialog .ad .ad-grid {
+  max-height: 34vh;
+}
+@media (max-width: 1150px) {
+  .ad.view {
+    padding-top: 40px;
+  }
+  .ad .ad-input input {
+    width: 220px;
+  }
+  .ad .ad-grid td,
+  .ad .ad-grid th {
+    padding: 10px;
+  }
+}

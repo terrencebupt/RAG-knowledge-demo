@@ -20,6 +20,10 @@ export type Timeline = {
 }
 export type Journal = { activity: Activity[]; stock: Partial<Record<Role, Timeline>>; c5?: string }
 export const organization = (actor: Role) => (actor === 'b' ? '机构乙' : '机构甲')
+function atOrganization(m: Meta, r: Role) {
+  const org = m.directory?.people.find((p) => p.id === r)?.org
+  return m.directory?.orgs.find((o) => o.id === org)?.name ?? organization(r)
+}
 export function journal(m: Meta): Journal {
   return (m.assetJournal ??= { activity: [], stock: {} })
 }
@@ -48,7 +52,7 @@ export function recordOpen(
     id,
     key: item ? lib + '/' + item : lib,
     actor,
-    org: organization(actor),
+    org: sample ? organization(actor) : atOrganization(m, actor),
     at: sample ? '2026-12-15T12:00' : beijing(now),
     kind: item ? '查看' : '访问库',
     sample,
@@ -107,7 +111,7 @@ export function trackInventory(m: Meta, now = Date.now()) {
             id: 'create/' + key,
             at,
             actor: i.createdBy,
-            org: organization(i.createdBy),
+            org: atOrganization(m, i.createdBy),
           })
         }
         if (!j.c5 && key === 'A/X') {
