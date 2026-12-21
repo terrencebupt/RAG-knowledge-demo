@@ -340,3 +340,26 @@ test('L46–47 成员选择、管理者保护、团队授权与日志只读', as
   await p.goto(url)
   await expect(p.locator('main')).toContainText('资料暂不可访问')
 })
+
+test('L40 两个标签确认重试均进入同一后续运行，仍可回查原失败', async ({ page: p, context }) => {
+  await receive(p, '首次解析失败')
+  await expect(detail(p)).toContainText('运行失败')
+  const original = await detail(p).locator('.soft strong').first().innerText()
+  const other = await context.newPage()
+  await other.goto(url)
+  await btn(other, '查看详情').first().click()
+  await expect(detail(other)).toContainText(original)
+  await Promise.all([click(p, '重试'), click(other, '重试')])
+  await Promise.all([click(p, '确认重试'), click(other, '确认重试')])
+  for (const tab of [p, other]) {
+    await expect(detail(tab)).toContainText('原运行 ' + original)
+    await expect(rows(tab)).toHaveCount(7)
+  }
+  const next = await detail(p).locator('.soft strong').first().innerText()
+  expect(next).not.toBe(original)
+  await expect(detail(other).locator('.soft strong').first()).toHaveText(next)
+  await click(p, '原运行 ' + original)
+  await expect(detail(p)).toContainText('后续运行 ' + next)
+  await expect(detail(p)).toContainText('运行失败')
+  await expect(detail(other)).toContainText('运行成功')
+})

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { Copy } from 'lucide-vue-next'
 import { differences, titles, type Job, type Receipt } from '../../domain/pipeline'
@@ -23,6 +23,17 @@ const { studio, s, act, scope } = useStudio(),
 const x = computed(() => props.job.exec),
   flow = computed(() => studio.value.flows.find((f) => f.id === props.job.flow)!)
 const graph = computed(() => releaseOf(studio.value, props.job)?.graph)
+// 广播和焦点刷新可能晚于重试事务。只有主动确认的详情跟随后续运行。
+const followRetry = ref(false)
+watch(
+  () => followRetry.value && x.value?.retryId,
+  (id) => {
+    if (id) {
+      followRetry.value = false
+      emit('view', id)
+    }
+  },
+)
 const canRun = computed(() => allows(flow.value, s.role, 'run'))
 const note = ref(''),
   fault = ref('正常'),
@@ -76,8 +87,7 @@ async function confirm(op: typeof ask.value | 'verify') {
   }
   const ok = await s.act({ kind: 'execution', command: { op, job: props.job.id } })
   note.value = s.notice
-  const id = studio.value.jobs.find((j) => j.id === props.job.id)?.exec?.retryId
-  if (ok && id) emit('view', id)
+  if (ok && (op === 'retry' || op === 'restart')) followRetry.value = true
 }
 async function copyId() {
   try {
