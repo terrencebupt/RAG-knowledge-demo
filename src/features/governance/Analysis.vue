@@ -71,6 +71,11 @@ watch(
   },
   { immediate: true },
 )
+function startExport() {
+  modal.value = true
+  prepared.value = undefined
+  error.value = ''
+}
 async function exportRows() {
   if (busy.value) return
   busy.value = true
@@ -112,11 +117,7 @@ async function exportRows() {
       <button
         class="action push"
         :disabled="!result?.rows.length"
-        @click="
-          modal = true
-          prepared = undefined
-          error = ''
-        "
+        @click="startExport"
       >
         <Download :size="16" />导出 Excel
       </button>
