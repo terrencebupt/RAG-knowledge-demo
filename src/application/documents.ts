@@ -103,7 +103,8 @@ function directory(
 function begin(m: Meta, l: Library, i: Item, v: Version, who: Role, now: number) {
   const previous = i.versions?.at(-1)
   if (previous?.stage === '等待准入' && previous.end && until(previous.end) <= now) {
-    previous.admission = previous.stage = '已驳回'
+    previous.admission = '已驳回'
+    previous.stage = '已解析'
     previous.reason = attempt(previous)!.result = '提交已过期，已由新版本替代'
     previous.reviewed = beijing(now)
   }

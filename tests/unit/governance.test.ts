@@ -156,7 +156,9 @@ it('K58–59 节点快照、非本人、撤权暂停、旧版与重复提交', (
   expect(() => act({ ...next, reject: true }, 'editor')).toThrow()
   expect(() => act({ ...next, entries: [{ ...first, node: 1, n: 1 }] }, 'editor')).toThrow()
   act({ ...next, reject: true, note: '修订' }, 'editor')
-  expect(v.stage).toBe('已驳回')
+  expect(v.stage).toBe('已解析')
+  expect(v.admission).toBe('已驳回')
+  expect(v.due).toBeUndefined()
   expect(doc.published).toBe(1)
 })
 it('K60 每日计划按北京时间执行，重复唤醒及停用不重复排队', () => {

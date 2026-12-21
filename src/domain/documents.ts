@@ -13,7 +13,6 @@ export type Stage =
   | '处理完成'
   | '处理失败'
   | '已取消'
-  | '已驳回'
 export const policies = ['标准复核', '自动拦截']
 export type Policy = { enabled: boolean; policy: string; reviewers: Role[] }
 export type Review = Policy & { node: number; results: string[]; records: string[] }
@@ -174,7 +173,8 @@ export function startAttempt(v: Version, actor: Role, now: number) {
 export function conclude(v: Version, reason: string, now: number) {
   v.reviewed = beijing(now)
   if (reason) {
-    v.admission = v.stage = '已驳回'
+    v.admission = '已驳回'
+    v.stage = '已解析'
     attempt(v)!.result = v.reason = reason
     delete v.due
   } else {
