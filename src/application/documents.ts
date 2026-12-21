@@ -51,7 +51,7 @@ export type DocumentIntent =
   | { op: 'reprocess'; item: string }
   | { op: 'revise'; item: string; n: number; parts: Part[] }
   | { op: 'properties'; item: string; labels: string[]; metadata: string; period: Period }
-  | { op: 'mark'; item: string; key: 'favorite' | 'watching'; value?: boolean }
+  | { op: 'mark'; item: string; key: 'favorite' | 'watching' | 'liked'; value?: boolean }
   | { op: 'purge'; item: string }
 export type DocumentCommand = { library: string; revision: number; intent: DocumentIntent }
 const key = (m: Meta, l: Library, i: Item, n: number) => [m.epoch, 'kb', l.id, i.id, n]
@@ -163,6 +163,10 @@ export async function applyDocument(m: Meta, t: WriteTable, who: Role, command: 
     const marks = (item.marks ??= {})
     const own = (marks[who] ??= {})
     const next = x.value ?? !own[x.key]
+    if (x.key === 'liked') {
+      own.liked = next
+      return next ? '已点赞文档' : '已取消文档点赞'
+    }
     const time = x.key === 'watching' ? 'watchingAt' : 'favoriteAt'
     if (next && !own[x.key])
       own[time] = new Date(now + 28800000).toISOString().slice(0, 23).replace('T', ' ')

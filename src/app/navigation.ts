@@ -103,7 +103,7 @@ export const main: Entry[] = [
     path: '/operation/knowledge-assets',
     group: '知识治理',
     icon: ChartPie,
-    roles: ['a'],
+    roles: ['a', 'editor'],
   },
   {
     pageId: 'P08',
@@ -112,7 +112,7 @@ export const main: Entry[] = [
     path: '/operation/model-monitor',
     group: '知识治理',
     icon: ChartNoAxesCombined,
-    roles: ['a'],
+    roles: ['a', 'editor'],
   },
   {
     pageId: 'P09',

@@ -9,7 +9,7 @@ import {
   watch,
 } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { ArrowLeft, History, Star, Bell, Share2, Download, Layers } from 'lucide-vue-next'
+import { ArrowLeft, History, Star, ThumbsUp, Bell, Share2, Download, Layers } from 'lucide-vue-next'
 import { useSession } from '../../application/session'
 import { loadArticle } from '../../application/articles'
 import ConfirmBox from '../../ui/ConfirmBox.vue'
@@ -109,7 +109,7 @@ function rendered() {
   search.rendered(path)
   if (!visited && !historyMode.value && !chunk && !records && !controller.signal.aborted) {
     visited = true
-    void s.visit(props.library.id, props.item.id)
+    void s.visit(props.library.id, props.item.id, route.query.assetSample === '1')
   }
 }
 async function load() {
@@ -302,6 +302,23 @@ function subpage(suffix: string) {
         >
           <component :is="icon" />
         </button>
+        <button
+          class="icon-btn"
+          title="文档点赞"
+          aria-label="文档点赞"
+          :aria-pressed="!!marks?.liked"
+          :disabled="s.busy"
+          @click="
+            documentAction(library, {
+              op: 'mark',
+              item: item.id,
+              key: 'liked',
+              value: !marks?.liked,
+            })
+          "
+        >
+          <ThumbsUp />
+        </button>
         <button class="icon-btn" title="分享" aria-label="分享" @click="share"><Share2 /></button>
         <button
           class="action primary"
@@ -357,10 +374,10 @@ function subpage(suffix: string) {
           ><span class="push">{{ v.admission }}</span>
         </div>
         <div v-if="v.review" class="stack">
-          <strong>{{ v.policy }}</strong
-          ><span v-for="line in [...v.review.results, ...v.review.records]" :key="line">{{
-            line
-          }}</span
+          <strong>{{ v.policy }}</strong><span
+            v-for="line in [...v.review.results, ...v.review.records]"
+            :key="line"
+            >{{ line }}</span
           ><span v-if="v.reason">{{ v.reason }}</span>
         </div>
         <span v-else

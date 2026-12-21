@@ -73,7 +73,13 @@ export type Item = {
   marks?: Partial<
     Record<
       Role,
-      { favorite?: boolean; watching?: boolean; favoriteAt?: string; watchingAt?: string }
+      {
+        liked?: boolean
+        favorite?: boolean
+        watching?: boolean
+        favoriteAt?: string
+        watchingAt?: string
+      }
     >
   >
 }

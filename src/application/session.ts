@@ -104,11 +104,11 @@ export const useSession = defineStore('session', () => {
       busy.value = false
     }
   }
-  async function visit(library: string, id: string) {
+  async function visit(library: string, id: string, sample = false) {
     const ctx = data.value?.context
     if (!ctx) return
     try {
-      if (await recordVisit(ctx, library, id)) {
+      if (await recordVisit(ctx, library, id, crypto.randomUUID(), sample)) {
         channel?.postMessage({ kind: 'visit' })
         await refresh()
       }

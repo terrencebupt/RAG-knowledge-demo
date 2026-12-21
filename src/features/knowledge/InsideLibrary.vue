@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineAsyncComponent } from 'vue'
+import { defineAsyncComponent, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { useLibrary } from './library'
 import LibraryHome from './LibraryHome.vue'
@@ -17,8 +17,12 @@ const Directory = defineAsyncComponent(() => import('../DirectoryPage.vue'))
 const Article = defineAsyncComponent(() => import('../ArticlePage.vue'))
 const Reader = defineAsyncComponent(() => import('./DocumentPage.vue'))
 const Debug = defineAsyncComponent(() => import('./DebugPage.vue'))
-const { library: lib, item } = useLibrary()
+const { library: lib, item, s } = useLibrary()
 const route = useRoute()
+onMounted(() => {
+  if (lib.value && /\/(db-home|home)$/.test(route.path))
+    void s.visit(lib.value.id, '', route.query.assetSample === '1')
+})
 </script>
 <template>
   <template v-if="!lib"><Article v-if="route.params.item" /><Directory v-else /></template>

@@ -1,0 +1,117 @@
+.insights .op-cards .box {
+  position: relative;
+  overflow: hidden;
+}
+.insights .op-cards svg {
+  position: absolute;
+  top: 17px;
+  right: 16px;
+  padding: 8px;
+  color: var(--blue);
+  background: #edf3ff;
+  border-radius: 11px;
+}
+.insights .op-cards .box:nth-child(2) svg {
+  background: #e8faf6;
+  color: #148a79;
+}
+.insights .op-cards .box:nth-child(4) svg {
+  background: #fff4e5;
+  color: #be7313;
+}
+.insights .box h2 {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.insights .box h2:before {
+  content: '';
+  width: 3px;
+  height: 15px;
+  border-radius: 2px;
+  background: #426be4;
+}
+.insights .fields input.field[type='date'] {
+  width: 149px;
+}
+.insights .controls {
+  padding: 14px 20px;
+}
+.insights .question,
+.insights .text-action {
+  cursor: pointer;
+}
+.insights .fields select.field {
+  max-width: 180px;
+}
+.insights .filters .field.search {
+  width: 184px;
+}
+.insights .segment {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  background: #f1f4fa;
+  border-radius: 9px;
+  padding: 3px;
+}
+.insights .segment button {
+  padding: 6px 10px;
+  font-size: 13px;
+  color: #5c677c;
+  border-radius: 6px;
+}
+.insights .segment [aria-pressed='true'] {
+  background: white;
+  box-shadow: 0 1px 3px #19396918;
+  color: var(--blue);
+  font-weight: 600;
+}
+.insights .index {
+  display: inline-grid;
+  place-items: center;
+  background: #f0f3fa;
+  color: #63738e;
+  border-radius: 6px;
+  width: 23px;
+  height: 23px;
+  font-size: 13px;
+}
+.insights tr:nth-child(-n + 3) .index {
+  color: #335bd5;
+  background: #eaf1ff;
+}
+.insights summary {
+  cursor: pointer;
+}
+.insights .problem {
+  color: #ac3e28;
+}
+.insights .trends {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 16px;
+}
+.insights .panel {
+  max-height: 325px;
+}
+.insights .kv {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+.insights .hint {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.insights .caption {
+  font-size: 12px;
+}
+@media (max-width: 1060px) {
+  .insights .trends,
+  .insights .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -51,21 +51,27 @@ export const routes: RouteRecordRaw[] = [
       label,
       path,
       'main',
-      ['/operation/feedback-analysis', '/operation/feedback', '/operation/history'].includes(path)
-        ? () => import('../features/operations/Operations.vue')
-        : path === '/knowledge-health/analytics'
-          ? () => import('../features/governance/Dashboard.vue')
-          : path === '/agent'
-            ? () => import('../features/agent/List.vue')
-            : path === '/home'
-              ? () => import('../features/HomePage.vue')
-              : path === '/knowledge'
-                ? list
-                : path === '/flow'
-                  ? () => import('../features/flow/FlowList.vue')
-                  : path === '/workbench'
-                    ? () => import('../features/workbench/WorkbenchPage.vue')
-                    : directory,
+      path === '/operation/knowledge-assets'
+        ? () => import('../features/insights/Assets.vue')
+        : path === '/operation/model-monitor'
+          ? () => import('../features/insights/Monitor.vue')
+          : ['/operation/feedback-analysis', '/operation/feedback', '/operation/history'].includes(
+                path,
+              )
+            ? () => import('../features/operations/Operations.vue')
+            : path === '/knowledge-health/analytics'
+              ? () => import('../features/governance/Dashboard.vue')
+              : path === '/agent'
+                ? () => import('../features/agent/List.vue')
+                : path === '/home'
+                  ? () => import('../features/HomePage.vue')
+                  : path === '/knowledge'
+                    ? list
+                    : path === '/flow'
+                      ? () => import('../features/flow/FlowList.vue')
+                      : path === '/workbench'
+                        ? () => import('../features/workbench/WorkbenchPage.vue')
+                        : directory,
     ),
   ),
   route('/inbox', '站内信', '/inbox'),

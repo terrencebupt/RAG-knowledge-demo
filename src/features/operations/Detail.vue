@@ -195,6 +195,11 @@ const linked = computed(() => {
           <p class="hint">
             C1 · Embedding · 80 tokens<br />C2 · Rerank · 20 tokens<br />C3 · LLM · 300 tokens
           </p>
+          <RouterLink
+            class="text-action"
+            :to="{ path: '/operation/model-monitor', query: { message: row.message } }"
+            >核对模型调用明细</RouterLink
+          >
         </details>
         <p v-else class="caption">未记录可查看的模型调用</p>
       </template>

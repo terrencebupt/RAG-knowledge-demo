@@ -6,6 +6,7 @@ import {
   readable,
   type DocumentCommand,
 } from './documents'
+import { recordOpen } from '../domain/assetJournal'
 import { saveBoard, saveVisit, type BoardAction } from './workbench'
 import { initialBoard, inScope } from '../domain/workbench'
 import { published, until } from '../domain/documents'
@@ -52,6 +53,21 @@ import {
 import { govern, governanceView, governanceDue, type GovernanceCommand } from './governance'
 import { analysis, example, table, type Tab, type Filters } from '../domain/analysis'
 import { operationView, processOperation, type OperationCommand } from './operations'
+import { assets, captureMonthEnd } from '../domain/assets'
+import { calls } from '../domain/consumption'
+export function readAssets(ctx: Context, group: string) {
+  return transact('readonly', async (m) => {
+    validate(m, ctx)
+    if (group === '本地记录') captureMonthEnd(m)
+    return assets(m, ctx.role, group)
+  })
+}
+export function readUsage(ctx: Context, group: string) {
+  return transact('readonly', async (m) => {
+    validate(m, ctx)
+    return calls(m, ctx.role, group)
+  })
+}
 export function readOperations(ctx: Context, sample: string) {
   return transact('readonly', async (m) => {
     validate(m, ctx)
@@ -203,10 +219,17 @@ export async function readCatalog({ context, authRevision, knowledge }: Snapshot
     ]
   })
 }
-export const recordVisit = (ctx: Context, library: string, id: string) =>
+export const recordVisit = (
+  ctx: Context,
+  library: string,
+  id: string,
+  event: string,
+  sample: boolean,
+) =>
   transact('readwrite', async (m) => {
     validate(m, ctx)
-    return saveVisit(m, ctx.role, library, id)
+    if (id && !sample && !saveVisit(m, ctx.role, library, id)) return false
+    return recordOpen(m, ctx.role, library, id, event, sample)
   })
 export const collect = (ctx: Context, finance: boolean) =>
   transact('readonly', async (m) => {
@@ -388,6 +411,9 @@ export async function execute(ctx: Context, a: Action) {
           if (a.fail && name === 'versions') throw Error('复位中止，已保留原数据')
         }
         for (const k of ['receipt', 'run', 'read'] as const) delete m[k]
+        delete m.assetJournal
+        delete m.operationSamples
+        delete m.governance
         delete m.studio
         delete m.workspace
         delete m.agents
