@@ -34,48 +34,56 @@ const initial = (): TaskInput =>
       format: config.value.format,
     },
   )
-const input = ref(initial()),
+const saved = ref(initial())
+const input = ref(copy(saved.value)),
   fault = ref(false),
-  confirm = ref(false),
+  confirmingRevision = ref<number>(),
   error = ref(''),
   editing = ref(false)
 const selected = ref(0)
 const id = p.task?.id ?? crypto.randomUUID()
 const base = ref(p.task?.revision ?? 0)
 const version = p.task?.version ?? p.version
-const changed = computed(() => JSON.stringify(input.value) !== JSON.stringify(initial()))
-const pending = computed(() => !p.task || p.task.state === '待补充' || editing.value)
-watch(
-  () => pending.value && changed.value,
-  (v) => emit('dirty', v),
+const changed = computed(() => JSON.stringify(input.value) !== JSON.stringify(saved.value))
+const conflict = computed(() => !!p.task && base.value !== p.task.revision && changed.value)
+const pending = computed(
+  () => !p.task || p.task.state === '待补充' || editing.value || changed.value,
 )
-watch(
-  () => p.task?.revision,
-  () => {
-    if (!changed.value && !confirm.value) base.value = p.task?.revision ?? 0
-  },
+const sourceChanged = computed(
+  () => !!p.task?.source && p.task.inputs.at(-1)!.sourceKey !== input.value.sourceKey,
 )
-const needs = computed(() => missing(config.value, input.value))
-const output = computed(() => p.task?.results.at(selected.value - 1))
-function edit() {
-  input.value = initial()
-  base.value = p.task!.revision
+const canSubmit = computed(() => !p.task || ['待补充', '失败', '已完成'].includes(p.task.state))
+watch(changed, (v) => emit('dirty', v))
+function resetForm() {
+  saved.value = initial()
+  input.value = copy(saved.value)
+  base.value = p.task?.revision ?? 0
   fault.value = false
-  editing.value = true
+  editing.value = false
   error.value = ''
 }
+watch([() => p.task?.revision, changed], () => {
+  if (!p.task || base.value === p.task.revision) return
+  confirmingRevision.value = undefined
+  if (!changed.value) resetForm()
+})
+const needs = computed(() => missing(config.value, input.value))
+const output = computed(() => p.task?.results.at(selected.value - 1))
 function review() {
+  if (!canSubmit.value || sourceChanged.value) return
   error.value = !input.value.goal.trim() ? '请输入任务目标' : taskError(config.value)
-  if (!error.value) confirm.value = true
+  if (!error.value) confirmingRevision.value = p.task?.revision ?? 0
 }
 async function act(op: 'submitTask' | 'retryTask' | 'cancelTask' | 'formatTask') {
-  confirm.value = false
+  const revision = op === 'submitTask' ? confirmingRevision.value : p.task?.revision
+  if (revision === undefined || s.busy || (op !== 'submitTask' && changed.value)) return
+  confirmingRevision.value = undefined
   const target = {
     id: p.appId,
     object: id,
     channel: p.channel,
     version,
-    revision: op === 'submitTask' ? base.value : p.task!.revision,
+    revision,
   }
   const ok = await s.act({
     kind: 'agentWork',
@@ -90,15 +98,10 @@ async function act(op: 'submitTask' | 'retryTask' | 'cancelTask' | 'formatTask')
     error.value = s.notice
     return
   }
-  error.value = ''
-  editing.value = false
   selected.value = 0
   emit('dirty', false)
   if (!p.task) emit('select', id)
-  else {
-    input.value = initial()
-    base.value = p.task.revision
-  }
+  else resetForm()
 }
 </script>
 <template>
@@ -113,15 +116,32 @@ async function act(op: 'submitTask' | 'retryTask' | 'cancelTask' | 'formatTask')
       <button
         v-if="task && task.state !== '已取消' && task.state !== '已完成'"
         class="action ag-push"
-        :disabled="s.busy"
+        :disabled="s.busy || changed"
         @click="act('cancelTask')"
       >
         取消任务
       </button>
     </div>
     <p v-if="error" class="ag-warning" role="alert">{{ error }}</p>
-    <div v-if="pending" class="aw-card stack">
-      <p v-if="task && needs.length" class="ag-warning">
+    <div v-if="pending" class="aw-card stack" :inert="s.busy">
+      <div v-if="conflict && task" class="ag-warning stack" role="alert">
+        <b>另一标签已更新任务，本页修改尚未提交。</b>
+        <p class="aw-text">
+          已保存的输入 r{{ task.inputs.length }} · {{ task.inputs.at(-1)!.goal }} ·
+          {{ task.inputs.at(-1)!.list || '未提供清单' }} · {{ task.inputs.at(-1)!.format }}
+          {{ task.inputs.at(-1)!.request }}
+        </p>
+        <p v-if="task.state === '已取消'">任务已取消，可复制本页内容后新建任务。</p>
+        <p v-else-if="!canSubmit">任务执行中，完成后可核对并重新提交。</p>
+        <button
+          v-if="sourceChanged"
+          class="text-action"
+          @click="input.sourceKey = task.inputs.at(-1)!.sourceKey"
+        >
+          沿用已确认的制度
+        </button>
+      </div>
+      <p v-else-if="task && needs.length" class="ag-warning">
         待补充 · 缺少{{ needs.join('、') }}，补齐后沿用此任务。
       </p>
       <div class="ag-pairs">
@@ -165,25 +185,16 @@ async function act(op: 'submitTask' | 'retryTask' | 'cancelTask' | 'formatTask')
         <label v-if="config.steps.length > 1"
           ><input type="checkbox" v-model="fault" />模拟第二步失败</label
         >
-        <button
-          class="action ag-push"
-          v-if="editing"
-          @click="
-            () => {
-              editing = false
-              input = initial()
-            }
-          "
-        >
+        <button class="action ag-push" v-if="editing || changed" @click="resetForm">
           放弃修改
         </button>
         <button
           class="action solid"
-          :class="{ 'ag-push': !editing }"
-          :disabled="s.busy"
+          :class="{ 'ag-push': !editing && !changed }"
+          :disabled="s.busy || !canSubmit || sourceChanged"
           @click="review"
         >
-          {{ task ? '确认修改' : '提交任务' }}
+          {{ conflict ? '核对后重新提交' : task ? '确认修改' : '提交任务' }}
         </button>
       </div>
     </div>
@@ -197,12 +208,12 @@ async function act(op: 'submitTask' | 'retryTask' | 'cancelTask' | 'formatTask')
         <button
           v-if="!pending && ['失败', '已完成'].includes(task.state)"
           class="action ag-push"
-          @click="edit"
+          @click="editing = true"
         >
           修改材料
         </button>
         <button
-          v-if="task.state === '失败' && !editing"
+          v-if="task.state === '失败' && !pending"
           class="action solid"
           :disabled="s.busy"
           @click="act('retryTask')"
@@ -243,6 +254,7 @@ async function act(op: 'submitTask' | 'retryTask' | 'cancelTask' | 'formatTask')
         <button
           class="text-action ag-push"
           v-if="!selected && task.state === '已完成'"
+          :disabled="pending || s.busy"
           @click="act('formatTask')"
         >
           转为{{ output.format === '检查表' ? '分项清单' : '检查表' }}
@@ -277,12 +289,13 @@ async function act(op: 'submitTask' | 'retryTask' | 'cancelTask' | 'formatTask')
       <Evidence :source="output.source" />
     </div>
     <ConfirmBox
-      v-if="confirm"
+      v-if="confirmingRevision !== undefined"
       title="确认任务输入"
       accept="确认提交"
-      @close="confirm = false"
+      @close="confirmingRevision = undefined"
       @confirm="act('submitTask')"
       ><div class="stack">
+        <p v-if="conflict && task">将在输入 r{{ task.inputs.length }} 后新增一版，保留此前记录。</p>
         <b>{{ input.goal }}</b>
         <p>
           {{ options.find((x) => x.key === input.sourceKey)?.label || '未选制度' }} ·

@@ -129,7 +129,8 @@ async function answer(
   const binder = t.debug ? t.user : a.owner
   let basis: Source | undefined
   const supplied = new Set<string>()
-  if (follow) {
+  if (follow && intent.fact?.mode === 'invalidate') return missing
+  if (follow && intent.fact?.mode !== 'replace') {
     for (const prior of recentTurns(a, t, c.rounds)) {
       const { fact } = travelIntent(prior.question)
       if (!fact) continue
@@ -166,6 +167,10 @@ async function answer(
       if (!basis) supplied.clear()
     }
     if (!basis) return missing
+  }
+  // 当轮的完整清单独立于旧窗口，补交则需要上面已复查的同一制度依据。
+  if (follow && intent.fact) {
+    for (const name of intent.fact.items) supplied.add(name)
   }
   const preparation = q === '出行前要做哪些准备'
   const meeting = q === '如何预约会议室'

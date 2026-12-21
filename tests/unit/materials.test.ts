@@ -132,3 +132,52 @@ it('清单顺序、补交与重复项等价，撤销或否定后不沿用旧清�
     expect(read(m).answer).toContain('补充')
   }
 })
+
+it('DEV12-R1 先更正后追问，当轮及下一轮按最新明确清单回答', async () => {
+  for (const list of ['行程单和费用凭证', '费用凭证和行程单']) {
+    for (const separator of ['。', '，', '\n']) {
+      const { m } = await scenario()
+      ask(m, '2', '更正，我已经提交了' + list + separator + follow)
+      await done(m)
+      expect(read(m).answer).toContain('两项都已提交')
+      expect(read(m).sources[0]).toMatchObject({ item: 'X', v: 1, page: 12 })
+      ask(m, '3', follow)
+      await done(m)
+      expect(read(m).answer).toContain('两项都已提交')
+    }
+  }
+})
+it('DEV12-R1 同轮补交要有有效前提，撤回、假设或撤权不得肯定已交', async () => {
+  const { m, l } = await scenario()
+  ask(m, '2', '我已补交费用凭证。那缺什么？')
+  await done(m)
+  expect(read(m).answer).toContain('两项都已提交')
+  ask(m, '3', '更正，我已撤回行程单。那缺什么？')
+  await done(m)
+  expect(read(m).answer).toContain('请先补充')
+  ask(m, '4', '假如我已经提交了费用凭证和行程单。那缺哪一项？')
+  await done(m)
+  ask(m, '5', follow)
+  await done(m)
+  expect(read(m).answer).toContain('请先补充')
+  l.grants.b = 0
+  ask(m, '6', '更正，我已经提交了费用凭证和行程单。那缺哪一项？')
+  await done(m)
+  expect(read(m).answer).not.toContain('已提交')
+  expect(read(m).sources).toEqual([])
+})
+it('DEV12-R1 当前清单可单独判断，零轮窗口不继承；另问新问题也不恢复旧前提', async () => {
+  const { m, g } = await scenario()
+  ask(m, '2', '更正，我已经提交了行程单和费用凭证。可以归档了吗？')
+  await done(m)
+  ask(m, '3', follow)
+  await done(m)
+  expect(read(m).answer).toContain('两项都已提交')
+  g.versions[0].config.rounds = 0
+  ask(m, '4', '我只交了费用凭证。那缺哪一项？')
+  await done(m)
+  expect(read(m).answer).toContain('还缺行程单')
+  ask(m, '5', follow)
+  await done(m)
+  expect(read(m).answer).toContain('请先补充')
+})

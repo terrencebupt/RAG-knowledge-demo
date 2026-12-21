@@ -95,14 +95,26 @@ export function missing(c: TaskConfig, x: TaskInput) {
 }
 export function checks(source: Source, list: string): Check[] {
   // 同一分句的否定或假设可能修饰多个并列材料，不能拆开后把后项当作已提交。
-  const entries = list.split(/[，,；;。\n]/).flatMap((clause) => {
+  const entries: { text: string; uncertain: boolean }[] = []
+  for (const clause of list.split(/[，,；;。\n]/)) {
     const group = clause.replace(/\s/g, '')
+    if (!group) continue
     const uncertain = /未|没|撤|作废|假如|假设|如果|是否|[?？]|待补|不含|缺少/.test(group)
-    return group
-      .split(/、|以及|和|及/)
-      .filter(Boolean)
-      .map((text) => ({ text, uncertain }))
-  })
+    // 独立的撤回说明不占清单序号。未指名时不能把前列材料继续当作已确认。
+    if (
+      entries.length &&
+      !materials.some((name) => group.includes(name)) &&
+      /撤回|撤销|作废|未交|未提交|没交|没提交|待核实/.test(group)
+    ) {
+      const index = group.includes('前者') ? 0 : group.includes('后者') ? 1 : -1
+      if (entries.length === 2 && index >= 0) entries[index].uncertain = true
+      else for (const entry of entries) entry.uncertain = true
+      continue
+    }
+    for (const text of group.split(/、|以及|和|及/)) {
+      if (text) entries.push({ text, uncertain })
+    }
+  }
   const required = source.quote.includes('费用凭证') ? materials : materials.slice(0, 1)
   return required.map((name) => {
     const hits = entries.flatMap((v, i) => (v.text.includes(name) ? [i] : []))

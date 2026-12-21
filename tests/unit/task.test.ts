@@ -161,3 +161,27 @@ it('E37 失权来源阻断更新发布，旧版及待修改草稿保留，修正
   expect(publish()).toContain('一致')
   expect(a.versions).toEqual([original])
 })
+
+it('DEV12-R1 后置撤回、作废、单项更正与正常清单按项核实', async () => {
+  const { a, submit } = fixture()
+  await submit()
+  const source = a.tasks![0].source!
+  const statuses = (text: string) => checks(source, text).map((x) => x.status)
+  const verify = '表述不明确，需核实'
+  for (const list of [
+    '行程单、费用凭证，均已撤回。',
+    '费用凭证、行程单，均已撤回。',
+    '行程单，费用凭证，全部作废',
+    '行程单\n费用凭证\n以上两项均未提交',
+  ]) {
+    expect(statuses(list), list).toEqual([verify, verify])
+  }
+  for (const list of [
+    '行程单、费用凭证，后者已撤回',
+    '行程单、费用凭证，费用凭证已撤回',
+    '费用凭证、行程单，前者作废',
+  ]) {
+    expect(statuses(list), list).toEqual(['已提供', verify])
+  }
+  expect(statuses('行程单、费用凭证')).toEqual(['已提供', '已提供'])
+})

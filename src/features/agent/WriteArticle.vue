@@ -41,6 +41,17 @@ const latest = computed(() => p.article?.editions.at(-1))
 const current = computed(() => p.article?.editions.at(history.value - 1))
 const candidate = computed(() => p.article?.candidate)
 const base = ref(p.article?.revision ?? 0)
+// 确认框绑定打开时的命令，不能借用另一标签刚保存的修订号。
+const confirmation = ref<WritingCommand>()
+function target() {
+  return { id: p.appId, channel: p.channel, version, object: id, revision: base.value }
+}
+function reviewRevision() {
+  if (conflict.value || dirty.value || s.busy) return
+  confirmation.value = history.value
+    ? { ...target(), op: 'restore', n: history.value }
+    : { ...target(), op: 'finalize' }
+}
 const text = ref(latest.value?.parts.map((x) => x.text) ?? [])
 const saved = ref([...text.value])
 const dirty = computed(() =>
@@ -93,6 +104,10 @@ watch(
   () => p.article?.revision,
   () => {
     if (p.article && !dirty.value) load()
+    if (confirmation.value) {
+      confirmation.value = undefined
+      error.value = '另一标签已更新稿件，原确认已取消。请重新审阅后再操作。'
+    }
   },
 )
 watch(
@@ -108,38 +123,41 @@ function outline() {
   error.value = outlineError(p.config, form.value)
   if (!error.value) dialog.value = 'outline'
 }
-type Op = WritingCommand['op']
+type Op = Exclude<WritingCommand['op'], 'restore' | 'finalize'>
 async function act(op: Op, paragraph = '') {
   dialog.value = ''
   if (s.busy) return
-  const target = { id: p.appId, channel: p.channel, version, object: id, revision: base.value }
+  const currentTarget = target()
   const attempt = p.article?.attempt ?? 0
   if (op === 'accept' && invalid.value) return
   if (op === 'rewrite') expected.value = attempt + 1
   let command: WritingCommand
   switch (op) {
     case 'compose':
-      command = { ...target, op, outline: form.value }
+      command = { ...currentTarget, op, outline: form.value }
       break
     case 'saveArticle':
-      command = { ...target, op, texts: text.value }
-      break
-    case 'restore':
-      command = { ...target, op, n: history.value }
+      command = { ...currentTarget, op, texts: text.value }
       break
     case 'rewrite':
-      command = { ...target, op, request: request.value, attempt }
+      command = { ...currentTarget, op, request: request.value, attempt }
       break
     case 'confirmSource':
-      command = { ...target, op, paragraph }
+      command = { ...currentTarget, op, paragraph }
       break
     case 'reject':
     case 'accept':
-      command = { ...target, op, attempt }
+      command = { ...currentTarget, op, attempt }
       break
     default:
-      command = { ...target, op }
+      command = { ...currentTarget, op }
   }
+  await submit(command)
+}
+async function submit(command?: WritingCommand) {
+  if (!command || s.busy) return
+  confirmation.value = undefined
+  const { op } = command
   const ok = await s.act({ kind: 'agentWork', command })
   if (!ok) {
     error.value = s.notice
@@ -217,7 +235,7 @@ async function act(op: Op, paragraph = '') {
             v{{ e.n }} · {{ e.final ? '定稿' : e.reason }}
           </option>
         </select>
-        <button v-if="history" class="action" @click="dialog = 'restore'">恢复此版</button>
+        <button v-if="history" class="action" @click="reviewRevision">恢复此版</button>
         <button v-else-if="latest.final && !conflict" class="action" @click="act('reopen')">
           再次编辑
         </button>
@@ -247,7 +265,7 @@ async function act(op: Op, paragraph = '') {
             :disabled="
               dirty || s.busy || !!candidate || !!conflict || current.parts.some((x) => x.pending)
             "
-            @click="dialog = 'finalize'"
+            @click="reviewRevision"
           >
             定稿
           </button>
@@ -374,12 +392,16 @@ async function act(op: Op, paragraph = '') {
       >未保存的编辑将被清除。</ConfirmBox
     >
     <ConfirmBox
-      v-if="dialog === 'restore' || dialog === 'finalize'"
-      :title="dialog === 'restore' ? '恢复历史稿？' : '确认定稿？'"
-      :accept="dialog === 'restore' ? '确认恢复' : '确认定稿'"
-      @close="dialog = ''"
-      @confirm="act(dialog === 'restore' ? 'restore' : 'finalize')"
-      >将保存一个新修订，原有历史保持不变。</ConfirmBox
+      v-if="confirmation"
+      :title="confirmation.op === 'restore' ? '恢复历史稿？' : '确认定稿？'"
+      :accept="confirmation.op === 'restore' ? '确认恢复' : '确认定稿'"
+      @close="confirmation = undefined"
+      @confirm="submit(confirmation)"
+      >{{
+        confirmation.op === 'restore'
+          ? '将恢复 v' + confirmation.n
+          : '将定稿 v' + confirmation.revision
+      }}，保存为新修订，原有历史保持不变。</ConfirmBox
     >
   </div>
 </template>

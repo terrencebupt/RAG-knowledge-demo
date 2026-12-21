@@ -113,3 +113,25 @@ it('B24 正式稿件首次定稿计一次，恢复再定稿和预览不会增加
   }
   expect(agents(m).flatMap((a) => a.turns)).toEqual([])
 })
+
+it('DEV12-R1 旧定稿或恢复命令到达事务时已过期，不产生修订和计次', async () => {
+  const { m, w, key } = await fixture()
+  const stale = key()
+  await applyWork(m, noStore, 'b', {
+    ...key(),
+    op: 'saveArticle',
+    texts: ['未审核', w.editions[0].parts[1].text],
+  })
+  for (const command of [
+    { ...stale, op: 'finalize' as const },
+    { ...stale, op: 'restore' as const, n: 1 },
+  ]) {
+    await expect(applyWork(m, noStore, 'b', command)).rejects.toThrow(/稿件已更新/)
+  }
+  const uses = () => agentView(m, 'b').find((x) => x.id === 'W')!.uses
+  expect(w.editions).toHaveLength(2)
+  expect(uses()).toBe(0)
+  await applyWork(m, noStore, 'b', { ...key(), op: 'finalize' })
+  expect(w.editions.at(-1)?.final).toBe(true)
+  expect(uses()).toBe(1)
+})

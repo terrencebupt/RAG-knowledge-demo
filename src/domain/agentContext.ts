@@ -33,6 +33,7 @@ const archiveRule =
   /^(?:这次|本次)?(?:需要提交哪些归档材料|归档(?:要交什么|需要哪些材料|要提交什么材料|需要提交什么))$/
 const sufficiency =
   /^(?:(?:如果|假设|假如|要是|如果说)?(?:我|本人)?(?:只|仅)(?:交|提交|上交)了?行程单)(?:这样)?(?:就)?(?:够了?|可以了?)吗$/
+const missingQuestion = /^(?:那|还|我|那么)*(?:缺哪一项|缺什么|缺什么材料)$/
 export function travelIntent(text: string) {
   const raw = text.trim().replace(/[^\S\n]/g, '')
   const normalized = raw.replace(/[\s?？。！!,，、;；]/g, '')
@@ -40,13 +41,19 @@ export function travelIntent(text: string) {
   const suffix = raw.match(
     /(?:这次|本次)?(?:需要提交哪些归档材料|归档(?:要交什么|需要哪些材料|要提交什么材料|需要提交什么))[?？。！!]*$/,
   )
-  const fact = change(suffix ? raw.slice(0, suffix.index).replace(/[,，。!！;；\n]+$/, '') : raw)
+  // 先识别末尾的问题，再判断前面的陈述，避免句末问号吞掉整轮更正。
+  const tail = raw.match(/[,，。!！;；\n]([^,，。!！;；\n?？]+)[?？。！!]*$/)
+  const asksMissing = !!tail && missingQuestion.test(tail[1])
+  const separateQuestion = tail && /^[。!！;；\n]/.test(tail[0]) && /[?？]$/.test(raw)
+  const question = suffix ?? (asksMissing || separateQuestion ? tail : undefined)
+  const statement = question ? raw.slice(0, question.index).replace(/[,，。!！;；\n]+$/, '') : raw
+  const fact = change(statement)
   const reverse = sufficiency.test(normalized)
   return {
     fact,
     reverse,
     archive: !!suffix || rule || reverse || (!!fact && fact.mode !== 'invalidate'),
-    follow: /^(?:那|还|我|那么)*(?:缺哪一项|缺什么|缺什么材料)$/.test(normalized),
+    follow: missingQuestion.test(normalized) || (asksMissing && !!fact),
   }
 }
 
