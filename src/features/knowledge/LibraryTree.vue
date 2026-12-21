@@ -16,6 +16,8 @@ import {
   HardDrive,
   ScanSearch,
   CodeXml,
+  ChartColumn,
+  HeartPulse,
 } from 'lucide-vue-next'
 import { ancestors, available, itemPath, type LibraryView } from '../../domain/knowledge'
 import MoreMenu from './MoreMenu.vue'
@@ -92,13 +94,20 @@ function search() {
         ></template
       >
       <RouterLink
-        v-if="library.sample && library.type === '通用知识库'"
         class="entry"
-        :to="base + '/health'"
-        >知识健康</RouterLink
+        :class="{ 'router-link-active': route.path.includes('/analysis/') }"
+        :to="base + '/analysis/visits'"
+        ><ChartColumn />知识分析</RouterLink
       >
       <RouterLink class="entry" :to="base + '/setting'"><Settings />基础配置</RouterLink>
     </template>
+    <RouterLink
+      v-if="library.level >= 4 && !library.personal && library.type === '通用知识库'"
+      class="entry"
+      :class="{ 'router-link-active': route.path.includes('/health') }"
+      :to="base + '/health'"
+      ><HeartPulse />知识健康</RouterLink
+    >
     <div v-if="library.type === '数据库直连'" class="tree-rows">
       <RouterLink class="entry" :to="base + '/db-home'"><Files />数据模型</RouterLink>
     </div>

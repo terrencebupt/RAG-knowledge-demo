@@ -45,23 +45,12 @@ function create(label: string) {
 }
 const base = computed(() => '/knowledge/' + props.library.id)
 const notice = ref('')
-const cited = computed(() => docs.value.some((d) => d.id === 'X') && props.library.id === 'A')
 const success = computed(() => docs.value.filter((i) => i.process === '处理完成').length)
 const failures = computed(() => docs.value.filter((i) => i.process === '处理失败').length)
-const parsed = computed(
-  () => docs.value.filter((i) => !i.versions || !!i.versions.at(-1)?.count).length,
-)
-const metrics = computed(() => {
-  const total = docs.value.length
-  const shown = props.library.id === 'A' && props.library.level >= 5
-  return [
-    total,
-    shown ? (cited.value ? 2 : 0) : '—',
-    shown ? Number(cited.value) : '—',
-    shown && total ? Math.round((Number(cited.value) * 100) / total) + '%' : '—',
-    total ? Math.round((100 * parsed.value) / total) + '%' : '—',
-  ]
-})
+const metrics = computed(() => [
+  docs.value.length,
+  ...(s.data?.metrics[props.library.id] ?? ['—', '—', '—', '—']),
+])
 async function task() {
   const ok = await change(props.library, { op: props.library.task ? 'finish' : 'sync' })
   if (ok) dialog.value = ''
@@ -129,7 +118,8 @@ function folder() {
         </div>
       </div>
       <div class="caption">
-        处理成功 {{ success }}　失败 {{ failures }}　 ·　{{ capacity(library) }}　 ·　样例统计
+        处理成功 {{ success }}　失败 {{ failures }}　 ·　{{ capacity(library) }}　
+        ·　正式问答与文档统计
       </div>
     </section>
     <div v-if="library.task" class="subtle line">

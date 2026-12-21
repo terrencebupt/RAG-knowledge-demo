@@ -22,7 +22,9 @@ const { task, taskId, removeType, removing, selected, remove, issue } = props.to
         <dt>更新时间</dt>
         <dd>{{ task.at }}</dd>
       </dl>
-      <RouterLink v-if="task.path" class="action" :to="task.path">查看关联文档</RouterLink>
+      <RouterLink v-if="task.path" class="action" :to="task.path">{{
+        task.task.issuePath ? '处理治理问题' : '查看关联文档'
+      }}</RouterLink>
       <p class="caption">任务状态由来源模块更新，查看详情不会完成任务。</p>
     </div>
   </SurfaceLayer>

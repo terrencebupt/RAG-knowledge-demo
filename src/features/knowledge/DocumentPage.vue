@@ -356,7 +356,14 @@ function subpage(suffix: string) {
           ><strong>{{ v.submission?.title ?? v.title }}</strong
           ><span class="push">{{ v.admission }}</span>
         </div>
-        <span
+        <div v-if="v.review" class="stack">
+          <strong>{{ v.policy }}</strong
+          ><span v-for="line in [...v.review.results, ...v.review.records]" :key="line">{{
+            line
+          }}</span
+          ><span v-if="v.reason">{{ v.reason }}</span>
+        </div>
+        <span v-else
           >{{ v.policy }}　·　{{
             v.admission === '免准入'
               ? '未配置审核节点'

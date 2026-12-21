@@ -49,7 +49,22 @@ import {
   settleWork,
   type WorkCommand,
 } from './agentWork'
+import { govern, governanceView, governanceDue, type GovernanceCommand } from './governance'
+import { analysis, example, table, type Tab, type Filters } from '../domain/analysis'
+export function readAnalysis(ctx: Context, id: string, tab: Tab, filters: Filters, sample: string) {
+  return transact('readonly', async (m) => {
+    validate(m, ctx)
+    const lib = m.knowledge.libraries.find((l) => l.id === id)
+    if (!lib) throw Error('知识库不可用')
+    const live = analysis(m, lib, ctx.role)
+    return {
+      access: m.knowledge.accessRevision,
+      ...table(sample ? example(sample === '21') : live, tab, filters),
+    }
+  })
+}
 export type Action =
+  | { kind: 'governance'; command: GovernanceCommand }
   | { kind: 'agentWork'; command: WorkCommand }
   | { kind: 'agent'; command: AgentCommand }
   | { kind: 'execution'; command: Control }
@@ -92,6 +107,7 @@ export const snapshot = (role: Role, paused?: ReadonlySet<string>) =>
     const allowed = m.sessions[role].active
     const w = m.workspace!
     const knowledge = kbView(m.knowledge, allowed ? role : 'c')
+    const governance = governanceView(m, allowed ? role : 'c')
     const keys = new Set(
       knowledge.libraries.flatMap((l) =>
         l.items.filter((i) => available(l, i)).map((i) => l.id + '/' + i.id),
@@ -102,11 +118,22 @@ export const snapshot = (role: Role, paused?: ReadonlySet<string>) =>
       studio: project(m.studio!, allowed ? role : 'c', knowledge.libraries),
       board: w.boards[role] ?? initialBoard(role),
       visits: (w.visits[role] ?? []).filter((v) => keys.has(v.key)),
-      todos: w.tasks.filter((t) => allowed && inScope(t, role, 'all')),
+      governance: governance.rows,
+      metrics: Object.fromEntries(
+        m.knowledge.libraries
+          .filter(
+            (l) =>
+              l.state === '使用中' &&
+              knowledge.libraries.some((k) => k.id === l.id && k.level >= 5),
+          )
+          .map((l) => [l.id, analysis(m, l, role).metrics]),
+      ),
+      todos: [...w.tasks, ...governance.tasks].filter((t) => allowed && inScope(t, role, 'all')),
       context: { epoch: m.epoch, role, session: m.sessions[role].revision },
       active: allowed,
       seq: m.seq,
       due: Math.min(
+        governanceDue(m).next,
         nextAnswer(m, paused),
         pendingWork(m, Infinity, paused).reduce((n, k) => Math.min(n, k.due), Infinity),
         m.studio!.jobs.reduce((next, j) => Math.min(next, wakeAt(j)), nextJob(m)),
@@ -203,6 +230,7 @@ export async function execute(ctx: Context, a: Action) {
     else if (
       a.kind !== 'login' &&
       a.kind !== 'logout' &&
+      a.kind !== 'governance' &&
       a.kind !== 'knowledge' &&
       a.kind !== 'execution' &&
       a.kind !== 'agentWork' &&
@@ -216,6 +244,12 @@ export async function execute(ctx: Context, a: Action) {
       requireRole('a')
     let message = ''
     switch (a.kind) {
+      case 'governance': {
+        const result = govern(m, ctx.role, JSON.parse(JSON.stringify(a.command)))
+        await audit('governance.' + a.command.intent.op)
+        m.seq++
+        return result
+      }
       case 'agentWork': {
         const msg = await applyWork(m, t, ctx.role, JSON.parse(JSON.stringify(a.command)))
         await audit('agent.' + a.command.op)
@@ -437,9 +471,10 @@ export async function tick(ctx: Context, paused = new Set<string>()) {
   const { changed, work, pending } = await transact('readwrite', async (m, t) => {
     validate(m, ctx)
     const now = Date.now()
-    const changed = await processDue(m, t, now)
+    const changed = governanceDue(m, now).changed
+    const documentsChanged = await processDue(m, t, now)
     return {
-      changed,
+      changed: changed || documentsChanged,
       work: take(m, worker),
       pending: [...pendingAnswers(m, now, paused), ...pendingWork(m, now, paused)],
     }

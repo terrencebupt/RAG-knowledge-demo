@@ -51,17 +51,19 @@ export const routes: RouteRecordRaw[] = [
       label,
       path,
       'main',
-      path === '/agent'
-        ? () => import('../features/agent/List.vue')
-        : path === '/home'
-          ? () => import('../features/HomePage.vue')
-          : path === '/knowledge'
-            ? list
-            : path === '/flow'
-              ? () => import('../features/flow/FlowList.vue')
-              : path === '/workbench'
-                ? () => import('../features/workbench/WorkbenchPage.vue')
-                : directory,
+      path === '/knowledge-health/analytics'
+        ? () => import('../features/governance/Dashboard.vue')
+        : path === '/agent'
+          ? () => import('../features/agent/List.vue')
+          : path === '/home'
+            ? () => import('../features/HomePage.vue')
+            : path === '/knowledge'
+              ? list
+              : path === '/flow'
+                ? () => import('../features/flow/FlowList.vue')
+                : path === '/workbench'
+                  ? () => import('../features/workbench/WorkbenchPage.vue')
+                  : directory,
     ),
   ),
   route('/inbox', '站内信', '/inbox'),
@@ -124,7 +126,15 @@ export const routes: RouteRecordRaw[] = [
       route(library + '/' + suffix, title, '/knowledge', 'library', inside),
     ),
   route(library + '/:item/preview', '文档预览', '/knowledge', 'library', inside),
-  route(library + '/health/issues', '待处理任务', '/knowledge', 'library'),
+  ...[
+    ['health/issues', '待处理任务'],
+    ['health/admission', '知识准入'],
+    ['health/inspection', '质检计划'],
+    ['analysis/chunks', '知识点统计'],
+    ['analysis/organizations', '组织机构统计'],
+    ['analysis/uploads', '文件上传日志统计'],
+    ['analysis/external', '外部文件状态统计'],
+  ].map(([path, title]) => route(library + '/' + path, title, '/knowledge', 'library', inside)),
   route(
     '/flow/operator',
     '算子配置',

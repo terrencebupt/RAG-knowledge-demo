@@ -64,6 +64,13 @@ export type Run = {
   until: number
 }
 export type Meta = {
+  transfers?: {
+    library: string
+    parent: string
+    target?: string
+    record: import('./analysis').Upload
+  }[]
+  governance?: Record<string, import('./governance').Health>
   agents?: import('./agents').Agent[]
   studio?: import('./pipeline').Studio
   workspace?: import('./workbench').Workspace

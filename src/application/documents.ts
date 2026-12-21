@@ -9,6 +9,8 @@ import {
   qaError,
   seededParts,
   sizeOf,
+  sizeText,
+  until,
   startAttempt,
   validPeriod,
   type Part,
@@ -37,6 +39,13 @@ export type DocumentIntent =
       files: Upload[]
       target?: string
       workflow?: { id: string; n: number }
+    }
+  | {
+      op: 'transferFailure'
+      item?: string
+      parent: string
+      workflow: boolean
+      files: { name: string; size: number }[]
     }
   | { op: 'retry' | 'cancel'; item: string; run: string }
   | { op: 'reprocess'; item: string }
@@ -91,8 +100,26 @@ function directory(
   }
   return parent
 }
-function begin(i: Item, v: Version, who: Role, now: number) {
-  if (i.versions?.at(-1)?.held || i.versions?.at(-1)?.due) throw Error('请先结束当前处理任务')
+function begin(m: Meta, l: Library, i: Item, v: Version, who: Role, now: number) {
+  const previous = i.versions?.at(-1)
+  if (previous?.stage === '等待准入' && previous.end && until(previous.end) <= now) {
+    previous.admission = previous.stage = '已驳回'
+    previous.reason = attempt(previous)!.result = '提交已过期，已由新版本替代'
+    previous.reviewed = beijing(now)
+  }
+  if (previous?.stage === '等待准入' || previous?.held || previous?.due)
+    throw Error('请先结束当前处理任务')
+  const policy = m.governance?.[l.id]?.policy
+  if (v.review) {
+    delete v.review
+    v.admission = '免准入'
+    v.policy = '默认策略 · 免审'
+  }
+  if (policy?.enabled) {
+    v.review = { ...policy, reviewers: [...policy.reviewers], node: 0, records: [], results: [] }
+    v.policy = policy.policy
+    v.admission = '未提交'
+  }
   v.submission = {
     title: v.title,
     start: v.start,
@@ -144,6 +171,34 @@ export async function applyDocument(m: Meta, t: WriteTable, who: Role, command: 
   }
   if (l.revision !== command.revision) throw Error(conflict)
   if (libraryLevel(l, who) < 4) throw Error('编辑权限不足')
+  if (x.op === 'transferFailure') {
+    const parent = l.items.find((i) => i.id === x.parent)
+    if (
+      x.item
+        ? !item || !writable(l, item, who)
+        : x.parent !== '0' && (!parent || !writable(l, parent, who))
+    )
+      throw Error('目标不可写')
+    for (const f of x.files)
+      (m.transfers ??= []).unshift({
+        library: l.id,
+        parent: x.parent,
+        target: x.item,
+        record: {
+          at,
+          id: crypto.randomUUID(),
+          user: editor,
+          source: x.workflow ? '知识加工' : '知识库',
+          file: f.name,
+          type: f.name.split('.').at(-1)!,
+          size: sizeText(f.size),
+          status: '失败',
+          reason: '传输中断',
+          external: false,
+        },
+      })
+    return '已记录传输中断'
+  }
   if (x.op === 'purge') {
     if (!item || item.kind === 'folder' || item.state !== '已删除' || itemLevel(l, item, who) < 5)
       throw Error('无法彻底移除')
@@ -206,7 +261,8 @@ export async function applyDocument(m: Meta, t: WriteTable, who: Role, command: 
         fault: u.fault,
         attempts: [],
       }
-      begin(i, v, who, now)
+      v.upload = true
+      begin(m, l, i, v, who, now)
       const id = key(m, l, i, n)
       await t('files').add(u.file, id)
       await t('versions').add({ text: u.text, pending: u.parts }, id)
@@ -246,7 +302,9 @@ export async function applyDocument(m: Meta, t: WriteTable, who: Role, command: 
         count: 0,
         admission: v.admission === '免准入' ? '免准入' : '未提交',
       }
-      begin(item, next, who, now)
+      delete next.flowJob
+      next.upload = false
+      begin(m, l, item, next, who, now)
       await t('versions').add(
         { text, pending: source.format === 'pdf' ? parts : splitText(text, l.config) },
         key(m, l, item, next.n),
@@ -272,7 +330,9 @@ export async function applyDocument(m: Meta, t: WriteTable, who: Role, command: 
         count: 0,
         admission: v.admission === '免准入' ? '免准入' : '未提交',
       }
-      begin(item, next, who, now)
+      delete next.flowJob
+      next.upload = false
+      begin(m, l, item, next, who, now)
       await t('versions').add(
         { text: x.parts.map((p) => p.text).join('\n\n'), pending: x.parts },
         key(m, l, item, next.n),

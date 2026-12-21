@@ -106,7 +106,13 @@ const permitted = computed(() => {
     (route.params.folder || /\/(analyze|map-index|recycle|home\/edit)$/.test(route.path))
   )
     return false
-  if (lib.type !== '通用知识库' && route.path.includes('/health')) return false
+  if (route.path.includes('/health')) {
+    const row = session.data?.governance.find((r) => r.id === lib.id)
+    if (!row) return false
+    if (route.path.endsWith('/issues') || route.path.endsWith('/health')) return true
+    if (route.path.endsWith('/admission')) return lib.level >= 4
+    return row.manage
+  }
   if (item.value?.table || item.value?.versions?.length === 0)
     return route.path.endsWith('/preview')
   if (route.params.item)

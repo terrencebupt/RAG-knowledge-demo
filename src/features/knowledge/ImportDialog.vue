@@ -157,6 +157,22 @@ async function submit() {
   }
   const scenario = fault.value
   if (scenario === '传输') {
+    if (
+      !(await documentAction(
+        props.library,
+        {
+          op: 'transferFailure',
+          item: (props.target ?? update.value)?.id,
+          parent: props.parent,
+          workflow: !!workflow.value,
+          files: rows.value.map((r) => ({ name: r.file.name, size: r.file.size })),
+        },
+        revision,
+      ))
+    ) {
+      error.value = s.notice
+      return
+    }
     error.value = '传输中断，未保存原件。请切换处理场景后重试'
     return
   }
@@ -354,7 +370,12 @@ const visible = computed(() => current.value?.result?.preview ?? [])
           <option value="解析">首次解析失败</option>
           <option value="发布">首次发布失败</option>
         </select>
-        <label><input v-model="review" type="checkbox" /> 模拟单节点复核</label>
+        <span
+          v-if="s.data?.governance.find((r) => r.id === library.id)?.policy.enabled"
+          class="caption"
+          >按库内准入策略审批</span
+        >
+        <label v-else><input v-model="review" type="checkbox" /> 模拟单节点复核</label>
       </div>
       <div class="stack" v-if="canUseFlow">
         <label class="label"

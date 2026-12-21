@@ -5,8 +5,21 @@ export const batchMax = 100 * MB
 export type Part = { page: number; text: string }
 export type Period = { start: string; end: string }
 export type Stage =
-  '待处理' | '解析中' | '已解析' | '等待准入' | '发布中' | '处理完成' | '处理失败' | '已取消'
+  | '待处理'
+  | '解析中'
+  | '已解析'
+  | '等待准入'
+  | '发布中'
+  | '处理完成'
+  | '处理失败'
+  | '已取消'
+  | '已驳回'
+export const policies = ['标准复核', '自动拦截']
+export type Policy = { enabled: boolean; policy: string; reviewers: Role[] }
+export type Review = Policy & { node: number; results: string[]; records: string[] }
 export type Version = Period & {
+  review?: Review
+  upload?: boolean
   flowJob?: string
   held?: boolean
   n: number
@@ -158,6 +171,39 @@ export function startAttempt(v: Version, actor: Role, now: number) {
   v.due = now + 900
   delete v.reason
 }
+export function conclude(v: Version, reason: string, now: number) {
+  v.reviewed = beijing(now)
+  if (reason) {
+    v.admission = v.stage = '已驳回'
+    attempt(v)!.result = v.reason = reason
+    delete v.due
+  } else {
+    v.admission = '已准入'
+    v.stage = '发布中'
+    v.due = now + 600
+  }
+}
+export function evaluate(v: Version, now: number) {
+  const r = v.review!
+  const text = [
+    v.title,
+    v.note,
+    v.submission?.metadata,
+    ...(v.submission?.labels ?? []),
+    ...Object.values(v.submission?.attributes ?? {}),
+  ].join(' ')
+  const reject = text.includes('禁止入库')
+  r.results = ['自动驳回 · 禁止入库 · ' + (reject ? '命中' : '未命中')]
+  if (r.policy === policies[0])
+    r.results.push('人工复核 · 复核 · ' + (text.includes('复核') ? '命中' : '未命中'))
+  if (reject) conclude(v, '命中禁止入库规则', now)
+  else if (!r.reviewers.length) conclude(v, '', now)
+  else {
+    v.stage = '等待准入'
+    v.admission = '待审核'
+    delete v.due
+  }
+}
 export function advance(v: Version, id: string, now: number) {
   const run = attempt(v)
   if (!run || id !== run.id || !v.due || v.due > now) return false
@@ -174,7 +220,8 @@ export function advance(v: Version, id: string, now: number) {
   } else if (v.stage === '待处理') v.stage = '解析中'
   else if (v.stage === '解析中') v.stage = '已解析'
   else if (v.stage === '已解析') {
-    if (v.admission === '免准入') v.stage = '发布中'
+    if (v.review) evaluate(v, now)
+    else if (v.admission === '免准入') v.stage = '发布中'
     else {
       v.stage = '等待准入'
       v.admission = '待审核'

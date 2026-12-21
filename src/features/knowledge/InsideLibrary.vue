@@ -6,6 +6,8 @@ import LibraryHome from './LibraryHome.vue'
 import FolderPage from './FolderPage.vue'
 import BasicSettings from './BasicSettings.vue'
 import AccessEditor from './AccessEditor.vue'
+const Health = defineAsyncComponent(() => import('../governance/Health.vue'))
+const Analysis = defineAsyncComponent(() => import('../governance/Analysis.vue'))
 const TablePage = defineAsyncComponent(() => import('./TablePage.vue'))
 const ConnectionPage = defineAsyncComponent(() => import('./ConnectionPage.vue'))
 const AnalyzePage = defineAsyncComponent(() => import('./AnalyzePage.vue'))
@@ -21,8 +23,10 @@ const route = useRoute()
 <template>
   <template v-if="!lib"><Article v-if="route.params.item" /><Directory v-else /></template>
   <div v-else class="kb">
+    <Health v-if="route.path.includes('/health')" :library="lib" />
+    <Analysis v-else-if="route.path.includes('/analysis/')" :library="lib" />
     <ConnectionPage
-      v-if="lib.type === '数据库直连' && /\/(db-home|home)$/.test(route.path)"
+      v-else-if="lib.type === '数据库直连' && /\/(db-home|home)$/.test(route.path)"
       :library="lib"
     />
     <AnalyzePage v-else-if="route.path.endsWith('/analyze') && lib.config" :library="lib" />

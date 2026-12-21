@@ -32,6 +32,7 @@ export const processes = [
   '处理完成',
   '处理失败',
   '已取消',
+  '已驳回',
 ]
 export const widgets = ['快捷入口', '动态', '热门文档', '热门应用'] as const
 export const layouts = ['通栏一列', '主次 2∶1', '侧重 1∶2', '双栏等宽', '三栏等宽']
@@ -331,7 +332,7 @@ export function kbView(k: Knowledge, who: Role, day = beijing()) {
         access < 4 && live && item.versions
           ? {
               ...item,
-              versions: [live],
+              versions: [{ ...live, review: undefined }],
               name: live.title,
               start: live.start,
               end: live.end,

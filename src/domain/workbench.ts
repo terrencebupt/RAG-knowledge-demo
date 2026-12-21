@@ -34,6 +34,7 @@ export type Task = {
   status: '待处理' | '已完成'
   at: string
   key?: string
+  issuePath?: string
 }
 export type Workspace = {
   boards: Partial<Record<Role, Board>>
@@ -316,7 +317,7 @@ export function project(libraries: LibraryView[], role: Role, visits: Visit[], t
       author: t.initiator,
       updated: t.at,
       at: t.at,
-      path: t.key ? (byKey.get(t.key)?.path ?? '') : '',
+      path: t.issuePath ?? (t.key ? (byKey.get(t.key)?.path ?? '') : ''),
       task: t,
     }))
     .sort((a, b) => b.at.localeCompare(a.at) || a.key.localeCompare(b.key))
