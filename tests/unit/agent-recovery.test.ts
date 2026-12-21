@@ -300,13 +300,21 @@ it('R1 负评分类换序幂等，并发领取、越权完成、重开与改评�
   const cmd = { op: 'process' as const, id: 'G', turn: '1', revision: 1, note: '' }
   applyAgent(m, 'a', cmd)
   expect(() => applyAgent(m, 'editor', cmd)).toThrow()
-  expect(() => applyAgent(m, 'editor', { ...cmd, revision: 2, note: '越权' })).toThrow()
-  applyAgent(m, 'a', { ...cmd, revision: 2, note: '核实' })
-  applyAgent(m, 'editor', { ...cmd, revision: 3 })
+  expect(() =>
+    applyAgent(m, 'editor', {
+      ...cmd,
+      revision: 2,
+      action: '完成处理',
+      reason: '资料范围',
+      note: '越权',
+    }),
+  ).toThrow()
+  applyAgent(m, 'a', { ...cmd, revision: 2, action: '完成处理', reason: '资料范围', note: '核实' })
+  applyAgent(m, 'editor', { ...cmd, revision: 3, action: '重开', note: '复查' })
   applyAgent(m, 'b', { ...rate, revision: 4 })
   applyAgent(m, 'b', { ...negative, revision: 5, note: '补充意见' })
   expect(read(m).feedback).toMatchObject({ id, at: 1200, revision: 6, status: '待处理' })
-  expect(read(m).feedback!.log).toHaveLength(3)
+  expect(read(m).feedback!.log).toHaveLength(6)
   expect(read(m).feedback!.handler).toBeUndefined()
 })
 

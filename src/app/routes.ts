@@ -51,19 +51,21 @@ export const routes: RouteRecordRaw[] = [
       label,
       path,
       'main',
-      path === '/knowledge-health/analytics'
-        ? () => import('../features/governance/Dashboard.vue')
-        : path === '/agent'
-          ? () => import('../features/agent/List.vue')
-          : path === '/home'
-            ? () => import('../features/HomePage.vue')
-            : path === '/knowledge'
-              ? list
-              : path === '/flow'
-                ? () => import('../features/flow/FlowList.vue')
-                : path === '/workbench'
-                  ? () => import('../features/workbench/WorkbenchPage.vue')
-                  : directory,
+      ['/operation/feedback-analysis', '/operation/feedback', '/operation/history'].includes(path)
+        ? () => import('../features/operations/Operations.vue')
+        : path === '/knowledge-health/analytics'
+          ? () => import('../features/governance/Dashboard.vue')
+          : path === '/agent'
+            ? () => import('../features/agent/List.vue')
+            : path === '/home'
+              ? () => import('../features/HomePage.vue')
+              : path === '/knowledge'
+                ? list
+                : path === '/flow'
+                  ? () => import('../features/flow/FlowList.vue')
+                  : path === '/workbench'
+                    ? () => import('../features/workbench/WorkbenchPage.vue')
+                    : directory,
     ),
   ),
   route('/inbox', '站内信', '/inbox'),

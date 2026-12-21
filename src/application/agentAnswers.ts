@@ -116,8 +116,9 @@ async function answer(
   a: Agent,
   t: Turn,
   c: Config,
-  result: Pick<Turn, 'candidates' | 'context' | 'sources' | 'conflict'>,
+  result: Pick<Turn, 'candidates' | 'context' | 'sources' | 'conflict' | 'retrieved'>,
 ) {
+  result.retrieved = false
   if (!c.rag) return '检索已关闭，本地模拟没有可用的独立回答。'
   if (c.kms !== '' || c.qms !== '') return '暂无该参数组合的演示结果'
   const q = normalize(t.question)
@@ -175,6 +176,7 @@ async function answer(
   const preparation = q === '出行前要做哪些准备'
   const meeting = q === '如何预约会议室'
   const archive = follow || intent.archive
+  result.retrieved = true
   const hits: Source[] = []
   let hasDocuments = false
   for (const l of m.knowledge.libraries) {
@@ -365,6 +367,7 @@ export function clearResult(t: Turn, state: '已停止' | '失败' | '等待中'
   t.due = 0
   t.fault = fault
   t.answer = ''
+  delete t.retrieved
   delete t.conflict
   delete t.answerId
   delete t.feedback
@@ -392,7 +395,7 @@ export async function finishAttempt(m: Meta, table: WriteTable, key: AnswerAttem
   const { a, t } = current
   if (t.fault || !mayAnswer(m, a, t)) return failAnswer(m, key)
   // 不将候选或部分结果写入等待中的原轮次。停止或新尝试先到时丢弃旧计算。
-  const draft: Pick<Turn, 'candidates' | 'context' | 'sources' | 'conflict'> = {
+  const draft: Pick<Turn, 'candidates' | 'context' | 'sources' | 'conflict' | 'retrieved'> = {
     candidates: [],
     context: [],
     sources: [],

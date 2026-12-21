@@ -197,6 +197,7 @@ export type Feedback = {
   handler?: Role
 }
 export type Turn = {
+  retrieved?: boolean
   conflict?: boolean
   sessionRevision?: number
   id: string

@@ -51,6 +51,13 @@ import {
 } from './agentWork'
 import { govern, governanceView, governanceDue, type GovernanceCommand } from './governance'
 import { analysis, example, table, type Tab, type Filters } from '../domain/analysis'
+import { operationView, processOperation, type OperationCommand } from './operations'
+export function readOperations(ctx: Context, sample: string) {
+  return transact('readonly', async (m) => {
+    validate(m, ctx)
+    return operationView(m, ctx.role, sample)
+  })
+}
 export function readAnalysis(ctx: Context, id: string, tab: Tab, filters: Filters, sample: string) {
   return transact('readonly', async (m) => {
     validate(m, ctx)
@@ -64,6 +71,7 @@ export function readAnalysis(ctx: Context, id: string, tab: Tab, filters: Filter
   })
 }
 export type Action =
+  | { kind: 'operation'; command: OperationCommand }
   | { kind: 'governance'; command: GovernanceCommand }
   | { kind: 'agentWork'; command: WorkCommand }
   | { kind: 'agent'; command: AgentCommand }
@@ -230,6 +238,7 @@ export async function execute(ctx: Context, a: Action) {
     else if (
       a.kind !== 'login' &&
       a.kind !== 'logout' &&
+      a.kind !== 'operation' &&
       a.kind !== 'governance' &&
       a.kind !== 'knowledge' &&
       a.kind !== 'execution' &&
@@ -244,6 +253,12 @@ export async function execute(ctx: Context, a: Action) {
       requireRole('a')
     let message = ''
     switch (a.kind) {
+      case 'operation': {
+        const result = processOperation(m, ctx.role, JSON.parse(JSON.stringify(a.command)))
+        await audit('operation.' + a.command.action)
+        m.seq++
+        return result
+      }
       case 'governance': {
         const result = govern(m, ctx.role, JSON.parse(JSON.stringify(a.command)))
         await audit('governance.' + a.command.intent.op)

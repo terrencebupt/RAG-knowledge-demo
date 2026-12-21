@@ -49,7 +49,9 @@ const groups = computed(() => ({
         : []
       : ['对话调试', ...(manage.value ? ['成员管理'] : []), '聊天历史', '反馈历史'],
 }))
-const page = ref<string>('基础配置'),
+const page = ref<string>(
+    route.query.section === '对话调试' && app.value?.kind === '对话' ? '对话调试' : '基础配置',
+  ),
   debug = computed(() => page.value === '对话调试')
 const editable = computed(
   () => sections.value.some((x) => x === page.value) || page.value === '成员管理',

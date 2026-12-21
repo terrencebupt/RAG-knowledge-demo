@@ -1,3 +1,4 @@
+import { resolveFeedback, type Resolution } from '../domain/feedback'
 import {
   access,
   agents,
@@ -47,7 +48,14 @@ export type AgentCommand = { id: string } & (
       categories: string[]
       note: string
     }
-  | { op: 'process'; turn: string; revision: number; note: string }
+  | {
+      op: 'process'
+      turn: string
+      revision: number
+      note: string
+      reason?: string
+      action?: Resolution['action']
+    }
 )
 export function applyAgent(m: Meta, r: Role, cmd: AgentCommand, now = Date.now()) {
   if (!m.sessions[r].active) throw Error('会话已失效')
@@ -168,26 +176,19 @@ export function applyAgent(m: Meta, r: Role, cmd: AgentCommand, now = Date.now()
         categories: list,
         updated: now,
         status: cmd.positive ? '无需处理' : '待处理',
-        log: f?.log ?? [],
+        log: [
+          ...(f?.log ?? []),
+          [beijing(now), roles[r], cmd.positive ? '点赞' : '点踩', ...list, note]
+            .filter(Boolean)
+            .join(' · '),
+        ],
       }
       return '感谢你的反馈'
     }
     if (cmd.op !== 'process' || level < 3 || !f || f.positive || f.revision !== cmd.revision)
       throw Error('无处理权限或反馈已更新')
-    if (f.status === '待处理') {
-      f.status = '处理中'
-      f.handler = r
-    } else if (f.status === '处理中') {
-      if (f.handler !== r || !cmd.note.trim()) throw Error('请由领取人填写处理说明')
-      f.status = '已处理'
-    } else {
-      f.status = '待处理'
-      delete f.handler
-    }
-    f.log.push([beijing(now), roles[r], f.status, cmd.note.trim()].join(' · '))
-    f.revision++
-    f.updated = now
-    return '已更新处理状态'
+    const action = cmd.action ?? '领取'
+    return resolveFeedback(f, r, { ...cmd, action }, level >= 3, [], now)
   }
   if (level < 2 || (cmd.op !== 'save' && level < 3)) throw Error('没有管理权限')
   if (a.revision !== cmd.revision) throw Error('版本冲突，请核对最新保存稿后重载')

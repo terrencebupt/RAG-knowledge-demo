@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue'
+import { reasons } from '../../domain/feedback'
 import { roles } from '../../domain/model'
 import { official, type Turn } from '../../domain/agents'
 import { beijing } from '../../domain/documents'
@@ -13,6 +14,8 @@ import Pager from '../knowledge/Pager.vue'
 import { send } from './shared'
 const p = defineProps<{ app: AgentView; feedback: boolean }>()
 const s = useSession()
+const reason = ref(''),
+  confirming = ref(false)
 const initial = () => ({ term: '', user: '', from: '', to: '', type: '', status: '' })
 const form = ref(initial()),
   filter = ref(initial()),
@@ -56,12 +59,17 @@ function open(t: Turn) {
   selected.value = t.id
   revision.value = t.feedback?.revision ?? 0
   note.value = ''
+  reason.value = ''
 }
 async function process() {
+  confirming.value = false
+  const status = detail.value?.feedback?.status
   const target = selected.value
   if (
     await send({
       op: 'process',
+      action: status === '待处理' ? '领取' : status === '处理中' ? '完成处理' : '重开',
+      reason: reason.value,
       id: p.app.id,
       turn: selected.value,
       revision: revision.value,
@@ -241,13 +249,26 @@ async function download() {
         <p>{{ detail.feedback.categories.join('、') }} {{ detail.feedback.note }}</p>
         <p v-for="(line, i) in detail.feedback.log" :key="i">{{ line }}</p>
         <template v-if="feedback && app.level >= 3 && !detail.feedback.positive">
-          <textarea
+          <select
+            class="field"
+            aria-label="原因类别"
             v-if="detail.feedback.status === '处理中'"
+            v-model="reason"
+          >
+            <option value="">选择原因类别</option>
+            <option v-for="r in reasons" :key="r">{{ r }}</option>
+          </select>
+          <textarea
+            v-if="detail.feedback.status !== '待处理'"
             v-model="note"
             class="field"
-            placeholder="原因及处理说明"
+            :placeholder="detail.feedback.status === '已处理' ? '重开理由' : '原因及处理说明'"
           />
-          <button class="action solid" @click="process" :disabled="s.busy">
+          <button
+            class="action solid"
+            @click="detail.feedback.status === '待处理' ? process() : (confirming = true)"
+            :disabled="s.busy"
+          >
             {{
               detail.feedback.status === '待处理'
                 ? '领取'
@@ -261,6 +282,14 @@ async function download() {
       >
     </div>
   </SurfaceLayer>
+  <ConfirmBox
+    v-if="confirming"
+    title="确认变更反馈状态？"
+    accept="确认提交"
+    @close="confirming = false"
+    @confirm="process"
+    >{{ reason }} {{ note }}</ConfirmBox
+  >
   <ConfirmBox
     v-if="exporting"
     title="导出匹配记录？"

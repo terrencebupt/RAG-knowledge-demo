@@ -121,7 +121,7 @@ export const main: Entry[] = [
     path: '/operation/feedback-analysis',
     group: '知识治理',
     icon: MessagesSquare,
-    roles: ['a'],
+    roles: ['a', 'editor'],
   },
   {
     pageId: 'P10',
@@ -130,7 +130,7 @@ export const main: Entry[] = [
     path: '/operation/feedback',
     group: '知识治理',
     icon: ListChecks,
-    roles: ['a'],
+    roles: ['a', 'editor'],
   },
   {
     pageId: 'P11',
@@ -139,7 +139,7 @@ export const main: Entry[] = [
     path: '/operation/history',
     group: '知识治理',
     icon: MessageCircleQuestion,
-    roles: ['a'],
+    roles: ['a', 'editor'],
   },
 ]
 export const adminGroups = [

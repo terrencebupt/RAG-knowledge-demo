@@ -1,0 +1,119 @@
+.ops {
+  width: min(1232px, calc(100% - 64px));
+  margin: 0 auto;
+  padding: clamp(48px, 11.7vh, 92px) 0 52px;
+  color: #1d2944;
+}
+.ops .op-form {
+  padding: 15px 18px;
+}
+.ops .op-checks {
+  gap: 20px;
+}
+.ops .op-checks label {
+  cursor: pointer;
+}
+.ops .op-cards.seven {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 12px;
+}
+.ops .op-cards .box {
+  padding: 17px 18px;
+}
+.ops .op-cards .metric {
+  margin: 6px 0 3px;
+  color: #193968;
+}
+.ops .op-cards .box:nth-child(3) {
+  background: linear-gradient(125deg, #f9fbff, #eaf1ff);
+  border-color: #dce6ff;
+}
+.ops .op-cards .box:nth-child(3) .metric {
+  color: var(--blue);
+}
+.ops .op-cards p {
+  font-size: 14px;
+}
+.ops .filters select {
+  max-width: 185px;
+}
+.ops .op-chip {
+  border: 1px solid #e4e8f0;
+  padding: 6px 10px;
+  border-radius: 7px;
+  font-size: 13px;
+}
+.ops .op-chip[aria-pressed='true'],
+.ops .op-chip:hover {
+  color: var(--blue);
+  background: var(--soft);
+  border-color: #bdcffc;
+}
+.ops .op-grid {
+  min-width: 1296px;
+}
+.ops .op-grid td {
+  max-width: 215px;
+}
+.ops .op-grid :is(td, th):last-child {
+  position: sticky;
+  right: 0;
+  background: white;
+  box-shadow: -3px 0 6px #1b315008;
+}
+.ops .op-grid th:last-child {
+  background: #f7f8fb;
+}
+.ops .op-grid td span.sub {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 3px;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.ops .op-grid td:first-child {
+  max-width: 124px;
+}
+.ops .op-grid .pill.bad {
+  color: #b94c22;
+  background: #fff3ed;
+}
+.ops .op-grid .pill.good {
+  color: #14776b;
+  background: #ebf8f6;
+}
+.op-detail {
+  overflow-wrap: anywhere;
+}
+.op-detail .quote {
+  line-height: 1.8;
+  white-space: pre-line;
+}
+.op-detail .stack {
+  gap: 10px;
+}
+@media (max-width: 1320px) {
+  .ops .op-cards.seven {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 890px) {
+  .ops .op-cards.seven {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ops {
+    width: calc(100% - 28px);
+  }
+}
+.gov.ops .op-form .filters input:not([type='date']) {
+  width: 135px;
+}
+.gov.ops .op-form .filters input[type='date'] {
+  width: 151px;
+}
+.ops .op-grid th:last-child,
+.ops .op-grid td:last-child {
+  min-width: 74px;
+  text-align: center;
+}

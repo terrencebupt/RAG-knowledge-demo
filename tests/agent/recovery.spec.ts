@@ -380,12 +380,18 @@ test('R1 双标签领取只记一次，旧修订不能完成，处理后重开',
     : other
   const winner = loser === p ? other : p
   await loser.getByPlaceholder('原因及处理说明').fill('过期提交')
+  await loser.getByLabel('原因类别').selectOption('资料范围')
   await btn(loser, '完成处理').click()
+  await loser.getByRole('button', { name: '确认提交', exact: true }).click()
   await expect(loser.getByRole('dialog')).toContainText('反馈已更新')
   await winner.getByPlaceholder('原因及处理说明').fill('已复核')
+  await winner.getByLabel('原因类别').selectOption('资料范围')
   await btn(winner, '完成处理').click()
+  await winner.getByRole('button', { name: '确认提交', exact: true }).click()
   await expect(btn(winner, '重开')).toBeVisible()
+  await winner.getByPlaceholder('重开理由').fill('补查')
   await btn(winner, '重开').click()
+  await winner.getByRole('button', { name: '确认提交', exact: true }).click()
   await expect(btn(winner, '领取')).toBeVisible()
   await expect(winner.getByRole('dialog')).not.toContainText('过期提交')
   await expect(winner.getByRole('dialog')).toContainText('已复核')
