@@ -24,7 +24,12 @@ import {
   type Type,
 } from './pipeline'
 export type Issue = { id: string; field: string; reason: string }
-export type Scope = { role: Role; operators: Operator[]; libraries: LibraryView[] }
+export type Scope = {
+  catalog?: import('./system').Catalog
+  role: Role
+  operators: Operator[]
+  libraries: LibraryView[]
+}
 export function order(g: Graph) {
   const sorted: Node[] = [],
     upstream = new Map<string, Set<string>>()
@@ -250,9 +255,16 @@ export function check(g: Graph, scope: Scope, now = Date.now()) {
       (n.kind === 'label' ||
         (n.kind === 'clean' && o.mode === '内容审核') ||
         (n.kind === 'verify' && o.flags.includes('合规'))) &&
-      !models.includes(o.model)
+      !(scope.catalog?.llm ?? models).includes(o.model)
     )
       warn('model', '请选择可用模型')
+    if (
+      n.kind === 'clean' &&
+      o.mode === '内容审核' &&
+      scope.catalog &&
+      !scope.catalog.embedding.some((x) => x.split(' · ')[0] === o.embedding)
+    )
+      warn('embedding', '请选择可用 Embedding')
     if (n.kind === 'write') {
       const l = destinations(scope.libraries).find((l) => l.id === n.target)
       if (!l) warn('target', '请选择可写的通用知识库')

@@ -24,7 +24,10 @@ export function change(lib: LibraryView, intent: Intent, revision = lib.revision
   })
 }
 export const capacity = (lib: LibraryView) =>
-  (lib.usedMB ? sizeText(lib.usedMB * MB) : '0 MB') + ' / ' + (lib.personal ? '1' : '10') + ' GB'
+  (lib.usedMB ? sizeText(lib.usedMB * MB) : '0 MB') +
+  ' / ' +
+  (lib.limitGB ?? (lib.personal ? 1 : 10)) +
+  ' GB'
 export function useCopy() {
   const fallback = ref('')
   async function copy(value: string) {

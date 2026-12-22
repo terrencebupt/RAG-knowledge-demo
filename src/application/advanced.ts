@@ -1,3 +1,4 @@
+import { catalog, system } from '../domain/system'
 import {
   abnormal,
   checkFields,
@@ -79,10 +80,9 @@ function applySettings(l: Library, x: AdvancedIntent, m: Meta, who: Role) {
     case 'config': {
       if (!l.config || l.type === '数据库直连') throw Error('当前库无解析配置')
       const issue = Object.values(
-        validateDraft({ ...l, config: x.config }, m.knowledge.categories),
+        validateDraft({ ...l, config: x.config }, m.knowledge.categories, catalog(system(m))),
       )[0]
-      if (issue || !['通用文本模型', '长文本模型'].includes(x.config.model))
-        throw Error(issue || '模型不可用')
+      if (issue) throw Error(issue)
       if (!['语义分块', '固定长度'].includes(x.config.chunk)) {
         delete x.config.length
         delete x.config.overlap

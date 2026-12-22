@@ -58,7 +58,8 @@ const rows = ref<Entry[]>([]),
 const total = computed(() => rows.value.reduce((n, r) => n + r.file.size, 0))
 const remaining = computed(
   () =>
-    ((props.library.personal ? 1 : 10) * 1024 - props.library.usedMB) * MB +
+    ((props.library.limitGB ?? (props.library.personal ? 1 : 10)) * 1024 - props.library.usedMB) *
+      MB +
     (props.target ? sizeOf(props.target) : 0),
 )
 const location = computed(

@@ -1,3 +1,11 @@
+import {
+  system,
+  catalog,
+  applySystem,
+  settingsView,
+  sensitiveHit,
+  type SystemCommand,
+} from '../domain/system'
 import { workbook } from '../infra/workbook'
 import {
   personal,
@@ -98,6 +106,7 @@ export function readAnalysis(ctx: Context, id: string, tab: Tab, filters: Filter
   })
 }
 export type Action =
+  | { kind: 'system'; command: SystemCommand }
   | { kind: 'personal'; command: PersonalCommand }
   | { kind: 'directory'; command: Command }
   | { kind: 'operation'; command: OperationCommand }
@@ -175,6 +184,11 @@ export const snapshot = (role: Role, paused?: ReadonlySet<string>, tabSession?: 
     return {
       enabled,
       rights,
+      settings: settingsView(
+        m,
+        (id, scope) => allowed && authorized(directory, role, id, '查看', scope),
+      ),
+      catalog: catalog(system(m)),
       candidates: allowed
         ? {
             teams: directory.teams.map(({ id, name }) => ({ id, name })),
@@ -352,6 +366,25 @@ export async function execute(ctx: Context, a: Action) {
     const requireRole = (role: Role) => {
       if (ctx.role !== role) throw Error('当前角色无权操作')
     }
+    if (a.kind === 'system') {
+      const cmd: SystemCommand = JSON.parse(JSON.stringify(a.command))
+      const id = key('system/' + ctx.role + '/' + cmd.attempt)
+      const prior = await t('commands').get(id)
+      if (prior) return prior.result
+      const result = applySystem(m, ctx.role, cmd)
+      await t('commands').add({ result }, id)
+      await t('audit').put(
+        {
+          action: 'system.' + cmd.change.op,
+          actor: ctx.role,
+          at: new Date().toISOString(),
+          revision: system(m).rev,
+          result: '已保存',
+        },
+        key(String(++m.seq)),
+      )
+      return result
+    }
     if (a.kind === 'personal') {
       if (a.command.op === 'disconnect') {
         const online = personal(m, ctx.role).devices.filter((d) => !d.offline)
@@ -476,7 +509,21 @@ export async function execute(ctx: Context, a: Action) {
         return msg
       }
       case 'agent': {
+        const hit = a.command.op === 'send' ? sensitiveHit(m, a.command.question) : undefined
         const msg = applyAgent(m, ctx.role, JSON.parse(JSON.stringify(a.command)))
+        if (hit) {
+          await t('audit').put(
+            {
+              action: 'sensitive.match',
+              actor: ctx.role,
+              word: hit.id,
+              result: hit.input ? '输入拦截' : '联网限制',
+              at: new Date().toISOString(),
+            },
+            key(String(++m.seq)),
+          )
+          if (hit.input) return msg
+        }
         await audit('agent.' + a.command.op)
         m.seq++
         return msg
@@ -521,7 +568,14 @@ export async function execute(ctx: Context, a: Action) {
       case 'knowledge': {
         const command = a.command
         const now = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 23).replace('T', ' ')
-        message = applyKnowledge(m.knowledge, ctx.role, JSON.parse(JSON.stringify(command)), now)
+        message = applyKnowledge(
+          m.knowledge,
+          ctx.role,
+          JSON.parse(JSON.stringify(command)),
+          now,
+          catalog(system(m)),
+          system(m).limit,
+        )
         for (const app of m.agents ?? []) stopUnavailable(m, app)
         const library =
           'id' in command ? m.knowledge.libraries.find((l) => l.id === command.id) : undefined
@@ -602,6 +656,7 @@ export async function execute(ctx: Context, a: Action) {
         delete m.officeInvalidated
         delete m.assetJournal
         delete m.operationSamples
+        delete m.system
         delete m.governance
         delete m.studio
         delete m.workspace

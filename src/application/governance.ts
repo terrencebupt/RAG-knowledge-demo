@@ -1,3 +1,5 @@
+import { system } from '../domain/system'
+import { bindingName } from '../domain/admissionRules'
 import { beijing, until, conclude, policies, type Policy, type Version } from '../domain/documents'
 import { roles, type Meta, type Role } from '../domain/model'
 import { available, itemLevel, libraryLevel, type Library, type Item } from '../domain/knowledge'
@@ -262,15 +264,19 @@ export function govern(m: Meta, who: Role, c: GovernanceCommand, now = Date.now(
     const p = x.config
     if (p.enabled) {
       if (p.policy === policies[1] && p.reviewers.length) throw Error('自动策略无需人工节点')
-      if (!policies.includes(p.policy)) throw Error('请选择可用策略')
+      const custom = system(m).plans.find(
+        (z) => !z.draft && z.enabled && bindingName(z) === p.policy,
+      )
+      if (!custom && !policies.includes(p.policy)) throw Error('请选择可用策略')
       if (
-        (p.policy === policies[0] && !p.reviewers.length) ||
+        ((p.policy === policies[0] || custom?.rules.some((x) => x.action === '人工复核')) &&
+          !p.reviewers.length) ||
         p.reviewers.some((r) => !staff(l).includes(r)) ||
         new Set(p.reviewers).size !== p.reviewers.length
       )
         throw Error('请选择合格且不重复的审批人')
     }
-    h.policy = { ...p, reviewers: [...p.reviewers] }
+    h.policy = { enabled: p.enabled, policy: p.policy, reviewers: [...p.reviewers] }
   } else if (x.op === 'score') {
     const err = weightError(x.weights)
     if (err || h.pending?.due) throw Error(err || '正在重算')

@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import {
-  models,
-  strategies,
   chunks,
   validateDraft,
   initialConfig,
@@ -43,7 +41,11 @@ const dirty = computed(() => changes.value.length > 0)
 const { confirming, decide } = useDirtyGuard(dirty, () => {})
 const errors = computed(() =>
   Object.values(
-    validateDraft({ ...props.library, config: form.value }, s.data!.knowledge.categories),
+    validateDraft(
+      { ...props.library, config: form.value },
+      s.data!.knowledge.categories,
+      s.data!.catalog,
+    ),
   ),
 )
 function reset() {
@@ -79,11 +81,18 @@ async function save() {
       <div class="two">
         <label class="label"
           >Embedding 模型<select class="field" v-model="form.embedding">
-            <option v-for="v in models" :key="v">{{ v }}</option>
+            <option
+              v-if="!s.data!.catalog.embedding.includes(form.embedding)"
+              disabled
+              :value="form.embedding"
+            >
+              {{ form.embedding }} · 已下架，请重选
+            </option>
+            <option v-for="v in s.data!.catalog.embedding" :key="v">{{ v }}</option>
           </select></label
         ><label class="label"
           >解析策略<select class="field" v-model="form.strategy">
-            <option v-for="v in strategies" :key="v">{{ v }}</option>
+            <option v-for="v in s.data!.catalog.strategies" :key="v">{{ v }}</option>
           </select></label
         >
       </div>
@@ -98,8 +107,14 @@ async function save() {
         <label class="label"
           >数据处理模型<select v-model="form.model" class="field">
             <option value="">请选择模型</option>
-            <option>通用文本模型</option>
-            <option>长文本模型</option>
+            <option
+              v-if="form.model && !s.data!.catalog.llm.includes(form.model)"
+              disabled
+              :value="form.model"
+            >
+              {{ form.model }} · 已下架，请重选
+            </option>
+            <option v-for="v in s.data!.catalog.llm" :key="v">{{ v }}</option>
             <option disabled>旧版模型 · 已停用</option>
           </select></label
         ><label class="label"

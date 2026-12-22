@@ -216,7 +216,7 @@ async function save(include?: (keyof Config)[]) {
   }
   const config = include ? mergeConfig(saved.value, c.value, include) : c.value
   const section = page.value as Section | '对话调试'
-  const invalid = validateConfig(config, debug.value ? '参数配置' : page.value)
+  const invalid = validateConfig(config, debug.value ? '参数配置' : page.value, s.data!.catalog)
   if (invalid) return issue(invalid)
   const revision = rev.value
   const ok = await send(

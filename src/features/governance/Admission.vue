@@ -28,6 +28,8 @@ const selected = ref<string[]>([]),
   note = ref(''),
   batch = ref<Entry[]>([])
 const detail = computed(() => row.value.reviews.find((r) => r.key === key.value))
+const plans = computed(() => s.data!.catalog.plans)
+const selectedPlan = computed(() => plans.value.find((x) => x.name === draft.value.policy))
 function configure() {
   reset()
   const p = row.value.policy
@@ -68,13 +70,22 @@ async function submit() {
 <template>
   <div class="fields">
     <h2>准入审核</h2>
-    <span class="pill">{{ row.policy.enabled ? row.policy.policy : '未启用' }}</span><button
-      class="action push"
-      v-if="row.manage"
-      @click="configure"
+    <span class="pill">{{ row.policy.enabled ? row.policy.policy : '未启用' }}</span>
+    <span
+      class="problem"
+      v-if="
+        row.policy.enabled &&
+        !policies.includes(row.policy.policy) &&
+        !plans.some((p) => p.name === row.policy.policy)
+      "
+      >已停用，请更换策略</span
     >
-      准入配置
-    </button>
+    <RouterLink
+      class="text-action"
+      v-if="row.manage && s.data?.rights.includes('admission.新增')"
+      to="/setting/admission/policies?create=1"
+      >新建准入策略</RouterLink
+    ><button class="action push" v-if="row.manage" @click="configure">准入配置</button>
   </div>
   <div class="fields filters">
     <input class="field" placeholder="文档标题" v-model="term" />
@@ -154,9 +165,16 @@ async function submit() {
             >准入策略<select class="field" v-model="draft.policy" @change="draft.reviewers = []">
               <option value="">请选择可用策略</option>
               <option v-for="v in policies" :key="v">{{ v }}</option>
+              <option v-for="p in plans" :key="p.name">{{ p.name }}</option>
             </select></label
           >
-          <div v-if="draft.policy" class="hint">
+          <div v-if="selectedPlan" class="hint">
+            共 {{ selectedPlan.count }} 条规则 ·
+            {{
+              selectedPlan.manual ? '必须配置人工节点' : '无节点且未命中驳回时自动通过'
+            }}。策略升级需明确选择版本。
+          </div>
+          <div v-else-if="draft.policy" class="hint">
             共 {{ draft.policy === policies[0] ? 2 : 1 }} 条规则 ·
             标题、说明、标签和元数据含“禁止入库”时自动驳回。{{
               draft.policy === policies[0]
@@ -164,7 +182,7 @@ async function submit() {
                 : '其余自动准入。'
             }}
           </div>
-          <template v-if="draft.policy === policies[0]">
+          <template v-if="draft.policy === policies[0] || selectedPlan">
             <h2>审批流程 · 顺序审批</h2>
             <label v-for="(_, i) in draft.reviewers" :key="i" class="fields filters"
               >节点 {{ i + 1

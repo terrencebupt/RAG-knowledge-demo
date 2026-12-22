@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, watch, computed } from 'vue'
 import { ChevronLeft, ChevronRight } from 'lucide-vue-next'
-const props = defineProps<{ count: number; teams?: boolean }>()
+const props = defineProps<{ count: number; teams?: boolean; cards?: boolean }>()
 const size = defineModel<number>('size', { required: true }),
   page = defineModel<number>({ required: true })
 const n = computed(() => Math.max(1, Math.ceil(props.count / size.value))),
@@ -38,7 +38,11 @@ function go() {
   <div class="fields ad-pages">
     <span v-if="err" role="alert" class="field-error">{{ err }}</span>共 {{ count }} 条
     <select class="field" aria-label="每页条数" v-model.number="size">
-      <option v-for="v in teams ? [12, 24, 48] : [10, 20, 50]" :key="v" :value="v">
+      <option
+        v-for="v in cards ? [24, 48, 96] : teams ? [12, 24, 48] : [10, 20, 50]"
+        :key="v"
+        :value="v"
+      >
         {{ v }} 条/页
       </option>
     </select>

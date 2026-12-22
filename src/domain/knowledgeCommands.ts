@@ -1,3 +1,4 @@
+import type { Catalog } from './system'
 import { validPrincipal, participants, hasDirectory } from './permissions'
 import type { Role } from './model'
 import {
@@ -71,7 +72,14 @@ export function layoutError(rows: Layout[]) {
   }
   return ''
 }
-function change(lib: Library, who: Role, x: Intent, day: string, categories: string[]) {
+function change(
+  lib: Library,
+  who: Role,
+  x: Intent,
+  day: string,
+  categories: string[],
+  options?: Catalog,
+) {
   const item = 'item' in x && x.item ? lib.items.find((i) => i.id === x.item) : undefined
   if ('item' in x && x.item && !item) throw Error('对象已失效')
   const level = item ? itemLevel(lib, item, who) : libraryLevel(lib, who)
@@ -168,12 +176,20 @@ function change(lib: Library, who: Role, x: Intent, day: string, categories: str
       return '权限已保存'
     }
     case 'describe': {
-      const errors = validateDraft({ ...lib, ...x }, categories)
+      const errors = validateDraft({ ...lib, ...x }, categories, options)
       if (Object.keys(errors).length) throw Error(Object.values(errors)[0])
       lib.name = x.name.trim()
       lib.intro = x.intro
       lib.category = x.category
-      lib.tags = [...new Set(x.tags.filter((t) => tags.includes(t)))]
+      lib.tags = [
+        ...new Set(
+          x.tags.filter(
+            (t) =>
+              lib.tags.includes(t) ||
+              (options ? options.tags.some((d) => d.enabled && d.value === t) : tags.includes(t)),
+          ),
+        ),
+      ]
       return '已更新基础配置'
     }
     case 'layout': {
@@ -194,7 +210,14 @@ function change(lib: Library, who: Role, x: Intent, day: string, categories: str
       throw Error('无效操作')
   }
 }
-export function applyKnowledge(k: Knowledge, who: Role, cmd: KnowledgeCommand, now: string) {
+export function applyKnowledge(
+  k: Knowledge,
+  who: Role,
+  cmd: KnowledgeCommand,
+  now: string,
+  options?: Catalog,
+  limit = 10,
+) {
   if (cmd.op === 'change') {
     const lib = k.libraries.find((l) => l.id === cmd.id)
     const x = cmd.intent
@@ -212,7 +235,7 @@ export function applyKnowledge(k: Knowledge, who: Role, cmd: KnowledgeCommand, n
       return x.value ? '已关注' : '已取消关注'
     }
     if (cmd.revision !== lib.revision) throw Error('内容已更新，请重新载入后核对')
-    const message = change(lib, who, x, now.slice(0, 10), k.categories)
+    const message = change(lib, who, x, now.slice(0, 10), k.categories, options)
     lib.revision++
     if (!['layout', 'sync', 'finish'].includes(x.op)) k.accessRevision++
     lib.events.unshift(message + ' · ' + now)
@@ -229,7 +252,7 @@ export function applyKnowledge(k: Knowledge, who: Role, cmd: KnowledgeCommand, n
   }
   if (k.libraries.some((l) => l.id === cmd.id)) throw Error('知识库已创建')
   const d = cmd.draft
-  const error = Object.values(validateDraft(d, k.categories))[0]
+  const error = Object.values(validateDraft(d, k.categories, options))[0]
   if (error) throw Error(error)
   validateGrants(d.grants, who, k)
   const config = d.type === types[1] ? undefined : { ...d.config! }
@@ -243,9 +266,17 @@ export function applyKnowledge(k: Knowledge, who: Role, cmd: KnowledgeCommand, n
   const library = makeLibrary(
     cmd.id,
     who,
-    { ...d, config, tags: d.tags.filter((t) => tags.includes(t)), name: d.name.trim() },
+    {
+      ...d,
+      config,
+      tags: d.tags.filter((t) =>
+        options ? options.tags.some((x) => x.enabled && x.value === t) : tags.includes(t),
+      ),
+      name: d.name.trim(),
+    },
     now,
   )
+  library.limitGB = limit
   k.libraries.push(library)
   return '知识库已创建'
 }

@@ -116,6 +116,8 @@ export type Library = Draft & {
   revision: number
   sample?: boolean
   financeRevoked?: boolean
+  limitGB?: number
+  sampleMB?: number
   personal: boolean
   items: Item[]
   layout: Layout[]
@@ -218,6 +220,7 @@ export function knowledgeSeed(): Knowledge {
     p = seeds('personal', '个人知识库', '10')
   a.grants = { team: 2, editor: 4, qa: 1 }
   a.tags = ['制度', '财务']
+  b.limitGB = 2
   b.tags = ['培训']
   s.tags = ['运营']
   b.grants = { a: 2 }
@@ -382,7 +385,9 @@ export function kbView(k: Knowledge, who: Role, day = beijing()) {
         events: level >= 5 ? lib.events : [],
         items,
         // 归档或回收后保留占用量，停用的正文不返回给目录。
-        usedMB: (level >= 5 ? lib.items : items).reduce((n, i) => n + sizeOf(i), 0) / MB,
+        usedMB:
+          (lib.sampleMB ?? 0) +
+          (level >= 5 ? lib.items : items).reduce((n, i) => n + sizeOf(i), 0) / MB,
         retainedCount: level >= 5 ? lib.items.length : items.length,
         level,
         followedAt: k.followTimes?.[who]?.[lib.id],
@@ -435,7 +440,11 @@ export function itemPath(lib: string, i: Item) {
 export function charCount(text: string) {
   return Array.from(new Intl.Segmenter('zh').segment(text)).length
 }
-export function validateDraft(d: Draft, categories: string[]) {
+export function validateDraft(
+  d: Draft,
+  categories: string[],
+  options?: import('./system').Catalog,
+) {
   const errors: Record<string, string> = {}
   if (!types.includes(d.type)) errors.type = '请选择知识库类型'
   if (!d.name.trim() || charCount(d.name.trim()) > 100) errors.name = '知识库名称须为 1–100 个字符'
@@ -445,9 +454,11 @@ export function validateDraft(d: Draft, categories: string[]) {
   if (!scopes.includes(d.scope)) errors.scope = '请选择可见范围'
   const c = d.config
   if (d.type !== types[1]) {
-    if (!c || !models.includes(c.embedding)) errors.embedding = '请选择可用的 Embedding 模型'
-    if (!c || !strategies.includes(c.strategy)) errors.strategy = '请选择可用的解析策略'
-    if (!c?.model) errors.model = '请选择可用模型'
+    if (!c || !(options?.embedding ?? models).includes(c.embedding))
+      errors.embedding = '请选择可用的 Embedding 模型'
+    if (!c || !(options?.strategies ?? strategies).includes(c.strategy))
+      errors.strategy = '请选择可用的解析策略'
+    if (!c?.model || (options && !options.llm.includes(c.model))) errors.model = '请选择可用模型'
     if (!c || !chunks.includes(c.chunk)) errors.chunk = '请选择分块策略'
     if (c) {
       for (const key of ['creativity', 'diversity'] as const)

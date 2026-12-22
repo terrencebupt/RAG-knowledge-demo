@@ -230,13 +230,31 @@ onBeforeUnmount(() => {
         <RouterLink
           class="brand-link"
           to="/home"
-          aria-label="知识管理平台"
+          :aria-label="
+            session.data?.settings.brand.name === 'AIS'
+              ? '知识管理平台'
+              : session.data?.settings.brand.name
+          "
           @click="home"
-          @mousemove="showTip($event, '知识管理平台')"
+          @mousemove="
+            showTip(
+              $event,
+              session.data?.settings.brand.name === 'AIS'
+                ? '知识管理平台'
+                : session.data?.settings.brand.name || '知识管理平台',
+            )
+          "
           @mouseleave="tip = undefined"
         >
-          <span class="brand-block"><img alt="" src="/mark.svg" /><b v-if="wide">AIS</b></span
-          ><span v-if="wide">知识管理平台</span>
+          <span class="brand-block"
+            ><img
+              alt=""
+              :src="session.data?.settings.brand.logo || '/mark.svg'"
+              :title="session.data?.settings.brand.name"
+            /><b v-if="wide">{{ session.data?.settings.brand.name }}</b></span
+          ><span v-if="wide" class="brand-slogan">{{
+            session.data?.settings.brand.slogan || '知识管理平台'
+          }}</span>
         </RouterLink>
         <RouterLink
           class="rail-link bell"
@@ -381,7 +399,7 @@ onBeforeUnmount(() => {
       <RouterView
         v-else
         :key="
-          route.fullPath +
+          (route.path === '/setting/strategy' ? route.path : route.fullPath) +
           '-' +
           ($route.meta.layout === 'admin'
             ? session.data?.rights.join(',')
@@ -459,6 +477,11 @@ onBeforeUnmount(() => {
 .brand-block img {
   width: 32px;
   height: 32px;
+}
+.brand-block b,
+.brand-slogan {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .brand-block b {
   font-size: 24px;

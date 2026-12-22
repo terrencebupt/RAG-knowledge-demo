@@ -2,17 +2,7 @@
 import { computed, ref, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { ArrowLeft, BookOpen, Database, Table2, CheckCircle2, Info } from 'lucide-vue-next'
-import {
-  draft,
-  validateDraft,
-  types,
-  tags,
-  models,
-  strategies,
-  scopes,
-  chunks,
-  charCount,
-} from '../../domain/knowledge'
+import { draft, validateDraft, types, scopes, chunks, charCount } from '../../domain/knowledge'
 import { useSession } from '../../application/session'
 import { useDirtyGuard } from '../../ui/useDirtyGuard'
 import ConfirmBox from '../../ui/ConfirmBox.vue'
@@ -22,13 +12,14 @@ const s = useSession(),
   router = useRouter()
 const d = ref(draft()),
   config = computed(() => d.value.config!)
+config.value.strategy = s.data!.catalog.defaultStrategy
 const baseline = JSON.stringify(d.value)
 const id = crypto.randomUUID(),
   done = ref(false),
   submitted = ref(false),
   error = ref('')
 const categories = computed(() => s.data!.knowledge.categories)
-const issues = computed(() => validateDraft(d.value, categories.value))
+const issues = computed(() => validateDraft(d.value, categories.value, s.data!.catalog))
 const steps = computed(() => [
   !issues.value.name && !issues.value.intro && !issues.value.category,
   true,
@@ -140,12 +131,12 @@ async function submit() {
           >
           <div class="chips">
             标签<button
-              v-for="t in tags"
-              :key="t"
-              :aria-pressed="d.tags.includes(t)"
-              @click="toggle(t)"
+              v-for="t in s.data!.catalog.tags.filter((v) => v.enabled)"
+              :key="t.value"
+              :aria-pressed="d.tags.includes(t.value)"
+              @click="toggle(t.value)"
             >
-              {{ t }}
+              {{ t.name }}
             </button>
           </div>
         </section>
@@ -169,13 +160,13 @@ async function submit() {
               <label class="label"
                 >Embedding 模型 *<select class="field" v-model="config.embedding" id="kb-embedding">
                   <option value="">请选择模型</option>
-                  <option v-for="m in models" :key="m">{{ m }}</option>
+                  <option v-for="m in s.data!.catalog.embedding" :key="m">{{ m }}</option>
                 </select></label
               >
               <label class="label"
                 >解析策略 *<select class="field" v-model="config.strategy" id="kb-strategy">
                   <option value="">请选择策略</option>
-                  <option v-for="m in strategies" :key="m">{{ m }}</option>
+                  <option v-for="m in s.data!.catalog.strategies" :key="m">{{ m }}</option>
                 </select></label
               >
             </div>
@@ -185,8 +176,7 @@ async function submit() {
             <h3>数据处理</h3>
             <label class="label"
               >模型<select id="kb-model" class="field" v-model="config.model">
-                <option>通用文本模型</option>
-                <option>长文本模型</option>
+                <option v-for="v in s.data!.catalog.llm" :key="v">{{ v }}</option>
               </select></label
             >
             <div v-for="key in ['creativity', 'diversity'] as const" :key="key" class="fields">

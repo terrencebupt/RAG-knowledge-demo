@@ -48,6 +48,7 @@ export function useStudio() {
     role: s.role,
     libraries: s.data!.knowledge.libraries,
     operators: studio.value.operators,
+    catalog: s.data!.catalog,
   }))
   const act = (command: FlowCommand) => s.act({ kind: 'flow', command })
   return { s, studio, admin, scope, act }

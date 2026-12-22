@@ -2,7 +2,7 @@
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useSession } from '../../application/session'
-import { tags, validateDraft, charCount, type LibraryView } from '../../domain/knowledge'
+import { validateDraft, charCount, type LibraryView } from '../../domain/knowledge'
 import { useDirtyGuard } from '../../ui/useDirtyGuard'
 import ConfirmBox from '../../ui/ConfirmBox.vue'
 import { metadataFields } from '../../domain/advanced'
@@ -72,7 +72,9 @@ async function updateFields(remove = false) {
 }
 function submit() {
   issue.value =
-    Object.values(validateDraft({ ...props.library, ...form.value }, categories.value))[0] ?? ''
+    Object.values(
+      validateDraft({ ...props.library, ...form.value }, categories.value, s.data!.catalog),
+    )[0] ?? ''
   if (!issue.value) confirm.value = true
 }
 function save() {
@@ -112,8 +114,12 @@ async function write() {
         ><small class="caption">{{ charCount(form.intro) }}/255</small></label
       >
       <div class="fields">
-        标签<label v-for="t in tags" :key="t"
-          ><input type="checkbox" v-model="form.tags" :value="t" /> {{ t }}</label
+        标签<label
+          v-for="t in s.data!.catalog.tags.filter(
+            (x) => x.enabled || library.tags.includes(x.value),
+          )"
+          :key="t.value"
+          ><input type="checkbox" v-model="form.tags" :value="t.value" /> {{ t.name }}</label
         >
       </div>
       <p role="alert" class="field-error" v-if="issue">{{ issue }}</p>

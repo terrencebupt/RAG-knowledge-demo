@@ -516,6 +516,7 @@ function subpage(suffix: string) {
               >当前版本</span
             >
           </div>
+          <p v-if="v.strategyVersion" class="caption">解析策略 · {{ v.strategyVersion }}</p>
           <p>{{ v.note || '暂无版本描述' }}</p>
           <span class="caption">{{ v.editor }} · {{ v.at.replace('T', ' ') }} · {{ v.stage }}</span>
           <span class="caption" v-for="(run, index) in v.attempts" :key="run.id"

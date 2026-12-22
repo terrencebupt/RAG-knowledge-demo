@@ -1,3 +1,7 @@
+import { system, catalog, quota, used, strategyValue, coverage } from '../domain/system'
+import { bindingName } from '../domain/admissionRules'
+import { policies } from '../domain/documents'
+import { ancestors } from '../domain/knowledge'
 import { advanceMap, splitText } from '../domain/advanced'
 import {
   advance,
@@ -100,7 +104,15 @@ function directory(
   }
   return parent
 }
-function begin(m: Meta, l: Library, i: Item, v: Version, who: Role, now: number) {
+function begin(
+  m: Meta,
+  l: Library,
+  i: Item,
+  v: Version,
+  who: Role,
+  now: number,
+  content = v.summary,
+) {
   const previous = i.versions?.at(-1)
   if (previous?.stage === '等待准入' && previous.end && until(previous.end) <= now) {
     previous.admission = '已驳回'
@@ -110,6 +122,20 @@ function begin(m: Meta, l: Library, i: Item, v: Version, who: Role, now: number)
   }
   if (previous?.stage === '等待准入' || previous?.held || previous?.due)
     throw Error('请先结束当前处理任务')
+  const choices = catalog(system(m))
+  if (
+    l.config &&
+    (!choices.embedding.includes(l.config.embedding) || !choices.llm.includes(l.config.model))
+  )
+    throw Error('模型已下架，请先更新解析配置')
+  const settings = system(m)
+  const strategy = settings.strategies.find((x) => strategyValue(x) === l.config?.strategy)
+  const format = (
+    { pdf: 'PDF', docx: 'Word', xlsx: 'Excel', txt: 'TXT' } as Record<string, string>
+  )[v.format]
+  if (strategy && format && !coverage(strategy, settings.engines).includes(format))
+    throw Error('当前解析策略不处理 ' + format + '，请先更换策略')
+  v.strategyVersion = strategy ? strategy.name + ' · v' + strategy.version : l.config?.strategy
   const policy = m.governance?.[l.id]?.policy
   if (v.review) {
     delete v.review
@@ -117,7 +143,20 @@ function begin(m: Meta, l: Library, i: Item, v: Version, who: Role, now: number)
     v.policy = '默认策略 · 免审'
   }
   if (policy?.enabled) {
-    v.review = { ...policy, reviewers: [...policy.reviewers], node: 0, records: [], results: [] }
+    const plan = system(m).plans.find(
+      (p) => p.enabled && !p.draft && bindingName(p) === policy.policy,
+    )
+    if (!policies.includes(policy.policy) && !plan) throw Error('绑定策略已停用，请更换准入策略')
+    if (plan?.rules.some((x) => x.action === '人工复核') && !policy.reviewers.length)
+      throw Error('请配置审批节点')
+    v.review = {
+      ...policy,
+      rules: plan ? structuredClone(plan.rules) : undefined,
+      reviewers: [...policy.reviewers],
+      node: 0,
+      records: [],
+      results: [],
+    }
     v.policy = policy.policy
     v.admission = '未提交'
   }
@@ -126,8 +165,23 @@ function begin(m: Meta, l: Library, i: Item, v: Version, who: Role, now: number)
     start: v.start,
     end: v.end,
     labels: [...(i.labels ?? [])],
-    attributes: { ...i.attributes },
+    attributes: { ...(i.metadata ? { 来源说明: i.metadata } : {}), ...i.attributes },
     metadata: i.metadata ?? '',
+    facts: {
+      文件大小: String(v.bytes),
+      正文字数: v.review?.rules?.some((b) => b.rule.field === '正文字数')
+        ? String(Array.from(content).length)
+        : '',
+      文件名: v.filename,
+      文件路径: [...(ancestors(l, i.parent) ?? []).map((x) => x.name), v.filename].join('/'),
+      创建时间: i.created.slice(0, 10),
+      更新时间: v.at.slice(0, 10),
+      创建人: i.createdBy ?? who,
+      业务标签: [...l.tags, ...(i.labels ?? [])],
+      文件类型: v.format.toUpperCase(),
+      文档语言: /[\u4e00-\u9fff]/.test(content) ? '中文' : '英文',
+      来源类型: i.kind === 'qa' ? 'QA' : i.online ? '在线编辑' : '文件上传',
+    },
   }
   startAttempt(v, who, now)
   i.versions!.push(v)
@@ -216,10 +270,7 @@ export async function applyDocument(m: Meta, t: WriteTable, who: Role, command: 
       throw Error('更新目标不可用')
     const batch = crypto.randomUUID()
     const total = x.files.reduce((n, u) => n + u.file.size, 0)
-    const remaining =
-      (l.personal ? 1 : 10) * 1024 * MB -
-      l.items.reduce((n, i) => n + sizeOf(i), 0) +
-      (item ? sizeOf(item) : 0)
+    const remaining = quota(l) * 1024 * MB - used(l) + (item ? sizeOf(item) : 0)
     for (const u of x.files) {
       const qa = !!u.similar
       const title = u.name.trim()
@@ -267,7 +318,7 @@ export async function applyDocument(m: Meta, t: WriteTable, who: Role, command: 
         attempts: [],
       }
       v.upload = true
-      begin(m, l, i, v, who, now)
+      begin(m, l, i, v, who, now, u.text)
       const id = key(m, l, i, n)
       await t('files').add(u.file, id)
       await t('versions').add({ text: u.text, pending: u.parts }, id)
@@ -309,7 +360,7 @@ export async function applyDocument(m: Meta, t: WriteTable, who: Role, command: 
       }
       delete next.flowJob
       next.upload = false
-      begin(m, l, item, next, who, now)
+      begin(m, l, item, next, who, now, text)
       await t('versions').add(
         { text, pending: source.format === 'pdf' ? parts : splitText(text, l.config) },
         key(m, l, item, next.n),
@@ -337,7 +388,7 @@ export async function applyDocument(m: Meta, t: WriteTable, who: Role, command: 
       }
       delete next.flowJob
       next.upload = false
-      begin(m, l, item, next, who, now)
+      begin(m, l, item, next, who, now, x.parts.map((p) => p.text).join('\n\n'))
       await t('versions').add(
         { text: x.parts.map((p) => p.text).join('\n\n'), pending: x.parts },
         key(m, l, item, next.n),

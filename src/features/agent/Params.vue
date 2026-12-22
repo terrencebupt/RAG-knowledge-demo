@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import { useSession } from '../../application/session'
 import { ref, nextTick } from 'vue'
-import { models, variables, templates, type Config, type Agent } from '../../domain/agents'
+import { variables, templates, type Config, type Agent } from '../../domain/agents'
 import { roles } from '../../domain/model'
 import { beijing } from '../../domain/documents'
 import ConfirmBox from '../../ui/ConfirmBox.vue'
+const s = useSession()
 const c = defineModel<Config>({ required: true })
 defineProps<{ prompts: Agent['prompts'] }>()
 const tab = ref('大模型'),
@@ -41,10 +43,18 @@ function insert(name: string) {
         {{ t }}
       </button>
     </div>
-    <template v-if="tab === '大模型'">
+    <template v-if="tab === '大模型'"
+      ><small v-if="c.global" class="caption"
+        >全局默认 v{{ c.global.version }} ·
+        {{ c.model === c.global.model ? '继承模型' : '自定义模型' }} ·
+        {{ c.prompt === c.global.prompt ? '继承提示词' : '自定义提示词' }}</small
+      >
       <label
         >模型编码<select class="field" v-model="c.model">
-          <option v-for="name in models" :key="name">{{ name }}</option>
+          <option v-if="!s.data!.catalog.llm.includes(c.model)" disabled :value="c.model">
+            {{ c.model }} · 已下架，请重选
+          </option>
+          <option v-for="name in s.data!.catalog.llm" :key="name">{{ name }}</option>
           <option>已停用模型</option>
         </select></label
       >
@@ -87,7 +97,14 @@ function insert(name: string) {
       ><label><input type="checkbox" v-model="c.rerank" />启用重排</label>
       <select class="field" v-if="c.rerank" v-model="c.rankModel">
         <option value="">请选择重排模型</option>
-        <option>Local-Rank</option>
+        <option
+          v-if="c.rankModel && !s.data!.catalog.rank.includes(c.rankModel)"
+          disabled
+          :value="c.rankModel"
+        >
+          {{ c.rankModel }} · 已下架，请重选
+        </option>
+        <option v-for="v in s.data!.catalog.rank" :key="v">{{ v }}</option>
       </select>
     </template>
     <template v-else>

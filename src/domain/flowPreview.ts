@@ -249,7 +249,8 @@ export function simulate(
         const old = n.update ? l.items.find((i) => i.id === n.document) : undefined
         if (
           scenario === '空间不足' ||
-          l.usedMB * MB + bytes - (old ? sizeOf(old) : 0) > (l.personal ? 1 : 10) * 1024 * MB
+          l.usedMB * MB + bytes - (old ? sizeOf(old) : 0) >
+            (l.limitGB ?? (l.personal ? 1 : 10)) * 1024 * MB
         ) {
           fail('目标空间不足')
           break

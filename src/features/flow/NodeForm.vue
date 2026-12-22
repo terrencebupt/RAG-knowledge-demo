@@ -7,7 +7,6 @@ import {
   documents,
   folders,
   formats,
-  models,
   triggers,
   copy,
   type Graph,
@@ -216,8 +215,14 @@ file · 文本 · 绑定样例 X</pre>
       </div>
       <label v-else class="label"
         >Embedding<select v-model="o.embedding" class="field">
-          <option>BGE-M3</option>
-          <option>BGE-small-zh</option>
+          <option
+            v-if="!scope.catalog.embedding.some((x) => x.split(' · ')[0] === o.embedding)"
+            disabled
+            :value="o.embedding"
+          >
+            {{ o.embedding }} · 已下架
+          </option>
+          <option v-for="v in scope.catalog.embedding" :key="v">{{ v.split(' · ')[0] }}</option>
         </select></label
       >
     </template>
@@ -314,7 +319,10 @@ file · 文本 · 绑定样例 X</pre>
       class="label"
       >对话模型 *<select data-field="model" class="field" v-model="o.model">
         <option value="">请选择可用模型</option>
-        <option v-for="m in models" :key="m">{{ m }}</option>
+        <option v-if="o.model && !scope.catalog.llm.includes(o.model)" disabled :value="o.model">
+          {{ o.model }} · 已下架
+        </option>
+        <option v-for="m in scope.catalog.llm" :key="m">{{ m }}</option>
       </select></label
     >
     <template v-if="n.kind === 'label'">

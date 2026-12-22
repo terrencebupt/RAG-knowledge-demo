@@ -40,8 +40,9 @@ function route(
 const list = () => import('../features/knowledge/LibraryList.vue')
 const inside = () => import('../features/knowledge/InsideLibrary.vue')
 const library = '/knowledge/:library'
+const systemPage = () => import('../features/settings/SettingsPage.vue')
 const settings = (path: string, title: string, parent = path) =>
-  route('/setting/' + path, title, '/setting/' + parent, 'admin')
+  route('/setting/' + path, title, '/setting/' + parent, 'admin', systemPage)
 const lab = { lab: true }
 export const routes: RouteRecordRaw[] = [
   { path: '/', redirect: '/home' },
@@ -210,7 +211,9 @@ export const routes: RouteRecordRaw[] = [
       'admin',
       ['/setting/role', '/setting/team', '/setting/institution', '/setting/member'].includes(i.path)
         ? () => import('../features/admin/Accounts.vue')
-        : directory,
+        : i.group === '系统管理'
+          ? systemPage
+          : directory,
     ),
   ),
   route(

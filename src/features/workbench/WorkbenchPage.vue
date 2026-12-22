@@ -14,7 +14,10 @@ const s = useSession(),
   tools = useBoard(),
   { personal } = tools
 const capacity = computed(
-  () => !s.boardFaults.capacity && personal.value && usage(personal.value.usedMB * MB),
+  () =>
+    !s.boardFaults.capacity &&
+    personal.value &&
+    usage(personal.value.usedMB * MB, (personal.value.limitGB ?? 1) * 1024 * MB),
 )
 async function retryCapacity() {
   await s.refresh()

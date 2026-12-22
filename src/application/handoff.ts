@@ -1,3 +1,4 @@
+import { catalog, system } from '../domain/system'
 import { applyDocument } from './documents'
 import { attempt, beijing, type Part } from '../domain/documents'
 import { available, itemLevel, kbView, type LibraryView } from '../domain/knowledge'
@@ -120,5 +121,6 @@ export async function writeTarget(
 export const scopeFor = (m: Meta, role: Role) => ({
   role,
   libraries: kbView(m.knowledge, role).libraries,
+  catalog: catalog(system(m)),
   operators: m.studio!.operators,
 })

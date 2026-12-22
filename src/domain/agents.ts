@@ -31,6 +31,7 @@ export function defaults(name = '对话智能体', description = '', libraries: 
     tags: [] as string[],
     libraries,
     space: false,
+    global: undefined as import('./system').Prompt | undefined,
     model: 'Local-Chat',
     creativity: 90,
     diversity: 70,
@@ -114,7 +115,7 @@ export const limits = (key: string) => (['title', 'signature'].includes(key) ? 2
 export const unique = (items: string[]) => [...new Set(items.map((s) => s.trim()).filter(Boolean))]
 export const bound = (c: Config) => unique([...c.libraries, ...(c.space ? ['A', 'B'] : [])])
 export const validColor = (s: string) => /^#[\da-f]{6}$/i.test(s)
-export function validateConfig(c: Config, section: string) {
+export function validateConfig(c: Config, section: string, options?: import('./system').Catalog) {
   const integer = (n: number, min = 0, max = Number.MAX_SAFE_INTEGER) =>
     Number.isInteger(n) && n >= min && n <= max
   switch (section) {
@@ -127,7 +128,7 @@ export function validateConfig(c: Config, section: string) {
       if (!c.description.trim() || charCount(c.description.trim()) > 200) return '描述须为 1–200 字'
       break
     case '参数配置': {
-      if (!models.includes(c.model)) return '模型已停用，请重新选择'
+      if (!(options?.llm ?? models).includes(c.model)) return '模型已停用，请重新选择'
       if (!integer(c.creativity, 0, 100)) return '创造性须为 0–100 的整数'
       if (!integer(c.diversity, 0, 100)) return '多样性须为 0–100 的整数'
       if (!integer(c.recall, 1)) return '召回数量须为正整数'
@@ -138,7 +139,8 @@ export function validateConfig(c: Config, section: string) {
         return '混合检索权重范围为 0–1'
       for (const k of ['qms', 'kms'] as const)
         if (!Number.isFinite(Number(c[k]))) return k + ' 须为数值'
-      if (c.rerank && c.rankModel !== 'Local-Rank') return '请选择重排模型'
+      if (c.rerank && !(options?.rank ?? ['Local-Rank']).includes(c.rankModel))
+        return '请选择重排模型'
       const rest = c.prompt.replace(/\{\{([^{}]+)\}\}/g, (_, name) =>
         variables.includes(name) ? '' : '未知变量 ' + name,
       )

@@ -74,6 +74,7 @@ export type Meta = {
     target?: string
     record: import('./analysis').Upload
   }[]
+  system?: import('./system').System
   governance?: Record<string, import('./governance').Health>
   assetJournal?: import('./assetJournal').Journal
   operationSamples?: Record<string, import('./agents').Feedback>

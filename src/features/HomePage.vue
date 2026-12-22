@@ -44,6 +44,9 @@ onUnmounted(() => {
     </div>
     <h2>{{ t('推荐知识库', 'Recommended knowledge bases') }}</h2>
     <StatePanel :text="t('暂无推荐知识', 'No recommendations')" image="/books.svg" />
+    <footer class="caption" v-if="session.data?.settings.brand.copyright">
+      {{ session.data.settings.brand.copyright }}
+    </footer>
   </div>
 </template>
 <style scoped>

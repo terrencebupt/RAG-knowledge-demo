@@ -1,3 +1,4 @@
+import { evaluateRules } from './admissionRules'
 import type { Item, Config } from './knowledge'
 import type { Role } from './model'
 export const MB = 1024 ** 2
@@ -5,19 +6,18 @@ export const batchMax = 100 * MB
 export type Part = { page: number; text: string }
 export type Period = { start: string; end: string }
 export type Stage =
-  | '待处理'
-  | '解析中'
-  | '已解析'
-  | '等待准入'
-  | '发布中'
-  | '处理完成'
-  | '处理失败'
-  | '已取消'
+  '待处理' | '解析中' | '已解析' | '等待准入' | '发布中' | '处理完成' | '处理失败' | '已取消'
 export const policies = ['标准复核', '自动拦截']
-export type Policy = { enabled: boolean; policy: string; reviewers: Role[] }
+export type Policy = {
+  enabled: boolean
+  policy: string
+  reviewers: Role[]
+  rules?: import('./admissionRules').Binding[]
+}
 export type Review = Policy & { node: number; results: string[]; records: string[] }
 export type Version = Period & {
   review?: Review
+  strategyVersion?: string
   upload?: boolean
   flowJob?: string
   held?: boolean
@@ -46,6 +46,7 @@ export type Version = Period & {
   batch?: string
   config?: Config
   submission?: Period & {
+    facts?: Record<string, string | string[]>
     attributes?: Record<string, string>
     title: string
     labels: string[]
@@ -185,6 +186,20 @@ export function conclude(v: Version, reason: string, now: number) {
 }
 export function evaluate(v: Version, now: number) {
   const r = v.review!
+  if (r.rules) {
+    const results = evaluateRules(v, r.rules)
+    r.results = results.map((x) => x.result)
+    const deny = results.find((x) => x.hit && x.action === '自动驳回')
+    if (deny) conclude(v, '命中自动驳回规则 · ' + deny.name, now)
+    else if (!r.reviewers.length)
+      conclude(v, results.some((x) => x.action === '人工复核') ? '缺少人工审批节点' : '', now)
+    else {
+      v.stage = '等待准入'
+      v.admission = '待审核'
+      delete v.due
+    }
+    return
+  }
   const text = [
     v.title,
     v.note,

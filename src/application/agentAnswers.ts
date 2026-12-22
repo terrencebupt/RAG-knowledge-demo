@@ -280,7 +280,14 @@ async function answer(
     ranked.sort((x, y) => y.score - x.score || Number(!!x.summary) - Number(!!y.summary))
   result.context = ranked.slice(0, c.limit)
   const used = result.context.filter((s) => s.score === 1)
-  if (!used.length) return follow ? missing : noMatch
+  if (!used.length)
+    return follow
+      ? missing
+      : c.global?.mode === '自定义回复'
+        ? c.global.reply
+        : c.global?.assist
+          ? '本地模拟辅助回答 · 暂无可引用的知识，请补充问题。'
+          : noMatch
   const both = (s: Source) => s.quote.includes('费用凭证')
   if (archive && distinct.some((h) => h.score === 1 && both(h) !== both(used[0]))) {
     // 冲突不能成为后续追问的材料依据，即便上限只允许显示一个引用。

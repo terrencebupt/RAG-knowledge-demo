@@ -23,7 +23,7 @@ import {
 import { useRouter } from 'vue-router'
 import { tableHistory } from '../../app/pageHistory'
 import { useSession } from '../../application/session'
-import { types, tags, members, type LibraryView } from '../../domain/knowledge'
+import { types, members, type LibraryView } from '../../domain/knowledge'
 import { capacity, useCopy, useFollowing } from './library'
 import StatePanel from '../../ui/StatePanel.vue'
 import ConfirmBox from '../../ui/ConfirmBox.vue'
@@ -290,7 +290,13 @@ watch(
             </div>
             <div class="line foot">
               <span class="caption cut">{{
-                l.task ? '同步中' : l.tags.join(' · ') || l.category || '未分类'
+                l.task
+                  ? '同步中'
+                  : l.tags
+                      .map((t) => s.data!.catalog.tags.find((x) => x.value === t)?.name ?? t)
+                      .join(' · ') ||
+                    l.category ||
+                    '未分类'
               }}</span><button class="plain" @click="space = l">
                 <HardDrive :size="14" />{{ capacity(l) }}
               </button>
@@ -306,9 +312,11 @@ watch(
     <SurfaceLayer v-if="dialog === '标签'" title="标签" @close="dialog = ''"
       ><div class="stack">
         <input class="field" data-first placeholder="查找标签" v-model="filter" /><label
-          v-for="t in tags.filter((t) => t.includes(filter.trim()))"
-          :key="t"
-          ><input type="checkbox" v-model="draft" :value="t" /> {{ t }}</label
+          v-for="t in s.data!.catalog.tags.filter(
+            (t) => t.enabled && (t.name + t.value).includes(filter.trim()),
+          )"
+          :key="t.value"
+          ><input type="checkbox" v-model="draft" :value="t.value" /> {{ t.name }}</label
         >
       </div>
       <template #actions

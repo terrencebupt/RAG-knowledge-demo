@@ -1,3 +1,4 @@
+import { catalog, system } from '../domain/system'
 import { type Meta, type Role } from '../domain/model'
 import { kbView } from '../domain/knowledge'
 import { beijing } from '../domain/documents'
@@ -54,7 +55,11 @@ export function operatorIssue(o: Operator) {
 }
 function ensure(g: Graph, studio: Studio, m: Meta, role: Role, now = Date.now()) {
   const libraries = kbView(m.knowledge, role).libraries
-  const issues = check(g, { role, libraries, operators: studio.operators }, now)
+  const issues = check(
+    g,
+    { role, libraries, catalog: catalog(system(m)), operators: studio.operators },
+    now,
+  )
   if (issues.length) throw Error('检查未通过 · ' + issues[0].reason)
   return libraries
 }

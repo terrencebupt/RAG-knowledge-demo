@@ -1,3 +1,4 @@
+import { system, catalog, sensitiveHit } from '../domain/system'
 import { groupsOf, validPrincipal } from '../domain/permissions'
 import { ranks } from '../domain/agents'
 import { resolveFeedback, type Resolution } from '../domain/feedback'
@@ -65,7 +66,13 @@ export function applyAgent(m: Meta, r: Role, cmd: AgentCommand, now = Date.now()
     a = apps.find((x) => x.id === cmd.id)
   if (cmd.op === 'create') {
     if (!['a', 'b', 'editor'].includes(r)) throw Error('没有创建权限')
-    if (!a) apps.push(createAgent(cmd.id, cmd.kind, r, undefined, now))
+    if (!a) {
+      const p = system(m).prompts.at(-1)!
+      const next = createAgent(cmd.id, cmd.kind, r, undefined, now)
+      Object.assign(next.draft, { global: structuredClone(p), model: p.model, prompt: p.prompt })
+      next.prompts[0].text = p.prompt
+      apps.push(next)
+    }
     return '已创建未发布应用'
   }
   if (!a || !access(a, r)) throw Error('应用不可用')
@@ -100,8 +107,10 @@ export function applyAgent(m: Meta, r: Role, cmd: AgentCommand, now = Date.now()
       )
     )
       throw Error('会话不可用或仍在回答中')
+    const blocked = sensitiveHit(m, question)
+    if (blocked?.input) return blocked.reply || '输入包含受限词，未提交'
     const config = debug ? cmd.debug! : a.versions.at(-1)!.config
-    const error = validateConfig(config, '参数配置')
+    const error = validateConfig(config, '参数配置', catalog(system(m)))
     if (error) throw Error(error)
     if (debug && bound(config).some((id) => !usable(m, r, id))) throw Error('调试来源已失效')
     a.turns.push({
@@ -124,7 +133,7 @@ export function applyAgent(m: Meta, r: Role, cmd: AgentCommand, now = Date.now()
       context: [],
       candidates: [],
     })
-    return ''
+    return blocked?.web ? '已限制联网检索，仅查询有权本地知识' : ''
   }
   if ('turn' in cmd) {
     const t = a.turns.find((t) => t.id === cmd.turn)
@@ -208,7 +217,7 @@ export function applyAgent(m: Meta, r: Role, cmd: AgentCommand, now = Date.now()
         cmd.config,
         cmd.page === '对话调试' ? [...fields.参数配置, ...fields.知识配置] : fields[cmd.page],
       )
-      const error = validateConfig(c, debug ? '参数配置' : cmd.page)
+      const error = validateConfig(c, debug ? '参数配置' : cmd.page, catalog(system(m)))
       if (error) throw Error(error)
       if ((debug || cmd.page === '知识配置') && bound(c).some((id) => !usable(m, r, id)))
         throw Error('请移除失效来源')
@@ -265,7 +274,7 @@ export function applyAgent(m: Meta, r: Role, cmd: AgentCommand, now = Date.now()
     case 'publish': {
       const c = a.draft
       for (const page of pagesFor(a.kind)) {
-        const error = validateConfig(c, page)
+        const error = validateConfig(c, page, catalog(system(m)))
         if (error) throw Error(page + ' · ' + error)
       }
       if (a.kind !== '对话' && bound(c).some((id) => !usable(m, a.owner, id) || !usable(m, r, id)))
