@@ -2,7 +2,17 @@
 
 目标是还原指定 TorchV 部署的整个知识管理网站。首页是首个模块。全站需要可导航、可操作、跨页数据一致，并支持本地离线演示。
 
-## 当前阶段 · M8 / DEV20 全站本地复测与问题修复
+## 当前阶段 · M8 / DEV21 四视口视觉比对
+
+[验收报告与修复对照](docs/04W-DEV21四视口视觉比对.md) · [首页八组实测](docs/reference/dev21/home.json) · [跨页几何数据](docs/reference/dev21/geometry.json) · [全站回归](docs/reference/dev21/report.json)
+
+在 Apple Silicon Mac 上解压 `release/AIS-DEV21-macOS-arm64.zip`，先停止占用 4173 的旧包，再双击新目录中的 `启动.command`。用独立 Chrome 配置以 100% 缩放打开[首页](http://127.0.0.1:4173/home)。复位会清除当前浏览器中本项目各身份的修改。
+
+建议先在 1280 × 720 展开侧栏，打开[费用凭证清单](http://127.0.0.1:4173/knowledge/A/D02/preview)切到「对比」，再看[术语管理](http://127.0.0.1:4173/setting/termBase)的分类栏。解压 `release/AIS-DEV21-compare.zip` 后打开 `index.html`，可拖动滑块比较 DEV20 与 DEV21 本地截图。
+
+当前包已完成本地回归。X16 仍缺指定部署的首页非空样本，DEV22 目标机物理断网与交付签收待执行。
+
+## M8 / DEV20 全站本地复测与问题修复
 
 [验收报告与 DEV21 交接](docs/04U-DEV20全站验收与问题修复.md) · [逐项复测台账](docs/04V-DEV20逐项复测台账.md) · [运行明细](docs/reference/dev20/report.json)
 
@@ -10,7 +20,7 @@
 
 本版修复加工后准入、分版本审核记录、复位残留、广播与旧导出、表单保护及跨页勾选问题。复验时可打开[规则实验室](http://127.0.0.1:4173/setting/admission/rule-lab)检查缺失端点定位，或在[出差样例甲](http://127.0.0.1:4173/knowledge/A/X/preview)改名后按 Esc 检查草稿保护。六条主链路和修复前后对照见验收报告。
 
-本地回归不代替全站最终签收。下一步 DEV21 做四视口视觉比对；DEV22 在目标机物理断网验证。X16 仍缺指定部署的首页非空样本。
+本轮 X16 缺指定部署的首页非空样本。后续视觉复测见上方 DEV21。
 
 ## M7 / DEV19 后台 27 项与全入口本地回归
 

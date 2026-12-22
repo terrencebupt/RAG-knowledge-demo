@@ -1,0 +1,133 @@
+{
+  "chrome": "159.0.8154.113",
+  "results": [
+    {
+      "width": 1280,
+      "height": 720,
+      "wide": false,
+      "measured": [
+        49,
+        73,
+        80,
+        1183,
+        236.59375,
+        350.59375
+      ],
+      "maxDelta": 0.0063,
+      "listScroll": 133,
+      "articleScroll": 3492
+    },
+    {
+      "width": 1280,
+      "height": 720,
+      "wide": true,
+      "measured": [
+        280,
+        304,
+        80,
+        952,
+        190.390625,
+        304.390625
+      ],
+      "maxDelta": 0.0094,
+      "listScroll": 133,
+      "articleScroll": 3492
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "wide": false,
+      "measured": [
+        49,
+        73,
+        80,
+        1343,
+        268.59375,
+        382.59375
+      ],
+      "maxDelta": 0.0063,
+      "listScroll": 25,
+      "articleScroll": 3312
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "wide": true,
+      "measured": [
+        280,
+        304,
+        80,
+        1112,
+        222.390625,
+        336.390625
+      ],
+      "maxDelta": 0.0094,
+      "listScroll": 25,
+      "articleScroll": 3312
+    },
+    {
+      "width": 1512,
+      "height": 729,
+      "wide": false,
+      "measured": [
+        49,
+        73,
+        80,
+        1415,
+        283,
+        397
+      ],
+      "maxDelta": 0,
+      "listScroll": 128,
+      "articleScroll": 3483
+    },
+    {
+      "width": 1512,
+      "height": 729,
+      "wide": true,
+      "measured": [
+        280,
+        304,
+        80,
+        1184,
+        236.796875,
+        350.796875
+      ],
+      "maxDelta": 0.0031,
+      "listScroll": 128,
+      "articleScroll": 3483
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "wide": false,
+      "measured": [
+        49,
+        73,
+        80,
+        1823,
+        320,
+        434
+      ],
+      "maxDelta": 0,
+      "listScroll": 0,
+      "articleScroll": 3132
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "wide": true,
+      "measured": [
+        280,
+        304,
+        80,
+        1592,
+        318.390625,
+        432.390625
+      ],
+      "maxDelta": 0.0094,
+      "listScroll": 0,
+      "articleScroll": 3132
+    }
+  ]
+}
