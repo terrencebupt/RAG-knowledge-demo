@@ -2,7 +2,19 @@
 
 目标是还原指定 TorchV 部署的整个知识管理网站。首页是首个模块。全站需要可导航、可操作、跨页数据一致，并支持本地离线演示。
 
-## 当前阶段 · M7 / DEV18 系统管理九页已完成本地回归
+## 当前阶段 · M7 / DEV19 后台 27 项与全入口本地回归
+
+[演示、验收与 DEV20 交接](docs/04T-DEV19管理后台与全入口回归.md) · [全站回归明细](docs/reference/dev19/report.json) · [通知管理](docs/reference/dev19/notice.png) · [跨日账单](docs/reference/dev19/bills.png)
+
+在 Apple Silicon Mac 上解压 `release/AIS-DEV19-macOS-arm64.zip`，双击 `启动.command`，用 Chrome 打开[首页](http://127.0.0.1:4173/home)。若 4173 已占用，先在旧服务终端按 Ctrl+C。建议用独立浏览器配置，以甲从「头像 → 管理中心」进入。
+
+1. 在[通知管理](http://127.0.0.1:4173/setting/notice)新增公告，勾选甲、业务团队和模拟末人投递失败。保存草稿、发布、重投失败人员。成功数从 1 变 2，置顶不重复投递。打开[站内信](http://127.0.0.1:4173/inbox)核对。
+2. 在[元数据管理](http://127.0.0.1:4173/setting/metadata)创建「项目阶段」枚举，值填「立项，验收」。在[差旅制度库基础配置](http://127.0.0.1:4173/knowledge/A/setting)添加该字段，回目录批量设置，或在流程写入节点映射。
+3. 在[财务总览](http://127.0.0.1:4173/setting/overview)核对初始 400 Token、0.15 元。[费用明细](http://127.0.0.1:4173/setting/fee)搜索「生成丙」可见跨日入账的 C3。资源包订单不计入模型消费。
+
+设备、身份策略、三方平台、密钥和账单仅用于本地模拟，不要输入真实凭据或业务资料。M8 接续逐项验收、视觉比对和目标机断网复测。
+
+## M7 / DEV18 系统管理九页
 
 [演示、验收与 DEV19 交接](docs/04S-DEV18系统管理与知识准入.md) · [全站回归明细](docs/reference/dev18/report.json) · [审批中途换版](docs/reference/dev18/snapshot.png)
 
@@ -231,6 +243,10 @@ npm run dev
 
 ### 测试与制包
 
+**全站回归**：在 Apple Silicon Mac 上按下文准备运行时，先执行 `npm run package:offline`。释放 4173 端口后执行 `npm run test:site && npm run test:e2e && npm run evidence`。首条命令默认使用 `release/latest.txt` 指向的包，4 个 worker 共用一个服务，结果写入 `artifacts/site/results.json`。可用 `AIS_HOME_BUNDLE` 指定解压后包含启动脚本的目录。工程验证单独复制最新包并会重启服务，不能和全站回归并行。
+
+以下为单组复测命令：
+
 ```sh
 npm run typecheck
 npm run lint
@@ -290,7 +306,7 @@ AIS_HOME_BUNDLE="$(cat release/latest.txt)" npm run test:personal
 
 ## 需求基线与估算
 
-**2026-12-16 · v0.10 需求基线候选。** 技术设计以此为依据。M2–M8 原估 72–115 人日。扣除已交付的 DEV01–18 原排期后，DEV19 至 DEV22 合计 14–23 人日，另留 2–4 人日补查原站证据。
+**2026-12-16 · v0.10 需求基线候选。** 技术设计以此为依据。M2–M8 原估 72–115 人日。扣除 DEV01–19 原排期后，M8 / DEV20–22 余 9–14 人日，另留 2–4 人日补查原站证据。
 
 - [02H 审查结论](docs/02H-全站审查与需求基线.md)按 15 个入口核对范围，记录规则修订和 8 组待核事项。
 - [02I 数据与状态](docs/02I-全站数据与状态约定.md)统一六条演示链路的对象、标识、统计和恢复规则。
