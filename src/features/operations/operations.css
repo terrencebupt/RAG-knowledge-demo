@@ -1,7 +1,7 @@
 .ops {
-  width: min(1232px, calc(100% - 64px));
+  width: min(1232px, calc(100% - 2 * var(--gutter)));
   margin: 0 auto;
-  padding: clamp(48px, 11.7vh, 92px) 0 52px;
+  padding: 92px 0 52px;
   color: #1d2944;
 }
 .ops .op-form {
@@ -51,6 +51,9 @@
 }
 .ops .op-grid {
   min-width: 1296px;
+}
+.ops .op-grid :is(th, td) {
+  padding-inline: 12px;
 }
 .ops .op-grid td {
   max-width: 215px;

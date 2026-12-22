@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   ArrowLeft,
@@ -29,6 +29,7 @@ const base = computed(() => '/knowledge/' + props.library.id)
 const input = ref(''),
   term = ref(''),
   expanded = ref<string[]>([])
+const treeRows = ref<HTMLElement>()
 const rows = computed(() => {
   const items = props.library.items.filter((i) => available(props.library, i))
   if (term.value)
@@ -56,6 +57,9 @@ watch(
       if (!expanded.value.includes(i.id)) expanded.value.push(i.id)
     if (current.kind === 'folder' && !expanded.value.includes(current.id))
       expanded.value.push(current.id)
+    nextTick(() =>
+      treeRows.value?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: 'nearest' }),
+    )
   },
   { immediate: true },
 )
@@ -111,7 +115,7 @@ function search() {
     <div v-if="library.type === '数据库直连'" class="tree-rows">
       <RouterLink class="entry" :to="base + '/db-home'"><Files />数据模型</RouterLink>
     </div>
-    <div v-else class="tree-rows">
+    <div v-else ref="treeRows" class="tree-rows">
       <RouterLink class="entry" :to="base + '/0/folder'"><Files />全部</RouterLink>
       <div
         class="node-row"

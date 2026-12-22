@@ -453,19 +453,23 @@ function outputTree(n: Node) {
           v-model="graph.description"
         />
       </div>
-      <small class="caption cut">{{
-        readonly
-          ? reviewing
-            ? '待发布草稿 · 只读'
-            : '只读'
-          : s.busy
-            ? '保存中'
-            : dirty
-              ? '未保存'
-              : flow
-                ? '草稿已保存 ' + flow.saved.replace('T', ' ')
-                : '尚未保存'
-      }}</small>
+      <small
+        class="caption cut"
+        :title="flow && !dirty ? flow.saved.replace('T', ' ') : undefined"
+        >{{
+          readonly
+            ? reviewing
+              ? '待发布草稿 · 只读'
+              : '只读'
+            : s.busy
+              ? '保存中'
+              : dirty
+                ? '未保存'
+                : flow
+                  ? '草稿已保存 ' + flow.saved.replace('T', ' ')
+                  : '尚未保存'
+        }}</small
+      >
       <div class="line push">
         <button class="icon-btn" aria-label="流程成员" title="流程成员" @click="show('流程成员')">
           <Users />
@@ -956,6 +960,7 @@ header {
   flex: none;
 }
 header .line {
+  flex: none;
   gap: 8px;
 }
 .identity {

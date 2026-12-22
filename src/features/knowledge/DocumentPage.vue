@@ -59,6 +59,14 @@ const current = computed(() =>
       ? versions.value.find((v) => v.n === props.item.published)
       : latest.value,
 )
+const byline = computed(() => {
+  const v = current.value
+  return v
+    ? ['v' + v.n, props.item.author + ' 创建', v.editor + ' 更新于 ' + v.at.replace('T', ' ')].join(
+        '　',
+      )
+    : ''
+})
 const historyMode = computed(() => current.value?.n !== latest.value.n)
 const editable = computed(() => props.item.access >= 4 && !historyMode.value && !latest.value.due)
 const marks = computed(() => props.item.marks?.[s.role])
@@ -318,10 +326,7 @@ function subpage(suffix: string) {
           {{ chunk ? '知识切片 · ' : records ? '审核记录 · ' : ''
           }}{{ current?.title ?? '来源版本暂不可访问' }}
         </h2>
-        <small class="caption" v-if="current"
-          >v{{ current.n }}　{{ item.author }} 创建　{{ current.editor }} 更新于
-          {{ current.at.replace('T', ' ') }}</small
-        >
+        <small class="caption cut" v-if="current" :title="byline">{{ byline }}</small>
       </div>
       <template v-if="!chunk && !records && current">
         <button
@@ -363,8 +368,13 @@ function subpage(suffix: string) {
         >
           编辑文档
         </button>
-        <button v-if="!qa && item.access >= 3" class="action" @click="download()">
-          <Download />{{ current.format === 'txt' ? '下载文本' : '下载源文件' }}
+        <button
+          v-if="!qa && item.access >= 3"
+          class="action compact"
+          @click="download()"
+          :title="current.format === 'txt' ? '下载文本' : '下载源文件'"
+        >
+          <Download /><span>{{ current.format === 'txt' ? '下载文本' : '下载源文件' }}</span>
         </button>
         <button v-if="qa && editable && content" class="action" @click="dialog = '编辑 QA 对'">
           编辑 QA 对
@@ -373,8 +383,13 @@ function subpage(suffix: string) {
         <button v-if="item.access >= 5 && !historyMode" class="action" @click="dialog = '权限'">
           权限
         </button>
-        <button class="action" v-if="item.access >= 4" @click="dialog = '历史版本'">
-          <History />历史版本
+        <button
+          class="action compact"
+          title="历史版本"
+          v-if="item.access >= 4"
+          @click="dialog = '历史版本'"
+        >
+          <History /><span>历史版本</span>
         </button>
         <MoreMenu label="文档">
           <button
@@ -655,6 +670,7 @@ function subpage(suffix: string) {
 </template>
 <style scoped>
 .doc {
+  container: document-reader / inline-size;
   height: 100dvh;
   display: flex;
   flex-direction: column;
@@ -688,6 +704,25 @@ function subpage(suffix: string) {
 .title {
   flex: 1;
   min-width: 135px;
+}
+.title small {
+  display: block;
+}
+@container document-reader (max-width: 880px) {
+  .doc .toolbar {
+    gap: 4px;
+    padding-inline: 12px;
+  }
+  .toolbar .action {
+    padding-inline: 8px;
+  }
+  .toolbar .compact span {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
 }
 .title h2 {
   margin-bottom: 4px;

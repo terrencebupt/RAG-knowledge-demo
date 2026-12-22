@@ -4,6 +4,10 @@
   --muted: #687994;
   font-size: 14px;
 }
+/* 配置页标题占 34px，间隔 24px，表单和分类区从 y=92 开始。 */
+.ad.view.sys {
+  padding-top: 34px;
+}
 .sys .split {
   display: grid;
   grid-template-columns: 220px minmax(0, 1fr);
@@ -85,7 +89,7 @@
   border-color: var(--accent);
   font-weight: 600;
 }
-.sys .side {
+.sys .side:not(.tile) {
   border-bottom: 1px solid var(--soft);
   padding: 0 0 15px;
 }

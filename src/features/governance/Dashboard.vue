@@ -447,9 +447,9 @@ const top = computed(() => [
 <style scoped>
 .dashboard {
   max-width: 1232px;
-  width: calc(100% - 64px);
+  width: calc(100% - 2 * var(--gutter));
   margin: 0 auto;
-  padding: clamp(48px, 11.7vh, 92px) 0 52px;
+  padding: 92px 0 52px;
   gap: 20px;
 }
 .overview {

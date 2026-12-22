@@ -64,7 +64,14 @@ const bounds = computed(() => ({
 }))
 const mini = computed(() => Math.min(90 / bounds.value.w, 144 / bounds.value.h))
 const area = computed(() => Math.max(320, width.value - (p.panel ? 482 : 0)))
-const origin = computed(() => area.value / 2 + x.value)
+// 窄画布保留小地图所需的左侧空间；缩放到全图或放大到无法容纳时仍以画布中心定位。
+const origin = computed(() => {
+  const center = area.value / 2
+  const margin = center - (bounds.value.w * scale.value) / 2
+  const mapRight = 20 + 112
+  const shift = Math.max(0, Math.min(mapRight + 12 - margin, margin - 12))
+  return center + shift + x.value
+})
 const paths = computed(() =>
   p.graph.edges.map((edge) => {
     const a = pos(edge.from),

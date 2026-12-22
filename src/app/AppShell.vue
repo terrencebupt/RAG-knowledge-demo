@@ -208,10 +208,14 @@ watch(
     await nextTick()
     tip.value = undefined
     panel.value?.scrollTo(0, positions.get(entry) ?? 0)
-    document.querySelector('.rail nav .active')?.scrollIntoView({ block: 'nearest' })
+    revealMenu()
   },
   { immediate: true },
 )
+function revealMenu() {
+  document.querySelector('.rail nav .active')?.scrollIntoView({ block: 'nearest' })
+}
+watch(wide, revealMenu, { flush: 'post' })
 onMounted(() => window.addEventListener('keydown', shortcut))
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', shortcut)
