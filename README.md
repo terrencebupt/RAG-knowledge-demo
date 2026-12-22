@@ -2,15 +2,19 @@
 
 目标是还原指定 TorchV 部署的整个知识管理网站。首页是首个模块。全站需要可导航、可操作、跨页数据一致，并支持本地离线演示。
 
-## 当前阶段 · M7 / DEV17 个人中心与个人协作
+## 当前阶段 · M7 / DEV17-R1 个人中心修复完成
 
-[演示与验收](docs/04Q-DEV17个人中心与个人协作.md) · [测试明细](docs/reference/dev17/report.json) · [站内信](docs/reference/dev17/inbox.png) · [任务队列](docs/reference/dev17/queue.png) · [下载中心](docs/reference/dev17/downloads.png)
+[修复记录与 DEV18 交接](docs/04R-DEV17-R1专项修复报告.md) · [四项新增回归](tests/personal/repair.spec.ts)
 
-在 Apple Silicon Mac 上解压 `release/AIS-DEV17-macOS-arm64.zip`，双击 `启动.command`，用 Chrome 打开[首页](http://127.0.0.1:4173/home)。如 4173 已被旧包使用，请先保存工作并在原终端按 Ctrl+C。建议用独立浏览器配置演示撤权和退出。
+[演示与验收](docs/04Q-DEV17个人中心与个人协作.md) · [修复后回归明细](docs/reference/dev17-r1/report.json) · [站内信](docs/reference/dev17/inbox.png) · [任务队列](docs/reference/dev17/queue.png) · [下载中心](docs/reference/dev17/downloads.png)
+
+在 Apple Silicon Mac 上解压 `release/AIS-DEV17-R1-macOS-arm64.zip`，双击 `启动.command`，用 Chrome 打开[首页](http://127.0.0.1:4173/home)。如 4173 已被旧包使用，请先保存工作并在原终端按 Ctrl+C。建议用独立浏览器配置演示撤权和退出。
 
 1. 点铃铛或「头像 → 通知」，打开文档归档提醒，点击报销附件清单。返回并重复阅读，未读只扣一次。要看关联待办，先用甲在[演示工具](http://127.0.0.1:4173/demo/tools)载入待办样例。
 2. 从[模型消费分析](http://127.0.0.1:4173/operation/model-monitor)生成调用明细，关闭后到下载中心领取。用乙申请财务附件，丙收窄再恢复财务权限，原文件保持作废，办公附件仍可领取。
 3. 在差旅制度库上传 TXT，再到头像的任务队列看批次。助手、设备、使用反馈、语言与退出登录也在头像菜单。助手、设备和改密为本地模拟，不要输入真实密码或业务资料。
+
+业务报表生成失败后可从下载中心重试，批量下载展开「文件明细与领取」查看每项结果。升级前生成的智能体历史文件缺少引用版本，需重新导出。
 
 ## M7 / DEV16 管理后台框架与组织权限
 
