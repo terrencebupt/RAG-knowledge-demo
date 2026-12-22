@@ -121,26 +121,29 @@ const tab = ref(jobs.value[0]?.tab ?? 0),
   info = ref('')
 const shown = computed(() => jobs.value.filter((j) => j.tab === tab.value)),
   current = computed(() => shown.value.find((j) => j.id === selected.value))
+let followInitial = true
 function change(n: number) {
+  followInitial = false
   tab.value = n
   selected.value = ''
   info.value = ''
 }
-watch(jobs, (list) => {
-  if (
-    !selected.value &&
-    tab.value === 2 &&
-    !shown.value.length &&
-    list.length &&
-    !info.value &&
-    list[0].rows
-  )
-    tab.value = list[0].tab
-  if (selected.value && !current.value) {
-    const dest = list.find((j) => j.id === selected.value)
-    info.value = dest ? '任务已移至「' + t(tabs[dest.tab]) + '」' : '任务暂不可用'
-    selected.value = ''
+watch(jobs, (list, previous) => {
+  // 尚未主动选页时跟随原批次，手动选页或选中详情后只提示去向。
+  if (current.value) return
+  const moved =
+    selected.value || (!shown.value.length && previous.find((j) => j.tab === tab.value)?.id)
+  if (!moved) return
+  const dest = list.find((j) => j.id === moved)
+  if (followInitial && !selected.value && dest) {
+    tab.value = dest.tab
+    return
   }
+  followInitial = false
+  info.value = dest
+    ? t(`任务已移至「${tabs[dest.tab]}」`, `Task moved to ${t(tabs[dest.tab])}`)
+    : t('任务暂不可用', 'Task unavailable')
+  selected.value = ''
 })
 async function samples() {
   if (await act({ op: 'batch' })) change(2)

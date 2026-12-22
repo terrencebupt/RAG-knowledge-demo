@@ -145,11 +145,16 @@ export const snapshot = (role: Role, paused?: ReadonlySet<string>, tabSession?: 
     const directory = m.directory!
     const enabled = directory.people.some((p) => p.id === role && p.enabled)
     // 标签只跟随自己进入时的会话，其他标签重新登录不恢复旧页面。
-    const currentSession = m.epoch + ':' + m.sessions[role].revision
+    // 旧存档可能只有 revision，不能仅因迁移补齐会话版本就判定用户已重新登录。
+    const login = m.sessions[role].loginRevision
+    const currentSession = m.epoch + ':' + login
     const allowed =
       enabled &&
       m.sessions[role].active &&
-      (!tabSession || !tabSession.startsWith(m.epoch + ':') || tabSession === currentSession)
+      (login === undefined ||
+        !tabSession ||
+        !tabSession.startsWith(m.epoch + ':') ||
+        tabSession === currentSession)
     const rights = allowed ? [...new Set(assigned(directory, role).flatMap((p) => p.rights))] : []
     const can = (id: string) => rights.includes(leaf(id))
     const manage = can('member') && rights.includes(leaf('member', '修改'))
@@ -514,6 +519,7 @@ export async function execute(ctx: Context, a: Action) {
         break
       case 'login':
       case 'logout': {
+        if (a.kind === 'login' && session.active) return '已恢复演示会话'
         const device = personal(m, ctx.role).devices[0]
         if (a.kind === 'logout') device.offline = Date.now()
         else {
@@ -523,6 +529,7 @@ export async function execute(ctx: Context, a: Action) {
         }
         session.active = a.kind === 'login'
         session.revision++
+        if (session.active) session.loginRevision = session.revision
         if (!session.active) for (const app of m.agents ?? []) cancelRevoked(m, app)
         message = session.active ? '已恢复演示会话' : '已退出当前会话'
         break

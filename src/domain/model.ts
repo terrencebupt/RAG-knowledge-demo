@@ -92,7 +92,7 @@ export type Meta = {
   finance: boolean
   authRevision: number
   invalidated: boolean
-  sessions: Record<Role, { revision: number; active: boolean }>
+  sessions: Record<Role, { revision: number; active: boolean; loginRevision?: number }>
   run?: Run
   receipt?: string
   unknown: boolean
