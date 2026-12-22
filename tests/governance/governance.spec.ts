@@ -1,3 +1,4 @@
+import { recoverDemo } from '../recoverDemo'
 import { test } from '../localBrowser'
 import { expect, type Page } from '@playwright/test'
 import { unzipSync, strFromU8 } from 'fflate'
@@ -273,6 +274,7 @@ test('L44 J01 J02 加工失败重试、两级准入、搜索、问答引用与�
   context,
 }) => {
   test.setTimeout(45000)
+  await recoverDemo(p)
   await configure(p)
   await p.goto('/knowledge/A/0/folder')
   await click(p, '上传文件')

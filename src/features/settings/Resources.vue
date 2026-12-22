@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { variables, expand } from '../../domain/agents'
 import type { Copy, Resource } from '../../domain/management'
-import { listing, useSettings, uid } from './shared'
+import { listing, pageSelection, useSettings, uid } from './shared'
 import Pagination from '../admin/Pagination.vue'
 import Edit from './Edit.vue'
 const { section, office, begin, end, manage, request, can } = useSettings()
@@ -10,16 +10,16 @@ const key = section === 'prompt' ? 'prompt' : 'template',
   name = key === 'prompt' ? '提示词' : '文档模板'
 const all = computed(() => office.value[key]),
   category = ref(''),
-  selected = ref<string[]>([]),
   form = ref<Copy & { id: string }>(),
   preview = ref<Copy>(),
   history = ref<Copy[]>([])
 const groups = computed(() => [...new Set(all.value.map((v) => v.category))])
-const { visible, term, size, page, list, search } = listing(
+const { visible, term, size, page, list, query, search } = listing(
   () => all.value.filter((v) => !category.value || v.category === category.value),
   (v) => v.title,
 )
-watch([category, term], () => {
+const selected = pageSelection(visible, page, size, query)
+watch(category, () => {
   selected.value = []
   page.value = 1
 })
@@ -49,7 +49,6 @@ function toggle(action: '停用' | '启用', ids: string[]) {
     action,
     ids: [...ids],
   })
-  selected.value = []
 }
 </script>
 <template>

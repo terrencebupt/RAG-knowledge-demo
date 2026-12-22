@@ -5,6 +5,7 @@ import { useSession } from '../application/session'
 import { readCatalog, StaleSessionError } from '../application/service'
 import { remember } from '../domain/search'
 import { docPath } from './navigation'
+import { openChannel, sendSignal } from '../infra/channel'
 
 export type SearchPosition = { term: string; path: string; scroll: number }
 const ticketKey = 'ais.articleTicket'
@@ -30,12 +31,9 @@ function createHistory() {
   sessionStorage.removeItem(ticketKey)
   const initialEntry = history.state.aisEntry
   const waiting = new Map<string, { word: string; path: string; timer: number; expires: number }>()
-  const channel =
-    typeof BroadcastChannel === 'undefined'
-      ? null
-      : new BroadcastChannel(
-          ['ais.articles', epoch, role, revision, snapshot.authRevision].join('.'),
-        )
+  const channel = openChannel(
+    ['ais.articles', epoch, role, revision, snapshot.authRevision].join('.'),
+  )
   function forget(id: string) {
     clearTimeout(waiting.get(id)?.timer)
     waiting.delete(id)
@@ -132,7 +130,7 @@ function createHistory() {
       pending = undefined
     }
     if (incoming && history.state.aisEntry === initialEntry) {
-      channel?.postMessage(incoming)
+      sendSignal(channel, incoming)
       incoming = null
     }
   }

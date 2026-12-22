@@ -13,6 +13,7 @@ import {
   type Snapshot,
 } from './service'
 import { roles, type Role } from '../domain/model'
+import { openChannel, sendSignal } from '../infra/channel'
 
 export const useSession = defineStore('session', () => {
   const assistant = ref({ question: '', answer: '', model: 'local' })
@@ -25,8 +26,35 @@ export const useSession = defineStore('session', () => {
     error = ref(false),
     blocked = ref(false),
     busy = ref(false)
-  const channel =
-    typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('ais.demo.v2')
+  const channelName = 'ais.demo.v2'
+  const refreshKey = channelName + '.refresh'
+  let channel = openChannel(channelName)
+  function receive(ev: MessageEvent) {
+    void refresh(
+      ['directory', 'grant', 'reset', 'logout', 'login', 'knowledge', 'agent'].includes(
+        ev.data?.kind,
+      ),
+    )
+  }
+  function broadcast(kind: string) {
+    if (sendSignal(channel, { kind })) return
+    if (channel) {
+      channel.close()
+      channel = openChannel(channelName)
+      if (channel) channel.onmessage = receive
+      if (sendSignal(channel, { kind })) return
+      channel?.close()
+      channel = null
+      poll()
+    }
+    // 不在本地存储中复制通知内容或身份，只唤醒其他标签重新判权。
+    try {
+      localStorage.setItem(refreshKey, crypto.randomUUID())
+      localStorage.removeItem(refreshKey)
+    } catch {
+      // 存储事件也不可用时仍在标签激活时复核。
+    }
+  }
   let request = 0,
     epoch = '',
     timer: number | undefined
@@ -48,7 +76,7 @@ export const useSession = defineStore('session', () => {
         try {
           if (snap.due <= Date.now()) {
             const result = await tick(snap.context, pausedAnswers)
-            if (result.changed) channel?.postMessage({ kind: 'document' })
+            if (result.changed) broadcast('document')
             if (result.unsaved)
               notify('有回答状态未能保存，本次尝试已暂停。请检查本地存储并刷新页面恢复。', true)
           }
@@ -101,10 +129,9 @@ export const useSession = defineStore('session', () => {
     try {
       const msg = await execute(context, action)
       if (action.kind === 'login') sessionStorage.removeItem(ticketKey(context.role))
-      channel?.postMessage({
-        kind:
-          action.kind === 'personal' && action.command.op === 'password' ? 'logout' : action.kind,
-      })
+      broadcast(
+        action.kind === 'personal' && action.command.op === 'password' ? 'logout' : action.kind,
+      )
       notify(msg)
       return true
     } catch (e) {
@@ -124,7 +151,7 @@ export const useSession = defineStore('session', () => {
   }
   async function archive(snap: Snapshot, request: FileRequest) {
     const result = await storeFile(snap, request)
-    channel?.postMessage({ kind: 'file' })
+    broadcast('file')
     await refresh()
     return result
   }
@@ -159,7 +186,7 @@ export const useSession = defineStore('session', () => {
     if (!ctx) return
     try {
       if (await recordVisit(ctx, library, id, crypto.randomUUID(), sample)) {
-        channel?.postMessage({ kind: 'visit' })
+        broadcast('visit')
         await refresh()
       }
     } catch {
@@ -175,14 +202,14 @@ export const useSession = defineStore('session', () => {
     notice.value = ''
     await refresh(true)
   }
-  if (channel)
-    channel.onmessage = (ev) =>
-      void refresh(
-        ['directory', 'grant', 'reset', 'logout', 'login', 'knowledge', 'agent'].includes(
-          ev.data?.kind,
-        ),
-      )
-  else window.setInterval(() => void refresh(), 1500)
+  function poll() {
+    window.setInterval(() => void refresh(), 1500)
+  }
+  if (channel) channel.onmessage = receive
+  else poll()
+  window.addEventListener('storage', (e) => {
+    if (e.key === refreshKey && e.newValue) void refresh(true)
+  })
   window.addEventListener('focus', () => void refresh())
   window.addEventListener('pageshow', () => void refresh(true))
   window.addEventListener('pagehide', () => {

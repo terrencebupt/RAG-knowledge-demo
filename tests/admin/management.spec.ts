@@ -1,3 +1,4 @@
+import { recoverDemo } from '../recoverDemo'
 import { test } from '../localBrowser'
 import { expect, type Page } from '@playwright/test'
 import { beijing } from '../../src/domain/documents'
@@ -156,6 +157,7 @@ test('U57–58 J05 公告定时、团队去重、重投、置顶、到期、已�
   context,
 }) => {
   const b = await context.newPage()
+  await recoverDemo(p)
   await as(b, 'b', '/inbox')
   await p.goto('/setting/notice')
   await click(p, '新增公告')
@@ -403,6 +405,7 @@ test('U75–76 资源包左闭右开、异常时段与空态', async ({ page: p 
   await expect(rows(p)).toHaveCount(0)
 })
 test('X10 J04 实际向量调用重放、跨日补录与统计口径隔离', async ({ page: p }) => {
+  await recoverDemo(p)
   await p.goto('/knowledge/A/X/preview')
   for (const name of ['历史版本', '更新文件', 'TXT']) await click(p, name)
   await p.getByLabel('版本描述').fill('J04')
@@ -532,6 +535,7 @@ test('J06 乙收藏与最近、旧正文及文件随丙撤权同步，恢复后�
     doc = await context.newPage(),
     a = await context.newPage(),
     url = '/knowledge/finance/D02/preview'
+  await recoverDemo(p)
   await as(b, 'b', '/workbench/edit')
   await click(b, '添加我的收藏')
   await click(b, '发布')

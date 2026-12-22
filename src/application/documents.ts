@@ -164,7 +164,8 @@ function begin(
     title: v.title,
     start: v.start,
     end: v.end,
-    labels: [...(i.labels ?? [])],
+    // 展示名称随提交冻结，规则匹配仍使用下方 facts 中的稳定标签标识。
+    labels: (i.labels ?? []).map((id) => choices.labels.find((t) => t.id === id)?.name ?? id),
     attributes: { ...(i.metadata ? { 来源说明: i.metadata } : {}), ...i.attributes },
     metadata: i.metadata ?? '',
     facts: {

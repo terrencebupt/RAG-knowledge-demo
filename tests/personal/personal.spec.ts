@@ -1,3 +1,4 @@
+import { recoverDemo } from '../recoverDemo'
 import { test } from '../localBrowser'
 import { expect, type Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
@@ -37,6 +38,7 @@ test('U01–02 菜单四组、键盘、逐层返回与权限入口', async ({ pa
   await expect(p.getByRole('menuitem')).toHaveCount(9)
 })
 test('J05 B31 U03 X11 收藏、重复读信、关联 Q1 保持待处理', async ({ page: p }) => {
+  await recoverDemo(p)
   await p.goto('/demo/tools')
   await click(p, '载入待办样例')
   await expect(p.getByText('关闭待办样例')).toBeVisible()

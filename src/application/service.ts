@@ -745,17 +745,8 @@ export async function execute(ctx: Context, a: Action) {
           await t(name).clear()
           if (a.fail && name === 'versions') throw Error('复位中止，已保留原数据')
         }
-        for (const k of ['receipt', 'run', 'read'] as const) delete m[k]
-        delete m.personal
-        delete m.directory
-        delete m.officeInvalidated
-        delete m.assetJournal
-        delete m.operationSamples
-        delete m.system
-        delete m.governance
-        delete m.studio
-        delete m.workspace
-        delete m.agents
+        // 事务持有这个对象的引用；仅覆盖 seed 字段会遗留旧代次的可选数据（如失败上传）。
+        for (const k of Object.keys(m)) Reflect.deleteProperty(m, k)
         Object.assign(m, seed())
         return '已恢复初始样本'
       case 'accept': {

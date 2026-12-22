@@ -1,4 +1,4 @@
-import { computed, ref, watch, inject, provide, type InjectionKey } from 'vue'
+import { computed, ref, watch, inject, provide, type Ref, type InjectionKey } from 'vue'
 import { useRoute } from 'vue-router'
 import { useSession } from '../../application/session'
 import type { ManagementChange } from '../../domain/management'
@@ -98,6 +98,23 @@ export function init() {
   return c
 }
 export const useSettings = () => inject(key)!
+// 临时勾选属于当前结果页。取消确认或只刷新会话不丢选择；换页、列表变化或保存后清空。
+export function pageSelection(
+  rows: Ref<{ id: string }[]>,
+  page: Ref<number>,
+  size: Ref<number>,
+  query: Ref<string>,
+) {
+  const { data } = useSettings()
+  const selected = ref<string[]>([])
+  watch(
+    [page, size, query, () => data.value.rev, () => JSON.stringify(rows.value.map((x) => x.id))],
+    () => {
+      selected.value = []
+    },
+  )
+  return selected
+}
 export function listing<T>(rows: () => T[], text: (x: T) => string, cards = false, tab = '') {
   const s = useSession(),
     route = useRoute()

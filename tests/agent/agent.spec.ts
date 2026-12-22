@@ -1,3 +1,4 @@
+import { recoverDemo } from '../recoverDemo'
 import { readFile } from 'node:fs/promises'
 import { unzipSync, strFromU8 } from 'fflate'
 import { expect, type Page } from '@playwright/test'
@@ -124,6 +125,7 @@ test('E33 停止与失败重试不另建轮次', async ({ page: p }) => {
 })
 
 test('J01 → J02 新库真实加工、仅绑定该库、发布后引用末片', async ({ page: p }) => {
+  await recoverDemo(p)
   await p.goto('/knowledge/create')
   await p.locator('#kb-name').fill('智能体联调库')
   await click(p, '提交')
@@ -160,6 +162,32 @@ test('J01 → J02 新库真实加工、仅绑定该库、发布后引用末片',
   await ask(p, '火星分部的住宿上限是多少？')
   await expect(turn(p)).toContainText('未找到依据')
   await expect(turn(p).locator('.ag-cite')).toHaveCount(0)
+  // J03 沿用刚从新库命中的第一轮，不切回预置数据。
+  const first = p.locator('.ag-turn').first()
+  await first.getByLabel('点赞', { exact: true }).dblclick()
+  await expect(first).toContainText('已赞')
+  await first.getByLabel('点踩', { exact: true }).click()
+  await p.getByLabel('知识缺失', { exact: true }).check()
+  await click(p, '提交反馈')
+  await expect(first).toContainText('待处理')
+  await p.goto('/operation/feedback-analysis')
+  await expect(p.locator('.op-cards .metric')).toHaveText([
+    '2',
+    '1',
+    '0%',
+    '0%',
+    '50%',
+    '50%',
+    '100%',
+  ])
+  await p.goto('/operation/feedback')
+  await expect(p.locator('.op-grid tbody tr')).toHaveCount(1)
+  await click(p, '详情')
+  await p.getByText('查看原问答').click()
+  const detail = p.getByRole('dialog', { name: '问答详情' })
+  await expect(detail).toContainText('第 1 轮')
+  await expect(detail).toContainText('联调归档制度')
+  await p.screenshot({ path: 'artifacts/dev20/j03.png' })
 })
 test('E06、E09 双标签旧稿冲突与删除后旧地址', async ({ page: p }) => {
   await p.goto(edit)

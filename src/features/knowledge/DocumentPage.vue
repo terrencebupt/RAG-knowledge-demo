@@ -13,6 +13,8 @@ import { ArrowLeft, History, Star, ThumbsUp, Bell, Share2, Download, Layers } fr
 import { useSession } from '../../application/session'
 import { loadArticle } from '../../application/articles'
 import ConfirmBox from '../../ui/ConfirmBox.vue'
+import { useDirtyGuard } from '../../ui/useDirtyGuard'
+import { reviewNodes } from '../governance/reviewNodes'
 import { saveAdvanced } from './library'
 import OnlineEditor from './OnlineEditor.vue'
 import { readVersion } from '../../application/service'
@@ -199,6 +201,30 @@ const name = ref(''),
 const tagNames = (ids?: string[]) =>
   ids?.map((id) => s.data!.catalog.labels.find((t) => t.id === id)?.name ?? id).join('、')
 const fields = ref<InstanceType<typeof PeriodFields>>()
+const propertyForms = ['重命名', '设置生效时间', '标签设置', '元数据设置']
+const editing = computed(() => editable.value && propertyForms.includes(dialog.value))
+const initialForm = ref('')
+function formValue() {
+  switch (dialog.value) {
+    case '重命名':
+      return name.value
+    case '设置生效时间':
+      return JSON.stringify(period.value)
+    case '标签设置':
+      return JSON.stringify([...labels.value].sort())
+    default:
+      return JSON.stringify([metadata.value, attributes.value])
+  }
+}
+const changed = computed(
+  () => editing.value && (formValue() !== initialForm.value || !!fields.value?.invalid()),
+)
+let pendingSave: Promise<void> | undefined
+const { confirming, decide, requestClose } = useDirtyGuard(
+  changed,
+  () => (dialog.value = ''),
+  () => pendingSave,
+)
 function edit(label: string) {
   dialog.value = label
   issue.value = ''
@@ -208,8 +234,15 @@ function edit(label: string) {
   labels.value = [...(props.item.labels ?? [])]
   attributes.value = { ...props.item.attributes }
   metadata.value = props.item.metadata ?? ''
+  // PeriodFields 挂载时会将旧版的日期区间换算为等价的起止时刻。
+  void nextTick(() => {
+    initialForm.value = formValue()
+  })
 }
-async function save() {
+function save() {
+  if (!pendingSave) pendingSave = writeProperties().finally(() => (pendingSave = undefined))
+}
+async function writeProperties() {
   if (fields.value?.invalid()) {
     issue.value = '请补全起止时间'
     return
@@ -378,7 +411,7 @@ function subpage(suffix: string) {
         </div>
         <div v-if="v.review" class="stack">
           <strong>{{ v.policy }}</strong><span
-            v-for="line in [...v.review.results, ...v.review.records]"
+            v-for="line in [...v.review.results, ...reviewNodes(v)]"
             :key="line"
             >{{ line }}</span
           ><span v-if="v.reason">{{ v.reason }}</span>
@@ -575,11 +608,7 @@ function subpage(suffix: string) {
         ><span v-for="(v, k) in item.attributes" :key="k">{{ k }}　{{ v || '无' }}</span>
       </div></SurfaceLayer
     >
-    <SurfaceLayer
-      v-if="editable && ['重命名', '设置生效时间', '标签设置', '元数据设置'].includes(dialog)"
-      :title="dialog"
-      @close="dialog = ''"
-    >
+    <SurfaceLayer v-if="editing" :title="dialog" locked @close="requestClose">
       <form class="kb stack" @submit.prevent="save">
         <input v-if="dialog === '重命名'" class="field" aria-label="名称" v-model="name" />
         <PeriodFields v-else-if="dialog === '设置生效时间'" ref="fields" v-model="period" />
@@ -608,10 +637,19 @@ function subpage(suffix: string) {
         ></template>
         <p class="field-error" v-if="issue">{{ issue }}</p>
         <div class="actions">
-          <button type="button" class="action" @click="dialog = ''">取消</button
+          <button type="button" class="action" @click="requestClose">取消</button
           ><button class="action solid" :disabled="s.busy">保存</button>
         </div>
       </form></SurfaceLayer
+    >
+    <ConfirmBox
+      v-if="confirming"
+      title="更改尚未保存"
+      cancel="继续编辑"
+      accept="放弃更改"
+      @close="decide(false)"
+      @confirm="decide(true)"
+      >放弃后将丢失本次{{ dialog }}的修改。</ConfirmBox
     >
   </div>
 </template>

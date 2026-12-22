@@ -9,6 +9,7 @@ import {
   ruleType,
   condition,
   ruleError,
+  ruleIssue,
   matches,
   type AdmissionPlan,
   type Rule,
@@ -131,16 +132,20 @@ const samples = computed(() => {
     ]
   return [v, '其他样例' + (r.op === '包含' ? '' : 'A'), '—']
 })
+const editor = ref<HTMLElement>()
 async function next(check = false) {
   const r = rule.value!
-  error.value = ruleError(r, attributes.value)
-  if (step.value === 1) {
-    if (!r.name.trim() || charCount(r.name.trim()) > 20 || charCount(r.note) > 100) return
-    error.value = ''
+  const issue = ruleIssue(r, attributes.value)
+  error.value = ''
+  if (step.value === 1 && issue?.target !== 'name' && issue?.target !== 'note') {
     step.value = 2
     return
   }
-  if (error.value) return
+  if (issue) {
+    error.value = issue.message
+    editor.value?.querySelector<HTMLElement>(`[data-input="${issue.target}"]`)?.focus()
+    return
+  }
   if (ruleType(r) === '枚举' && r.values.some((v) => !Object.hasOwn(choices.value, v))) {
     error.value = '请移除已失效选项'
     return
@@ -281,85 +286,106 @@ async function next(check = false) {
       }
     "
   >
-    <template v-if="step === 1">
-      <label class="stack"
-        >规则名称 *（{{ charCount(rule.name) }}/20）<input class="field" v-model="rule.name"
-      /></label>
-      <label class="stack"
-        >规则说明（{{ charCount(rule.note) }}/100）<textarea
-          class="field"
-          v-model="rule.note"
-          rows="2"
-        /></label
-    ></template>
-    <template v-else
-      ><div class="fields" @change="preview = false">
-        <select aria-label="字段" class="field" v-model="rule.field" @change="invalidate(true)">
-          <option value="">选择字段</option>
-          <option v-for="f in ruleFields" :key="f">{{ f }}</option>
-        </select>
-        <select
-          aria-label="元数据字段"
-          class="field"
-          v-if="rule.field === '元数据'"
-          v-model="rule.attribute"
-          @change="invalidate()"
-        >
-          <option value="">选择元数据</option>
-          <option v-for="a in attributes" :key="a">{{ a }}</option>
-        </select>
-        <select
-          aria-label="运算符"
-          class="field"
-          v-model="rule.op"
-          :disabled="!ready"
-          @change="rule.values = []"
-        >
-          <option value="">选择运算符</option>
-          <option v-for="op in operators(rule)" :key="op">{{ op }}</option>
-        </select>
-      </div>
-      <div class="fields" @input="preview = false">
-        <template v-if="ready && ruleType(rule) === '枚举'"
-          ><label v-for="(name, v) in choices" :key="v"
-            ><input type="checkbox" :disabled="!rule.op" v-model="rule.values" :value="v" />
-            {{ name }}</label
-          ></template
-        >
-        <template v-else
-          ><input
+    <div ref="editor" style="display: contents">
+      <template v-if="step === 1">
+        <label class="stack"
+          >规则名称 *（{{ charCount(rule.name) }}/20）<input
             class="field"
-            v-for="i in rule.op === '介于' ? 2 : 1"
-            :key="i"
-            :aria-label="'条件值' + i"
-            :disabled="!rule.op"
-            :type="ruleType(rule) === '日期' ? 'date' : 'text'"
-            v-model="rule.values[i - 1]"
-          />
-          {{
-            rule.field === '文件大小' ? '字节' : rule.field === '正文字数' ? '字符' : ''
-          }}</template
-        >
-      </div>
-      <template v-if="ruleType(rule) === '枚举'"
-        ><button
-          class="text-action"
-          v-for="v in rule.values.filter((v) => !Object.hasOwn(choices, v))"
-          :key="v"
-          @click="rule.values = rule.values.filter((x) => x !== v)"
-        >
-          移除已失效选项 · {{ v }}
-        </button></template
-      >
-      <div class="hint" v-if="preview && !ruleError(rule, attributes)">
-        {{ condition(rule) }}
-        <div class="fields">
-          <span v-for="v in samples" :key="v"
-            >{{ choices[v] || v }} · {{ matches(rule, v) ? '命中' : '未命中' }}</span
+            data-input="name"
+            v-model="rule.name"
+        /></label>
+        <label class="stack"
+          >规则说明（{{ charCount(rule.note) }}/100）<textarea
+            class="field"
+            data-input="note"
+            v-model="rule.note"
+            rows="2"
+          /></label
+      ></template>
+      <template v-else
+        ><div class="fields" @change="preview = false">
+          <select
+            aria-label="字段"
+            class="field"
+            data-input="field"
+            v-model="rule.field"
+            @change="invalidate(true)"
+          >
+            <option value="">选择字段</option>
+            <option v-for="f in ruleFields" :key="f">{{ f }}</option>
+          </select>
+          <select
+            aria-label="元数据字段"
+            class="field"
+            v-if="rule.field === '元数据'"
+            data-input="attribute"
+            v-model="rule.attribute"
+            @change="invalidate()"
+          >
+            <option value="">选择元数据</option>
+            <option v-for="a in attributes" :key="a">{{ a }}</option>
+          </select>
+          <select
+            aria-label="运算符"
+            class="field"
+            data-input="op"
+            v-model="rule.op"
+            :disabled="!ready"
+            @change="rule.values = []"
+          >
+            <option value="">选择运算符</option>
+            <option v-for="op in operators(rule)" :key="op">{{ op }}</option>
+          </select>
+        </div>
+        <div class="fields" @input="preview = false">
+          <template v-if="ready && ruleType(rule) === '枚举'"
+            ><label v-for="(name, v) in choices" :key="v"
+              ><input
+                type="checkbox"
+                :disabled="!rule.op"
+                data-input="value1"
+                v-model="rule.values"
+                :value="v"
+              />
+              {{ name }}</label
+            ></template
+          >
+          <template v-else
+            ><input
+              class="field"
+              v-for="i in rule.op === '介于' ? 2 : 1"
+              :key="i"
+              :aria-label="'条件值' + i"
+              :disabled="!rule.op"
+              :type="ruleType(rule) === '日期' ? 'date' : 'text'"
+              :data-input="'value' + i"
+              v-model="rule.values[i - 1]"
+            />
+            {{
+              rule.field === '文件大小' ? '字节' : rule.field === '正文字数' ? '字符' : ''
+            }}</template
           >
         </div>
-      </div></template
-    >
+        <template v-if="ruleType(rule) === '枚举'"
+          ><button
+            class="text-action"
+            v-for="v in rule.values.filter((v) => !Object.hasOwn(choices, v))"
+            :key="v"
+            @click="rule.values = rule.values.filter((x) => x !== v)"
+          >
+            移除已失效选项 · {{ v }}
+          </button></template
+        >
+        <div class="hint" v-if="preview && !ruleError(rule, attributes)">
+          {{ condition(rule) }}
+          <div class="fields">
+            <span v-for="v in samples" :key="v"
+              >{{ choices[v] || v }} · {{ matches(rule, v) ? '命中' : '未命中' }}</span
+            >
+          </div>
+        </div></template
+      >
+    </div>
     <template #before
       ><template v-if="step === 2"
         ><button

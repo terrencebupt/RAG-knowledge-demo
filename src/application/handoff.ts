@@ -97,10 +97,10 @@ export async function writeTarget(
     if (field === '来源说明') doc.metadata = value
     else (doc.attributes ??= {})[field] = value
   }
-  Object.assign(version.submission!, {
-    attributes: { ...doc.attributes },
-    metadata: doc.metadata ?? '',
-  })
+  // 只叠加本次流程显式写入的字段。运行期间对文档的其他修改不能改写提交快照。
+  const submission = version.submission!
+  submission.attributes = { ...submission.attributes, ...n.metadata }
+  if (Object.hasOwn(n.metadata, '来源说明')) submission.metadata = n.metadata.来源说明
   const text = parts.map((p) => p.text).join('\n')
   await t('versions').put({ text }, key)
   await Promise.all(parts.map((part, i) => t('chunks').add(part, [...key, i + 1])))

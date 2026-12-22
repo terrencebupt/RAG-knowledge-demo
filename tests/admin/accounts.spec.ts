@@ -1,3 +1,4 @@
+import { recoverDemo } from '../recoverDemo'
 import { test } from '../localBrowser'
 import { expect, type Page } from '@playwright/test'
 const btn = (p: Page, name: string) => p.getByRole('button', { name, exact: true })
@@ -175,6 +176,7 @@ test('U77 J06 跨标签收窄财务、搜索、旧文与恢复后领取', async 
   const old = await context.newPage(),
     tools = await context.newPage(),
     b = await context.newPage()
+  await recoverDemo(p)
   await identity(old, 'b', '/knowledge/finance/D02/preview')
   await expect(old.locator('article h1')).toHaveText('报销附件清单')
   await identity(tools, 'b', '/demo/tools')

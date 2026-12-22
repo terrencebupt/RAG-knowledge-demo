@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
-import { listing, useSettings, clone, uid } from './shared'
+import { listing, pageSelection, useSettings, clone, uid } from './shared'
 import { builtins, type Definition } from '../../domain/managedFields'
 import type { Label } from '../../domain/management'
 import { roles } from '../../domain/model'
@@ -10,7 +10,6 @@ import Pagination from '../admin/Pagination.vue'
 const { section, office, begin, end, manage, request, can } = useSettings()
 const tags = section === 'tag',
   kind = ref(''),
-  chosen = ref<string[]>([]),
   field = ref<Definition>(),
   tag = ref<Label>(),
   values = ref(''),
@@ -18,11 +17,12 @@ const tags = section === 'tag',
   confirm = ref(false)
 type Row = (typeof office.value.fields)[number] | (typeof office.value.tags)[number]
 const rows = computed<Row[]>(() => (tags ? office.value.tags : office.value.fields))
-const { term, list, visible, search, page, size } = listing(
+const { term, list, visible, search, query, page, size } = listing(
   () => rows.value.filter((v) => !kind.value || kind.value === v.kind),
   (v) => v.name + ('key' in v ? v.key : ''),
 )
-watch([term, kind], () => {
+const chosen = pageSelection(visible, page, size, query)
+watch(kind, () => {
   chosen.value = []
   page.value = 1
 })
@@ -95,7 +95,6 @@ function batch(action: '停用' | '启用') {
     ids: [...chosen.value],
     action,
   })
-  chosen.value = []
 }
 </script>
 <template>

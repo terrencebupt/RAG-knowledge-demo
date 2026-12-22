@@ -18,6 +18,7 @@ defineEmits<{ close: []; save: [] }>()
     :title
     :width="width ?? 560"
     :height
+    :locked="!readonly"
     :mode="drawer ? 'drawer' : 'modal'"
     @close="$emit('close')"
   >

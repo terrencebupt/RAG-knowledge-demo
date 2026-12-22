@@ -66,36 +66,39 @@ export const condition = (r: Rule) =>
   ]
     .filter(Boolean)
     .join(' ')
-export function ruleError(r: Rule, names = attributes) {
+export function ruleIssue(r: Rule, names = attributes) {
   const count = (s: string) => Array.from(new Intl.Segmenter('zh').segment(s)).length
-  if (!r.name.trim() || count(r.name.trim()) > 20) return '规则名称须为 1–20 字'
-  if (count(r.note) > 100) return '规则说明最多 100 字'
-  if (!ruleFields.includes(r.field) || (r.field === '元数据' && !names.includes(r.attribute)))
-    return '请选择字段'
-  if (!operators(r).includes(r.op)) return '请选择运算符'
+  if (!r.name.trim() || count(r.name.trim()) > 20)
+    return { target: 'name', message: '规则名称须为 1–20 字' }
+  if (count(r.note) > 100) return { target: 'note', message: '规则说明最多 100 字' }
+  if (!ruleFields.includes(r.field)) return { target: 'field', message: '请选择字段' }
+  if (r.field === '元数据' && !names.includes(r.attribute))
+    return { target: 'attribute', message: '请选择字段' }
+  if (!operators(r).includes(r.op)) return { target: 'op', message: '请选择运算符' }
   const kind = ruleType(r),
-    vs = r.values
-  if (
-    !vs.length ||
-    Array.from(vs).some((x) => !x?.trim()) ||
-    (kind !== '枚举' && vs.length !== (r.op === '介于' ? 2 : 1))
-  )
-    return '请完整填写条件值'
-  if (kind === '数值' && vs.some((x) => !/^\d+$/.test(x) || !Number.isSafeInteger(Number(x))))
-    return '请输入非负整数'
-  if (
-    kind === '日期' &&
-    vs.some(
-      (x) =>
-        !/^\d{4}-\d\d-\d\d$/.test(x) ||
-        !Number.isFinite(Date.parse(x)) ||
-        new Date(x).toISOString().slice(0, 10) !== x,
+    vs = r.values,
+    expected = r.op === '介于' ? 2 : 1
+  if (kind !== '枚举' && vs.length > expected)
+    return { target: 'value1', message: '请完整填写条件值' }
+  for (let i = 0; i < Math.max(expected, vs.length); i++) {
+    const target = 'value' + (i + 1),
+      value = vs[i]
+    if (!value?.trim()) return { target, message: '请完整填写条件值' }
+    if (kind === '数值' && (!/^\d+$/.test(value) || !Number.isSafeInteger(Number(value))))
+      return { target, message: '请输入非负整数' }
+    if (
+      kind === '日期' &&
+      (!/^\d{4}-\d\d-\d\d$/.test(value) ||
+        !Number.isFinite(Date.parse(value)) ||
+        new Date(value).toISOString().slice(0, 10) !== value)
     )
-  )
-    return '请选择有效日期'
+      return { target, message: '请选择有效日期' }
+  }
   if (r.op === '介于' && (kind === '数值' ? +vs[0] > +vs[1] : vs[0] > vs[1]))
-    return '起点不能大于终点'
-  return ''
+    return { target: 'value2', message: '起点不能大于终点' }
+}
+export function ruleError(r: Rule, names = attributes) {
+  return ruleIssue(r, names)?.message ?? ''
 }
 export function matches(r: Rule, value: string | string[]): boolean {
   if (Array.isArray(value)) return value.some((v) => matches(r, v))
@@ -122,7 +125,11 @@ export function evaluateRules(v: Version, rules: Binding[]) {
   const sub = v.submission
   return rules.map(({ rule, action }) => {
     const field = rule.field
-    const value = field === '元数据' ? sub?.attributes?.[rule.attribute] : sub?.facts?.[field]
+    const value =
+      field === '元数据'
+        ? (sub?.attributes?.[rule.attribute] ??
+          (rule.attribute === '来源说明' ? sub?.metadata : undefined))
+        : sub?.facts?.[field]
     const hit = matches(rule, value ?? '')
     return {
       hit,

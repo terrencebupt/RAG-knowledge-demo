@@ -1,3 +1,4 @@
+import { recoverDemo } from '../recoverDemo'
 import { readFile } from 'node:fs/promises'
 import { strFromU8, unzipSync } from 'fflate'
 import { expect, type Page } from '@playwright/test'
@@ -231,6 +232,7 @@ test('V52–56 60 天边界、调试、未评价、显式消息、版本原文�
   await expect(p.getByLabel('开始日期')).toHaveValue('2026-10-17')
 })
 test('J03 实际对话改评、旧导出作废、原问答与应用历史同步', async ({ page: p }) => {
+  await recoverDemo(p)
   const edit = '/legacy-agent/edit?mjAppid=G&appType=对话'
   const ask = async (page: Page, q: string) => {
     const box = page.getByLabel('提问', { exact: true })

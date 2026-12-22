@@ -1,3 +1,4 @@
+import { recoverDemo } from '../recoverDemo'
 import { expect, type Page } from '@playwright/test'
 import { seedStudio } from '../../src/domain/pipeline'
 import { test } from '../localBrowser'
@@ -50,6 +51,7 @@ async function again(p: Page, button = '重试') {
   await expect(detail(p)).toContainText('原运行 RUN-')
 }
 test('L40、43 导入原件失败后复用工作版本，双标签重试和唯一搜索结果', async ({ page: p }) => {
+  await recoverDemo(p)
   await p.goto('/knowledge/create')
   await p.locator('#kb-name').fill('加工联调库')
   await click(p, '提交')

@@ -1,3 +1,4 @@
+import { recoverDemo } from '../recoverDemo'
 import { test } from '../localBrowser'
 import { expect, type Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
@@ -244,6 +245,7 @@ test('V56 问答 Q1 → M1 调用集合与后退恢复', async ({ page: p }) => 
   await expect(dialog(p)).toContainText('回答 Q1')
 })
 test('V59 J04 实际发布 v2 → 唯一 C5 → 提交验收 → 重算', async ({ page: p }) => {
+  await recoverDemo(p)
   const stats = async (updated: boolean) => {
     await p.goto(sample)
     await cards(p, ['4', '4', '2', '50%'])

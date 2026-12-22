@@ -5,6 +5,7 @@ import { roles } from '../../domain/model'
 import { periodText, policies, type Policy } from '../../domain/documents'
 import SurfaceLayer from '../../ui/SurfaceLayer.vue'
 import { useHealth } from './useHealth'
+import { reviewNodes } from './reviewNodes'
 import type { GovernanceRow } from '../../application/governance'
 const { s, row, base, save, reset, error } = useHealth()
 type Entry = GovernanceRow['reviews'][number]
@@ -226,16 +227,7 @@ async function submit() {
         <h2 class="sep">规则 · {{ detail.v.policy }}</h2>
         <p v-for="line in detail.v.review?.results" :key="line">{{ line }}</p>
         <h2 class="sep">审批节点</h2>
-        <p v-for="(r, k) in detail.v.review?.reviewers" :key="k">
-          {{
-            detail.v.review?.records[k]?.replace('T', ' ') ||
-            '节点 ' +
-              (k + 1) +
-              ' · ' +
-              roles[r] +
-              (detail.status === '已驳回' ? ' · 已终止' : ' · 未处理')
-          }}
-        </p>
+        <p v-for="line in reviewNodes(detail.v)" :key="line">{{ line }}</p>
         <RouterLink class="text-action" :to="base + '/' + detail.item + '/admission-records'"
           >查看版本审核记录 →</RouterLink
         >
