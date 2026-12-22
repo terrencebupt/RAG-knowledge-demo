@@ -266,6 +266,9 @@ const signature = (d: Assets) =>
                 result.range.from + ' 至 ' + result.range.to,
               ].join(' · ')
             "
+            :criteria="
+              JSON.stringify({ group, org, kind, period, range: result.range, order: '次数倒序' })
+            "
             :sheet="sheet(data)"
             :resources="group === '本地记录' ? result.keys : ['A', 'B']"
             :signature="signature(data)"

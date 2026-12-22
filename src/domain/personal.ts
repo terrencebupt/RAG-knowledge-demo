@@ -10,7 +10,21 @@ import {
   type Item,
 } from './knowledge'
 import { historyOf } from './documents'
-import { access } from './agents'
+import { access, official } from './agents'
+import { citationAccess, canReadAnswer, unavailableAnswer, type Citation } from './citations'
+
+export type Sheet = { title: string; rows: string[][]; criteria: string }
+export type BatchPart = {
+  id: string
+  name: string
+  version?: number
+  status: '成功' | '失败' | '跳过'
+  reason: string
+  file?: File
+  retries: number
+  lastFailure?: string
+}
+export type Batch = { library: string; operation: number; parts: BatchPart[] }
 
 export type Locale = 'zh' | 'en'
 type Delivery = (typeof notices)[number] & { sent: number; read?: number; sender: string }
@@ -19,7 +33,8 @@ export type Source =
   | { kind: 'sample'; scope: Sample }
   | { kind: 'analysis'; library: string }
   | { kind: 'document'; library: string; item: string; version?: number; level: number }
-  | { kind: 'report'; app?: string; apps?: string[]; keys?: string[] }
+  | { kind: 'batch'; library: string; operation: number }
+  | { kind: 'report'; app?: string; apps?: string[]; keys?: string[]; turns?: [string, string][] }
 type FileJob = {
   id: string
   source: Source
@@ -35,6 +50,12 @@ type FileJob = {
   ready?: number
   previous?: string
   revision: number
+  citations?: Citation[]
+  parts?: BatchPart[]
+  retrySheet?: Sheet
+  failure?: string
+  criteria?: string
+  fields?: string[]
   resources?: [string, number][]
   apps?: [string, number][]
 }
@@ -129,7 +150,14 @@ function allowed(m: Meta, r: Role, job: FileJob) {
   if (x.kind === 'sample') return canSample(m, r, x.scope)
   if (x.kind === 'report') {
     if (!x.app && !authorized(m.directory!, r, 'analytics')) return false
-    if (x.app && !m.agents?.some((a) => a.id === x.app && access(a, r) === 4)) return false
+    // 老版智能体任务缺少引用版本，无法确认原回答仍然可见。
+    if (
+      x.app &&
+      (!m.agents?.some((a) => a.id === x.app && access(a, r) === 4) ||
+        !job.citations ||
+        !canReadAnswer(m, r, job.citations))
+    )
+      return false
     return (
       job.apps?.every(([id, n]) => m.agents?.some((a) => a.id === id && access(a, r) >= n)) &&
       job.resources?.every(([key, n]) => {
@@ -145,6 +173,20 @@ function allowed(m: Meta, r: Role, job: FileJob) {
   const l = m.knowledge.libraries.find((l) => l.id === x.library)
   if (!l || l.state !== '使用中') return false
   if (x.kind === 'analysis') return libraryLevel(l, r) >= 5
+  if (x.kind === 'batch') {
+    return !!job.parts?.every((part) => {
+      if (part.status === '跳过') return true
+      const i = l.items.find((i) => i.id === part.id)
+      return (
+        !!i &&
+        accessible(l, i, r, 3) &&
+        historyOf(i).some(
+          (v) =>
+            v.n === part.version && !!v.publishedAt && (itemLevel(l, i, r) >= 4 || effective(v)),
+        )
+      )
+    })
+  }
   const i = l.items.find((i) => i.id === x.item)
   if (!i || !accessible(l, i, r, Math.max(3, x.level))) return false
   return x.version === undefined
@@ -156,32 +198,29 @@ function allowed(m: Meta, r: Role, job: FileJob) {
 // 在授权变更事务内永久撤销资格，不等用户回访。恢复范围只能新建任务。
 export function invalidateFiles(m: Meta) {
   for (const r of Object.keys(m.personal ?? {}) as Role[]) {
-    for (const f of personal(m, r).files)
+    const p = personal(m, r)
+    for (const f of p.files) {
       if (!f.invalid && !allowed(m, r, f)) {
         f.invalidatedAt = Date.now()
         f.invalid = true
+      }
+      if (f.invalid || f.expires <= (f.source.kind === 'sample' ? p.demoTime : Date.now())) {
         delete f.body
-      } else if (f.expires <= (f.source.kind === 'sample' ? personal(m, r).demoTime : Date.now()))
-        delete f.body
+        delete f.retrySheet
+        for (const part of f.parts ?? []) delete part.file
+      }
+    }
   }
 }
-export function archive(
-  m: Meta,
-  r: Role,
-  file: File,
-  source: Source,
-  module: string,
-  range: string,
-) {
+function newJob(m: Meta, r: Role, name: string, source: Source, module: string, range: string) {
   const now = Date.now()
   const f: FileJob = {
     id: crypto.randomUUID(),
     created: now,
     expires: now + 24 * hour,
-    name: file.name,
+    name,
     module,
     range,
-    body: file,
     source,
     revision: m.knowledge.accessRevision,
   }
@@ -203,21 +242,144 @@ export function archive(
         throw Error('资料范围已变化')
       f.resources.push([key, 2])
     }
+    if (source.app) {
+      const app = m.agents?.find((a) => a.id === source.app)
+      if (!app || !source.turns?.length) throw Error('缺少导出轮次，请重新申请')
+      // 从事务中的原轮次读取依赖，涵盖只允许摘要的来源，不保存引文或正文。
+      f.citations = source.turns.flatMap(([id, answer]) => {
+        const t = app.turns.find((t) => t.id === id && official(t) && t.state === '已完成')
+        if (!t) throw Error('原回答已变化，请重新申请')
+        if (!canReadAnswer(m, r, t.sources)) {
+          if (answer === unavailableAnswer) return []
+          throw Error('来源版本已变化，请重新申请')
+        }
+        if (t.answer !== answer) throw Error('原回答已变化，请重新申请')
+        return t.sources.map(({ library, item, v, summary }) => ({ library, item, v, summary }))
+      })
+    }
     f.source = { kind: 'report', app: source.app }
   }
-  if (!file.size || !allowed(m, r, f)) throw Error('来源或授权已变化，请重新申请')
+  return f
+}
+function register(m: Meta, r: Role, f: FileJob) {
+  if (!allowed(m, r, f)) throw Error('来源或授权已变化，请重新申请')
   personal(m, r).files.unshift(f)
+  return f.id
+}
+export function archive(
+  m: Meta,
+  r: Role,
+  file: File,
+  source: Source,
+  module: string,
+  range: string,
+) {
+  if (!file.size) throw Error('文件为空')
+  return register(m, r, { ...newJob(m, r, file.name, source, module, range), body: file })
+}
+export type SheetRequest =
+  | { sheet: Sheet; source: Source; module: string; range: string; fail?: boolean }
+  | { previous: string }
+export function generateSheet(
+  m: Meta,
+  r: Role,
+  request: SheetRequest,
+  build: (title: string, rows: string[][]) => File,
+) {
+  let f: FileJob, sheet: Sheet
+  if ('previous' in request) {
+    const files = personal(m, r).files
+    const prior = files.find((x) => x.id === request.previous)
+    if (!prior || status(m, r, prior, Date.now()) !== '生成失败')
+      throw Error('任务已失效，请重新申请')
+    const next = files.find((x) => x.previous === prior.id)
+    if (next) {
+      if (status(m, r, next, Date.now()) !== '已完成') throw Error('已有重试记录，请刷新查看')
+      return { id: next.id, error: undefined }
+    }
+    if (!prior.retrySheet) throw Error('请从来源页重新导出')
+    sheet = prior.retrySheet
+    const now = Date.now()
+    f = {
+      ...prior,
+      id: crypto.randomUUID(),
+      previous: prior.id,
+      created: now,
+      expires: now + 24 * hour,
+      revision: m.knowledge.accessRevision,
+    }
+    delete prior.retrySheet
+    delete f.retrySheet
+    delete f.failed
+    delete f.failure
+  } else {
+    sheet = request.sheet
+    if (sheet.rows.length < 2) throw Error('暂无可导出记录')
+    f = newJob(m, r, sheet.title + '.xlsx', request.source, request.module, request.range)
+    f.criteria = sheet.criteria
+    f.fields = sheet.rows[0]
+  }
+  // 生成失败也提交任务，只保留当次已脱敏、已排序的行，重试不读取页面草稿。
+  const id = register(m, r, f)
+  try {
+    if ('fail' in request && request.fail) throw Error('生成失败，请重试')
+    f.body = build(sheet.title, sheet.rows)
+  } catch (e) {
+    f.failed = true
+    f.failure = e instanceof Error ? e.message : '生成失败，请重试'
+    f.retrySheet = sheet
+  }
+  return { id, error: f.failure }
+}
+export function archiveBatch(m: Meta, r: Role, batch: Batch, module: string, previous?: string) {
+  const { library, operation, parts } = batch
+  const l = m.knowledge.libraries.find((l) => l.id === library)
+  if (!l || !parts.length || parts.every((p) => p.status === '跳过')) throw Error('没有可处理文件')
+  const old = previous ? personal(m, r).files.find((f) => f.id === previous) : undefined
+  if (
+    previous &&
+    (!old ||
+      old.source.kind !== 'batch' ||
+      old.source.operation !== operation ||
+      old.source.library !== library ||
+      status(m, r, old, Date.now()) !== '生成失败' ||
+      !old.parts ||
+      old.parts.length !== parts.length)
+  )
+    throw Error('批次已变化，请重新申请')
+  const f =
+    old ?? newJob(m, r, l.name + ' · ' + module, { kind: 'batch', library, operation }, module, '')
+  f.parts = parts.map((part, n) => {
+    const prior = old?.parts?.[n]
+    if (
+      prior &&
+      (prior.id !== part.id || prior.version !== part.version || prior.retries !== part.retries)
+    )
+      throw Error('批次已更新，请刷新查看')
+    if (prior && prior.status !== '失败') return prior
+    if (part.status === '成功' && !part.file?.size) throw Error('下载内容为空')
+    return { ...part, retries: prior ? prior.retries + 1 : 0, lastFailure: prior?.reason }
+  })
+  const count = (key: BatchPart['status']) => f.parts!.filter((p) => p.status === key).length
+  f.failed = count('失败') > 0
+  f.range = `共 ${parts.length} 项 · 成功 ${count('成功')} · 失败 ${count('失败')} · 跳过 ${count('跳过')}`
+  if (!old) return register(m, r, f)
+  if (!allowed(m, r, f)) throw Error('来源或授权已变化，请重新申请')
   return f.id
 }
 function status(m: Meta, r: Role, f: FileJob, now: number) {
   if (f.invalid || !allowed(m, r, f)) return '已作废'
-  if (f.failed) return '生成失败'
   if (f.expires <= (f.source.kind === 'sample' ? personal(m, r).demoTime : now)) return '已过期'
+  if (f.failed) return '生成失败'
   if (f.ready && now < f.ready) return now < f.ready - 1000 ? '排队' : '生成中'
   return '已完成'
 }
-export function claimFile(m: Meta, r: Role, id: string) {
+export function claimFile(m: Meta, r: Role, id: string, partId?: string) {
   const f = personal(m, r).files.find((f) => f.id === id)
+  if (f?.parts && partId && ['已完成', '生成失败'].includes(status(m, r, f, Date.now()))) {
+    const part = f.parts.find((p) => p.id === partId)
+    if (part?.status === '成功' && part.file) return { name: part.file.name, body: part.file }
+  }
   if (!f?.body || status(m, r, f, Date.now()) !== '已完成')
     throw Error('文件未完成或领取资格已失效')
   return { name: f.name, body: f.body }
@@ -226,12 +388,17 @@ export function personalView(m: Meta, r: Role) {
   const p = personal(m, r),
     now = Date.now()
   let boundary = Infinity
+  const retried = new Set(p.files.map((x) => x.previous))
   const files = p.files.map((f) => {
     const state = status(m, r, f, now),
       sample = f.source.kind === 'sample' ? f.source.scope : undefined
     if (state === '排队' || state === '生成中')
       boundary = Math.min(boundary, f.ready! - (state === '排队' ? 1000 : 0))
-    if (!sample && state === '已完成') boundary = Math.min(boundary, f.expires)
+    if (!sample && (state === '已完成' || state === '生成失败')) {
+      boundary = Math.min(boundary, f.expires)
+      for (const c of f.citations ?? [])
+        boundary = Math.min(boundary, citationAccess(m, r, c)?.end ?? Infinity)
+    }
     const hidden = state === '已作废' && !allowed(m, r, f)
     return {
       id: f.id,
@@ -243,6 +410,25 @@ export function personalView(m: Meta, r: Role) {
       expires: f.expires,
       sample: hidden ? undefined : sample,
       previous: f.previous,
+      failure: hidden ? undefined : f.failure,
+      retried: retried.has(f.id),
+      retryable: state === '生成失败' && !!f.retrySheet,
+      batch:
+        !hidden && f.source.kind === 'batch' && f.parts
+          ? {
+              library: f.source.library,
+              operation: f.source.operation,
+              parts: f.parts.map(({ id, name, version, status, reason, retries, lastFailure }) => {
+                if (status === '跳过' && f.source.kind === 'batch') {
+                  const library = f.source.library
+                  const l = m.knowledge.libraries.find((l) => l.id === library)
+                  const i = l?.items.find((i) => i.id === id)
+                  if (!l || !i || !accessible(l, i, r, 2)) name = '受限资料'
+                }
+                return { id, name, version, status, reason, retries, lastFailure }
+              }),
+            }
+          : undefined,
     }
   })
   return {

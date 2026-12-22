@@ -29,19 +29,7 @@ export function permittedLink(m: Meta, role: Role, x: Config['links'][number]) {
     }),
   )
 }
-export function sourceLevel(m: Meta, r: Role, s: Source) {
-  const l = m.knowledge.libraries.find((l) => l.id === s.library)
-  const i = l?.items.find((i) => i.id === s.item)
-  if (!l || !i || !available(l, i)) return 0
-  const v = published(i)
-  const level = itemLevel(l, i, r)
-  if (v?.n === s.v) return v.publishedAt && v.stage === '处理完成' && effective(v) ? level : 0
-  // 历史版本沿用原文阅读器的追溯范围。
-  return level >= 4 &&
-    i.versions?.some((v) => v.n === s.v && v.publishedAt && v.stage === '处理完成' && effective(v))
-    ? level
-    : 0
-}
+export { sourceLevel } from '../domain/citations'
 
 export const archiveSentence =
   /(?:本次)?归档(?:(?:需要|需)(?:提交|交)?行程单和费用凭证|(?:只需|只要求|仅需)(?:提交|交)?行程单)(?:[。！]|$)/

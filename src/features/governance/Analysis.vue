@@ -3,7 +3,6 @@ import { ref, watch, computed, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Download } from 'lucide-vue-next'
 import { tabs, type Tab, type Filters } from '../../domain/analysis'
-import { workbook } from '../../infra/workbook'
 import { readAnalysis } from '../../application/service'
 import { useLibrary } from '../knowledge/library'
 import Pager from './Pager.vue'
@@ -30,7 +29,7 @@ const ctx = s.data!.context
 type Result = Awaited<ReturnType<typeof readAnalysis>>
 let readyFor = ''
 const result = ref<Result>(),
-  prepared = ref<File>()
+  prepared = ref(false)
 const page = computed(() =>
   Math.max(
     1,
@@ -73,7 +72,7 @@ watch(
 )
 function startExport() {
   modal.value = true
-  prepared.value = undefined
+  prepared.value = false
   error.value = ''
 }
 let ticket = ''
@@ -95,22 +94,26 @@ async function exportRows() {
       throw Error('文件范围已过期，请重新生成')
     if (!prepared.value) {
       readyFor = JSON.stringify(fresh)
-      const generated = workbook(tabs[tab][0], [fresh.header, ...fresh.rows])
-      ticket = await s.archive(
-        snapshot,
-        generated,
-        { kind: 'analysis', library: id },
-        '知识分析',
-        tabs[tab][0] + ' · ' + fresh.rows.length + ' 条',
-      )
-      prepared.value = generated
+      const resultFile = await s.archive(snapshot, {
+        sheet: {
+          title: tabs[tab][0],
+          rows: [fresh.header, ...fresh.rows],
+          criteria: JSON.stringify({ tab, applied }),
+        },
+        source: { kind: 'analysis', library: id },
+        module: '知识分析',
+        range: tabs[tab][0] + ' · ' + fresh.rows.length + ' 条',
+      })
+      if (resultFile.error) throw Error(resultFile.error)
+      ticket = resultFile.id
+      prepared.value = true
       error.value = ''
       return
     }
     await s.download(ticket)
     modal.value = false
   } catch (e) {
-    prepared.value = undefined
+    prepared.value = false
     error.value = String(e)
   } finally {
     busy.value = false

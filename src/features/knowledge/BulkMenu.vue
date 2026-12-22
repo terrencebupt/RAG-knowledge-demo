@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { workbook } from '../../infra/workbook'
+import { submitBatch } from '../../application/batchDownloads'
+import type { Batch } from '../../domain/personal'
 import { ref, computed } from 'vue'
 import { Layers, ChevronDown } from 'lucide-vue-next'
 import { ancestors, type LibraryView, type ItemView } from '../../domain/knowledge'
 import { published } from '../../domain/documents'
 import { validDate } from '../../domain/advanced'
-import { readVersion } from '../../application/service'
 import SurfaceLayer from '../../ui/SurfaceLayer.vue'
 import MoreMenu from './MoreMenu.vue'
 import { saveAdvanced, change, documentAction, useLibrary } from './library'
@@ -32,7 +32,9 @@ const results = ref<Result[]>([]),
   clear = ref<string[]>([]),
   values = ref<Record<string, string>>({}),
   revision = ref(0)
+let ticket = ''
 function open(n: number) {
+  ticket = ''
   selection.value = [...props.items]
   action.value = n
   results.value = []
@@ -96,89 +98,80 @@ const valid = computed(
             (f !== '生效日期' || validDate(values.value[f]))),
       )),
 )
-async function download(i: ItemView) {
-  const snapshot = s.data!
-  const v = published(i)!,
-    op = action.value,
-    ctx = s.data!.context
-  let file: Blob | undefined
-  if (!op && !v.source && v.format === 'pdf') {
-    const res = await fetch('/samples/' + (i.id === 'X' ? 'X-v1' : 'D02') + '.pdf')
-    if (!res.ok) throw Error('缺少原件')
-    file = await res.blob()
+async function downloadBatch() {
+  const previous = ticket
+  const saved = s.data?.account?.files.find((f) => f.id === previous)?.batch
+  if (previous && !saved) throw Error('原批次不可用，请重新申请')
+  const batch: Batch = saved ?? {
+    library: props.library.id,
+    operation: action.value,
+    parts: planned.value.map((row, n) => ({
+      ...row,
+      version: published(selection.value[n])?.n,
+      status: row.status === '跳过' ? '跳过' : '失败',
+      retries: 0,
+    })),
   }
-  const result = await readVersion(ctx, props.library.id, i.id, v.n, true)
-  if (s.role !== ctx.role) throw Error('身份已变化')
-  const blob =
-    op === 2
-      ? workbook(v.title, [
-          ['标准问题', '相似问题', '答案'],
-          [v.title, v.similar.join('；'), result.text],
-        ])
-      : op === 1
-        ? new Blob(['# ' + v.title + '\n\n' + result.text], { type: 'text/markdown' })
-        : v.source
-          ? result.blob
-          : (file ?? new Blob([result.text]))
-  if (!blob) throw Error('原件不可用')
-  const name = op === 2 ? v.title + '.xlsx' : op === 1 ? v.title + '.md' : v.filename
-  const ticket = await s.archive(
-    snapshot,
-    new File([blob], name, { type: blob.type }),
-    { kind: 'document', library: props.library.id, item: i.id, version: v.n, level: 3 },
-    actions[op],
-    props.library.name + ' · v' + v.n,
+  const result = await submitBatch(
+    s,
+    batch,
+    actions[action.value],
+    previous,
+    !previous && fault.value,
   )
-  await s.download(ticket)
+  ticket = result.id
+  const latest = s.data?.account?.files.find((f) => f.id === ticket)?.batch
+  if (!latest) throw Error('请在下载中心查看批次')
+  results.value = latest.parts
+  for (const id of result.generated) await s.download(ticket, id)
 }
 async function run() {
   if (busy.value) return
   busy.value = true
+  if (action.value < 3) {
+    try {
+      await downloadBatch()
+    } catch (e) {
+      s.notify((e as Error).message, true)
+    } finally {
+      busy.value = false
+    }
+    return
+  }
   const retry = results.value.length > 0
   if (!retry) results.value = planned.value
-  let fail = !retry && fault.value
   try {
     for (const row of results.value) {
       if (row.status !== (retry ? '失败' : '待执行')) continue
       try {
         const i = props.library.items.find((i) => i.id === row.id)
         if (!i || check(i)) throw Error('对象或状态已变化')
-        if (fail) {
-          fail = false
-          throw Error('模拟下载失败')
-        }
-        if (action.value < 3) await download(i)
-        else {
-          const lib = props.library
-          const ok =
-            action.value === 3
-              ? await documentAction(lib, { op: 'reprocess', item: i.id }, revision.value)
-              : action.value === 5
-                ? await saveAdvanced(
-                    lib,
-                    {
-                      op: 'info',
-                      id: i.id,
-                      values: Object.fromEntries(
-                        fields.value.map((f) => [
-                          f,
-                          clear.value.includes(f) ? '' : values.value[f],
-                        ]),
-                      ),
-                    },
-                    revision.value,
-                  )
-                : await change(
-                    lib,
-                    {
-                      op: action.value === 6 ? 'delete' : restore.value ? 'restore' : 'archive',
-                      item: i.id,
-                    },
-                    revision.value,
-                  )
-          if (!ok) throw Error(s.notice)
-          revision.value = props.library.revision
-        }
+        const lib = props.library
+        const ok =
+          action.value === 3
+            ? await documentAction(lib, { op: 'reprocess', item: i.id }, revision.value)
+            : action.value === 5
+              ? await saveAdvanced(
+                  lib,
+                  {
+                    op: 'info',
+                    id: i.id,
+                    values: Object.fromEntries(
+                      fields.value.map((f) => [f, clear.value.includes(f) ? '' : values.value[f]]),
+                    ),
+                  },
+                  revision.value,
+                )
+              : await change(
+                  lib,
+                  {
+                    op: action.value === 6 ? 'delete' : restore.value ? 'restore' : 'archive',
+                    item: i.id,
+                  },
+                  revision.value,
+                )
+        if (!ok) throw Error(s.notice)
+        revision.value = props.library.revision
         row.status = '成功'
         row.reason = action.value === 3 ? '已提交处理' : ''
       } catch (e) {

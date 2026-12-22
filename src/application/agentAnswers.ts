@@ -1,3 +1,4 @@
+import { canReadAnswer, unavailableAnswer } from '../domain/citations'
 import {
   access,
   agents,
@@ -29,13 +30,13 @@ function visibleConfig(m: Meta, r: Role, c: Config): Config {
 }
 export function viewTurn(m: Meta, r: Role, t: Turn) {
   const show = (s: Source) => !s.summary && sourceLevel(m, r, s) >= 2
-  const hidden = t.sources.some((s) => sourceLevel(m, r, s) < (s.summary ? 1 : 2))
+  const hidden = !canReadAnswer(m, r, t.sources)
   const debug =
     t.user === r && t.channel === '调试' && t.debug ? visibleConfig(m, r, t.debug) : undefined
   return {
     ...t,
     debug,
-    answer: hidden ? '来源版本暂不可访问' : t.answer,
+    answer: hidden ? unavailableAnswer : t.answer,
     sources: hidden ? [] : t.sources.filter(show),
     context: debug ? t.context.filter(show) : [],
     candidates: debug ? t.candidates.filter(show) : [],

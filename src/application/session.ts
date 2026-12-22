@@ -1,8 +1,8 @@
-import type { Source } from '../domain/personal'
 import { defineStore } from 'pinia'
 import { ref, shallowRef } from 'vue'
 import {
   storeFile,
+  type FileRequest,
   receiveFile,
   recordVisit,
   tick,
@@ -122,21 +122,15 @@ export const useSession = defineStore('session', () => {
       busy.value = false
     }
   }
-  async function archive(
-    snap: Snapshot,
-    file: File,
-    source: Source,
-    module: string,
-    range: string,
-  ) {
-    const id = await storeFile(snap, file, source, module, range)
+  async function archive(snap: Snapshot, request: FileRequest) {
+    const result = await storeFile(snap, request)
     channel?.postMessage({ kind: 'file' })
     await refresh()
-    return id
+    return result
   }
-  async function download(id: string) {
+  async function download(id: string, partId?: string) {
     const ctx = data.value!.context
-    const { body, name } = await receiveFile(ctx, id)
+    const { body, name } = await receiveFile(ctx, id, partId)
     if (
       blocked.value ||
       ctx.role !== role.value ||
@@ -144,7 +138,14 @@ export const useSession = defineStore('session', () => {
       ctx.session !== data.value.context.session ||
       ctx.epoch !== data.value.context.epoch ||
       ctx.generation !== data.value.context.generation ||
-      !data.value.account?.files.some((f) => f.id === id && f.state === '已完成')
+      !data.value.account?.files.some(
+        (f) =>
+          f.id === id &&
+          (f.state === '已完成' ||
+            (partId &&
+              f.state === '生成失败' &&
+              f.batch?.parts.some((p) => p.id === partId && p.status === '成功'))),
+      )
     )
       throw Error('会话已变化')
     const link = document.createElement('a')

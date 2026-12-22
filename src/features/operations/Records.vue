@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, shallowRef, onUnmounted } from 'vue'
+import { computed, ref, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { Download, Columns3 } from 'lucide-vue-next'
 import { useSession } from '../../application/session'
@@ -7,7 +7,6 @@ import { readOperations } from '../../application/service'
 import type { Row, OperationView } from '../../application/operations'
 import { displayTime, vote, matching, type Query } from '../../domain/operations'
 import { roles } from '../../domain/model'
-import { workbook } from '../../infra/workbook'
 import SurfaceLayer from '../../ui/SurfaceLayer.vue'
 import Pager from '../governance/Pager.vue'
 import Detail from './Detail.vue'
@@ -78,19 +77,21 @@ const exporting = ref(false),
   busy = ref(false),
   error = ref(''),
   fail = ref(false),
-  prepared = shallowRef<File>()
+  prepared = ref(false)
 const signature = (data: OperationView) =>
   JSON.stringify([data.access, data.apps, fields.value, matching(data.rows, p.page, p.q)])
 let expected = '',
   disposed = false
 onUnmounted(() => (disposed = true))
 function start() {
+  previous = ''
   expected = signature(p.data)
   error.value = ''
-  prepared.value = undefined
+  prepared.value = false
   exporting.value = true
 }
-let ticket = ''
+let ticket = '',
+  previous = ''
 async function download() {
   if (busy.value) return
   const snapshot = s.data!
@@ -101,30 +102,46 @@ async function download() {
     if (signature(fresh) !== expected || !p.rows.length)
       throw Error('范围或数据已变化，请关闭后重新确认')
     if (!prepared.value) {
-      if (fail.value) {
-        fail.value = false
-        throw Error('生成失败，请重试')
-      }
-      const generated = workbook(title, [
-        fields.value,
-        ...matching(fresh.rows, p.page, p.q).map((r) => fields.value.map((k) => columns[k](r))),
-      ])
-      ticket = await s.archive(
+      const result = await s.archive(
         snapshot,
-        generated,
-        { kind: 'report', apps: [...new Set(p.rows.map((row) => row.app))] },
-        '运营明细',
-        title + ' · ' + p.rows.length + ' 条',
+        previous
+          ? { previous }
+          : {
+              sheet: {
+                title,
+                rows: [
+                  fields.value,
+                  ...matching(fresh.rows, p.page, p.q).map((r) =>
+                    fields.value.map((k) => columns[k](r)),
+                  ),
+                ],
+                criteria: JSON.stringify({
+                  sample: p.sample,
+                  query: p.q,
+                  order: p.feedback ? '首次评价倒序' : '提问时间倒序',
+                }),
+              },
+              source: { kind: 'report', apps: [...new Set(p.rows.map((row) => row.app))] },
+              module: '运营明细',
+              range: title + ' · ' + p.rows.length + ' 条',
+              fail: fail.value,
+            },
       )
       if (disposed) return
-      prepared.value = generated
+      fail.value = false
+      if (result.error) {
+        previous = result.id
+        throw Error(result.error)
+      }
+      ticket = result.id
+      prepared.value = true
       error.value = ''
       return
     }
     await s.download(ticket)
     exporting.value = false
   } catch (e) {
-    prepared.value = undefined
+    prepared.value = false
     error.value = (e as Error).message
   } finally {
     busy.value = false
@@ -206,7 +223,9 @@ async function download() {
       </p>
       <p>{{ [q.app, q.term, q.user, q.channel, q.type, q.status].filter(Boolean).join(' · ') }}</p>
       <p class="caption">{{ fields.join('、') }}</p>
-      <label v-if="!prepared"><input type="checkbox" v-model="fail" /> 模拟本次生成失败</label>
+      <label v-if="!prepared && !previous"
+        ><input type="checkbox" v-model="fail" /> 模拟本次生成失败</label
+      >
       <p v-if="error" class="problem" role="alert">{{ error }}</p>
     </div>
     <template #actions

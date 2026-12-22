@@ -83,6 +83,8 @@ export async function transact<T, Mode extends 'readonly' | 'readwrite'>(
     prepareDirectory(meta)
     if (mode === 'readwrite') captureMonthEnd(meta)
     const capture = mode === 'readwrite' ? trackInventory(meta) : undefined
+    // 写入前先捕获自然到期的引用，避免下一笔延长有效期的操作复活旧文件。
+    if (mode === 'readwrite' && meta.directory && meta.personal) invalidateFiles(meta)
     const result = await fn(meta, (key) => tx.objectStore(key))
     if (mode === 'readwrite' && meta.directory && meta.personal) invalidateFiles(meta)
     capture?.()

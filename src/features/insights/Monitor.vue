@@ -397,6 +397,7 @@ function signature(d: Usage) {
               :range="
                 [group, from + ' 至 ' + to, ...Object.values(applied)].filter(Boolean).join(' · ')
               "
+              :criteria="JSON.stringify({ group, from, to, applied, ascending })"
               :sheet="detailSheet(list, data.amount)"
               :apps="
                 list.flatMap((c) =>

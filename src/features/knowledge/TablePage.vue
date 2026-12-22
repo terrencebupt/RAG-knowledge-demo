@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { readTableRows } from '../../application/service'
-import { workbook } from '../../infra/workbook'
 import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { Table2, Upload, Share2 } from 'lucide-vue-next'
@@ -37,19 +36,19 @@ async function exportTable() {
   try {
     const data = await readTableRows(s.data!.context, props.library.id, props.item.id, live.value)
     if (data.rows.length < 2) throw Error('暂无可导出记录')
-    const ticket = await s.archive(
-      snapshot,
-      workbook(data.title, data.rows),
-      {
+    const result = await s.archive(snapshot, {
+      sheet: { title: data.title, rows: data.rows, criteria: JSON.stringify({ live: live.value }) },
+      source: {
         kind: 'document',
         library: props.library.id,
         item: props.item.id,
         level: live.value || !edit.value ? 3 : 4,
       },
-      '结构表',
-      props.library.name + ' · ' + (data.rows.length - 1) + ' 条',
-    )
-    await s.download(ticket)
+      module: '结构表',
+      range: props.library.name + ' · ' + (data.rows.length - 1) + ' 条',
+    })
+    if (result.error) throw Error(result.error)
+    await s.download(result.id)
   } catch (e) {
     s.notify((e as Error).message, true)
   }

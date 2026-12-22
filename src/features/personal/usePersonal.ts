@@ -75,6 +75,7 @@ const labels: Record<string, string> = {
   进行中: 'In progress',
   成功: 'Successful',
   失败: 'Failed',
+  跳过: 'Skipped',
   刷新: 'Refresh',
   知道了: 'Done',
   发送: 'Send',

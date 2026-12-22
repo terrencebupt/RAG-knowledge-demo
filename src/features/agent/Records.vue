@@ -7,7 +7,6 @@ import { beijing } from '../../domain/documents'
 import type { AgentView } from '../../application/agentAnswers'
 import { useSession } from '../../application/session'
 import { readAgentTurns } from '../../application/service'
-import { workbook } from '../../infra/workbook'
 import SurfaceLayer from '../../ui/SurfaceLayer.vue'
 import ConfirmBox from '../../ui/ConfirmBox.vue'
 import Pager from '../knowledge/Pager.vue'
@@ -111,47 +110,47 @@ async function download() {
     s.notify('匹配记录已变化，请重新确认导出', true)
     return
   }
-  const file = workbook(p.feedback ? '反馈历史' : '聊天历史', [
-    [
-      '会话 ID',
-      '轮次',
-      '问题',
-      '回复内容',
-      '提问人',
-      '来源',
-      '时间',
-      '类型',
-      '分类',
-      '说明',
-      '状态',
+  const sheet = {
+    title: p.feedback ? '反馈历史' : '聊天历史',
+    criteria: JSON.stringify({ filter: criteria, order: '时间倒序' }),
+    rows: [
+      [
+        '会话 ID',
+        '轮次',
+        '问题',
+        '回复内容',
+        '提问人',
+        '来源',
+        '时间',
+        '类型',
+        '分类',
+        '说明',
+        '状态',
+      ],
+      ...rows.map((t) => [
+        t.thread,
+        t.id,
+        t.question,
+        t.answer,
+        roles[t.user],
+        t.channel,
+        stamp(time(t)),
+        rating(t),
+        t.feedback?.categories.join('、') ?? '',
+        t.feedback?.note ?? '',
+        t.feedback?.status ?? '',
+      ]),
     ],
-    ...rows.map((t) => [
-      t.thread,
-      t.id,
-      t.question,
-      t.answer,
-      roles[t.user],
-      t.channel,
-      stamp(time(t)),
-      rating(t),
-      t.feedback?.categories.join('、') ?? '',
-      t.feedback?.note ?? '',
-      t.feedback?.status ?? '',
-    ]),
-  ])
+  }
   try {
-    const ticket = await s.archive(
-      snapshot,
-      file,
-      {
-        kind: 'report',
-        app: p.app.id,
-        keys: rows.flatMap((row) => row.sources.map((v) => v.library + '/' + v.item)),
-      },
-      '智能体',
-      (p.app.display?.name ?? p.app.id) + ' · ' + rows.length + ' 条',
-    )
-    if (!disposed) await s.download(ticket)
+    const result = await s.archive(snapshot, {
+      sheet,
+      source: { kind: 'report', app: p.app.id, turns: rows.map((row) => [row.id, row.answer]) },
+      module: '智能体',
+      range: (p.app.display?.name ?? p.app.id) + ' · ' + rows.length + ' 条',
+    })
+    if (result.error) throw Error(result.error)
+    if (!disposed) await s.download(result.id)
   } catch (e) {
     s.notify((e as Error).message, true)
   }

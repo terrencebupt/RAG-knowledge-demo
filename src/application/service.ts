@@ -1,10 +1,13 @@
+import { workbook } from '../infra/workbook'
 import {
   personal,
   personalView,
   applyPersonal,
-  archive,
+  archiveBatch,
+  generateSheet,
   claimFile,
-  type Source,
+  type SheetRequest,
+  type Batch,
   type PersonalCommand,
 } from '../domain/personal'
 import { applyDirectory, dependencies, inventory, type Command } from '../domain/directory'
@@ -308,26 +311,28 @@ export const collect = (ctx: Context, finance: boolean) =>
     return claimFile(m, ctx.role, finance ? 'F' : 'O').body
   })
 
-export function storeFile(
-  snap: Snapshot,
-  file: File,
-  source: Source,
-  module: string,
-  range: string,
-) {
+export type FileRequest = SheetRequest | { batch: Batch; module: string; previous?: string }
+export async function storeFile(snap: Snapshot, request: FileRequest) {
   return transact('readwrite', async (m) => {
     validate(m, snap.context)
     if (m.knowledge.accessRevision !== snap.knowledge.accessRevision)
       throw Error('权限已变化，请重新确认')
-    const id = archive(m, snap.context.role, file, source, module, range)
+    const role = snap.context.role
+    const result =
+      'batch' in request
+        ? {
+            id: archiveBatch(m, role, request.batch, request.module, request.previous),
+            error: undefined,
+          }
+        : generateSheet(m, role, request, workbook)
     m.seq++
-    return id
+    return result
   })
 }
-export function receiveFile(ctx: Context, id: string) {
+export function receiveFile(ctx: Context, id: string, partId?: string) {
   return transact('readonly', async (m) => {
     validate(m, ctx)
-    return claimFile(m, ctx.role, id)
+    return claimFile(m, ctx.role, id, partId)
   })
 }
 export async function execute(ctx: Context, a: Action) {
@@ -348,6 +353,24 @@ export async function execute(ctx: Context, a: Action) {
       if (ctx.role !== role) throw Error('当前角色无权操作')
     }
     if (a.kind === 'personal') {
+      if (a.command.op === 'disconnect') {
+        const online = personal(m, ctx.role).devices.filter((d) => !d.offline)
+        const message = applyPersonal(m, ctx.role, a.command)
+        for (const d of online) {
+          if (!d.offline) continue
+          await t('audit').put(
+            {
+              action: 'personal.disconnect',
+              actor: ctx.role,
+              device: d.id,
+              at: new Date(d.offline).toISOString(),
+              result: '已离线',
+            },
+            key(String(++m.seq)),
+          )
+        }
+        return message
+      }
       const message = applyPersonal(m, ctx.role, a.command)
       if (a.command.op === 'password') for (const app of m.agents ?? []) cancelRevoked(m, app)
       await audit('personal.' + a.command.op)

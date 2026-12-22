@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { Search, Download } from 'lucide-vue-next'
+import { submitBatch } from '../../application/batchDownloads'
 import { beijing } from '../../domain/documents'
 import { profile } from '../../app/navigation'
 import type { Sample } from '../../domain/personal'
@@ -42,10 +43,32 @@ async function request() {
   if (ok) query(true)
   else error.value = s.notice
 }
-async function take(id: string) {
+const retrying = ref(false)
+async function retry(id: string) {
+  if (retrying.value) return
+  retrying.value = true
   error.value = ''
   try {
-    await s.download(id)
+    const f = account.value.files.find((x) => x.id === id)
+    if (!f) throw Error('任务不可用')
+    if (f.batch) await submitBatch(s, f.batch, f.module, f.id)
+    else {
+      const result = await s.archive(s.data!, { previous: id })
+      if (result.error) throw Error(result.error)
+    }
+    query(true)
+    s.notify(t('重试结束，请查看任务结果', 'Retry finished. Check the result.'))
+  } catch (e) {
+    error.value = (e as Error).message
+    await s.refresh()
+  } finally {
+    retrying.value = false
+  }
+}
+async function take(id: string, partId?: string) {
+  error.value = ''
+  try {
+    await s.download(id, partId)
   } catch (e) {
     error.value = (e as Error).message
     await s.refresh()
@@ -107,29 +130,74 @@ async function take(id: string) {
             </td>
             <td>
               {{ f.module }}<small>{{ f.range }}</small>
+              <details v-if="f.batch">
+                <summary>{{ t('文件明细与领取', 'Files and downloads') }}</summary>
+                <div v-for="part in f.batch.parts" :key="part.id" class="fields">
+                  <span
+                    >{{ part.name }} {{ part.version ? 'v' + part.version : '' }} ·
+                    {{ t(part.status) }}</span
+                  >
+                  <small v-if="part.reason">{{ part.reason }}</small>
+                  <small v-if="part.retries"
+                    >{{ t('重试') }} × {{ part.retries }} · {{ t('上次失败', 'Previous failure') }}
+                    {{ part.lastFailure }}</small
+                  >
+                  <button
+                    class="text-action"
+                    v-if="part.status === '成功' && ['已完成', '生成失败'].includes(f.state)"
+                    @click="take(f.id, part.id)"
+                  >
+                    {{ t('领取') }}
+                  </button>
+                </div>
+              </details>
             </td>
             <td>
               <span :class="f.state === '已完成' ? 'chip' : 'tag-small'">{{ t(f.state) }}</span>
             </td>
             <td>
               {{
-                ['排队', '生成失败'].includes(f.state) ? '0/1' : f.state === '生成中' ? '…' : '1/1'
+                f.batch
+                  ? f.batch.parts.filter((p) => p.status === '成功').length +
+                    '/' +
+                    f.batch.parts.filter((p) => p.status !== '跳过').length
+                  : ['排队', '生成失败'].includes(f.state)
+                    ? '0/1'
+                    : f.state === '生成中'
+                      ? '…'
+                      : '1/1'
               }}
             </td>
             <td>
               {{
-                f.state === '生成失败'
-                  ? t('生成中断，可重试', 'Generation interrupted')
-                  : f.state === '已作废'
-                    ? t('权限变化', 'Access changed')
-                    : f.state === '已完成'
-                      ? f.name.split('.').at(-1)?.toUpperCase()
-                      : '—'
+                f.batch && f.state !== '已作废'
+                  ? t('按文件领取', 'Individual files')
+                  : f.state === '生成失败'
+                    ? f.retried && !f.sample
+                      ? t('已重试，保留原记录', 'Retried')
+                      : f.failure || t('生成中断，可重试', 'Generation interrupted')
+                    : f.state === '已作废'
+                      ? t('权限变化', 'Access changed')
+                      : f.state === '已完成'
+                        ? f.name.split('.').at(-1)?.toUpperCase()
+                        : '—'
               }}
             </td>
             <td>{{ time(f.expires) }}</td>
             <td>
-              <button v-if="f.state === '已完成'" class="text-action" @click="take(f.id)">
+              <button
+                v-if="f.retryable || (f.batch && f.state === '生成失败')"
+                class="text-action"
+                :disabled="retrying"
+                @click="retry(f.id)"
+              >
+                {{ f.batch ? t('仅重试失败项', 'Retry failed files') : t('重试') }}
+              </button>
+              <button
+                v-else-if="f.state === '已完成' && !f.batch"
+                class="text-action"
+                @click="take(f.id)"
+              >
                 <Download :size="14" />{{ t('领取') }}
               </button>
               <button
