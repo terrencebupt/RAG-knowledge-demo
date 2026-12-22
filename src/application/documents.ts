@@ -330,6 +330,14 @@ export async function applyDocument(m: Meta, t: WriteTable, who: Role, command: 
     if (!v) throw Error('草稿尚未提交')
     if (x.op === 'properties') {
       if (!validPeriod(x.period) || !v.publishedAt) throw Error('请核对有效期，或等待当前任务结束')
+      if (
+        x.labels.some((id) =>
+          catalog(system(m)).labels.some(
+            (t) => t.id === id && (!t.enabled || !t.scopes.includes('文档')),
+          ),
+        )
+      )
+        throw Error('标签已失效，请重选')
       item.labels = [...new Set(x.labels.map((s) => s.trim()).filter(Boolean))]
       item.metadata = x.metadata.trim()
       if (item.metadata.length > 200) throw Error('元数据最多 200 字')

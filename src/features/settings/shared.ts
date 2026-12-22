@@ -1,6 +1,7 @@
 import { computed, ref, watch, inject, provide, type InjectionKey } from 'vue'
 import { useRoute } from 'vue-router'
 import { useSession } from '../../application/session'
+import type { ManagementChange } from '../../domain/management'
 import type { Change } from '../../domain/system'
 import { keyOf } from '../../domain/system'
 import { useDirtyGuard } from '../../ui/useDirtyGuard'
@@ -38,17 +39,25 @@ function create() {
   async function save(change: Change) {
     if (s.busy) return false
     error.value = ''
+    const command = {
+      change: clone(change),
+      attempt: uid(),
+      revision: dirty.value ? rev.value : data.value.rev,
+    }
     const ok = await s.act({
       kind: 'system',
-      command: {
-        change: clone(change),
-        attempt: uid(),
-        revision: dirty.value ? rev.value : data.value.rev,
-      },
+      command,
     })
     if (!ok) {
       error.value = s.notice
       return false
+    }
+    if (change.op === 'management' && change.value.page === 'device-config' && change.value.lost) {
+      if (!(await s.act({ kind: 'system', command }))) {
+        error.value = s.notice
+        return false
+      }
+      s.notify('模拟响应不明 · 已按原操作标识核对，保存成功')
     }
     end()
     return true
@@ -59,6 +68,10 @@ function create() {
     confirm.value = { title, message, change }
   }
   return {
+    manage: (value: ManagementChange) => save({ op: 'management', value }),
+    request: (title: string, message: string, value: ManagementChange) =>
+      ask(title, message, { op: 'management', value }),
+    office: computed(() => s.data!.office),
     s,
     section,
     data,

@@ -33,6 +33,7 @@ const templates = computed<Template[]>(() => [
     text: '## 会议信息\n时间、地点、参会人\n\n## 议题与结论\n\n## 待办事项',
   },
   { category: '协同办公', title: '差旅申请', text: '## 出差目的\n\n## 行程安排\n\n## 费用预算' },
+  ...s.data!.catalog.templates,
   ...(props.library.templates ?? []),
 ])
 const query = ref(''),
@@ -48,7 +49,7 @@ const filtered = computed(() =>
   ),
 )
 const current = computed(
-  () => filtered.value.find((t) => t.title === chosen.value) ?? filtered.value[0],
+  () => filtered.value.find((t) => (t.id ?? t.title) === chosen.value) ?? filtered.value[0],
 )
 const issue = ref(''),
   url = ref(''),
@@ -181,7 +182,13 @@ async function confirm() {
       </div>
       <div class="chips">
         <button
-          v-for="v in ['全部', '项目管理', '协同办公', '我的模板']"
+          v-for="v in new Set([
+            '全部',
+            '项目管理',
+            '协同办公',
+            '我的模板',
+            ...templates.map((t) => t.category),
+          ])"
           :key="v"
           :aria-pressed="category === v"
           @click="category = v"
@@ -193,10 +200,10 @@ async function confirm() {
         <div class="stack">
           <button
             v-for="t in filtered"
-            :key="t.title"
+            :key="t.id ?? t.title"
             :class="{ active: current === t }"
             class="section fields"
-            @click="chosen = t.title"
+            @click="chosen = t.id ?? t.title"
           >
             <FileText />{{ t.title }}<small class="caption push">{{ t.category }}</small>
           </button>
@@ -220,7 +227,13 @@ async function confirm() {
             <h2>{{ current.title }}</h2>
             <button
               class="action primary"
-              @click="initial = { title: current.title, text: current.text }"
+              @click="
+                initial = {
+                  title: current.title,
+                  text: current.text,
+                  template: current.id ? { id: current.id, version: current.version! } : undefined,
+                }
+              "
             >
               使用模板
             </button>

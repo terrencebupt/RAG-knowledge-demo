@@ -225,6 +225,21 @@ export function applyAgent(m: Meta, r: Role, cmd: AgentCommand, now = Date.now()
         throw Error('导航目标无效')
       c.name = c.name.trim()
       c.description = c.description.trim()
+      if (
+        c.promptSource &&
+        !catalog(system(m)).prompts.some((p) => p.id === c.promptSource) &&
+        c.promptSource !== a.draft.promptSource
+      )
+        throw Error('提示词已失效，请重选')
+      if (
+        cmd.page === '基础配置' &&
+        c.tags.some((id) =>
+          catalog(system(m)).labels.some(
+            (t) => t.id === id && (!t.enabled || !t.scopes.includes('应用')),
+          ),
+        )
+      )
+        throw Error('标签已失效，请重选')
       c.tags = unique(c.tags)
       c.questions = unique(c.questions)
       c.libraries = unique(c.libraries)

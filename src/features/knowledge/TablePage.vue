@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FieldValue from './FieldValue.vue'
 import { readTableRows } from '../../application/service'
 import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
@@ -186,7 +187,7 @@ async function save() {
           ><label class="label"
             >标签<input v-model="tags" placeholder="用逗号分隔" class="field" /></label
           ><label v-for="field in library.fields" :key="field" class="label"
-            >{{ field }}<input class="field" v-model="values[field]" /></label
+            >{{ field }}<FieldValue :name="field" v-model="values[field]" /></label
         ></template>
         <template v-else
           ><label class="label" v-for="(f, i) in sheet.fields" :key="f.name"

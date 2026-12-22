@@ -354,6 +354,21 @@ function back() {
                 placeholder="请介绍应用的能力与适用场景"
               />
             </label>
+            <div
+              class="fields"
+              v-if="s.data!.catalog.labels.some((t) => t.enabled && t.scopes.includes('应用'))"
+            >
+              可用标签<button
+                class="text-action"
+                v-for="v in s.data!.catalog.labels.filter(
+                  (t) => t.enabled && t.scopes.includes('应用') && !c!.tags.includes(t.id),
+                )"
+                :key="v.id"
+                @click="c.tags.push(v.id)"
+              >
+                {{ v.name }}
+              </button>
+            </div>
             <form class="fields" @submit.prevent="add('tags')">
               应用标签<button
                 v-for="(x, i) in c.tags"
@@ -362,7 +377,15 @@ function back() {
                 class="ag-tag"
                 @click="c.tags.splice(i, 1)"
               >
-                {{ x }} ×</button
+                {{ s.data!.catalog.labels.find((t) => t.id === x)?.name ?? x
+                }}{{
+                  s.data!.catalog.labels.some(
+                    (t) => t.id === x && (!t.enabled || !t.scopes.includes('应用')),
+                  )
+                    ? ' · 已失效，请重选'
+                    : ''
+                }}
+                ×</button
               ><input
                 style="width: 160px"
                 class="field"

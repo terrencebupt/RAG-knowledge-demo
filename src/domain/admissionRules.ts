@@ -21,6 +21,7 @@ export type Rule = {
   note: string
   field: string
   attribute: string
+  kind?: import('./managedFields').Definition['kind']
   op: string
   values: string[]
   enabled: boolean
@@ -38,6 +39,7 @@ export type AdmissionPlan = {
 }
 export const bindingName = (p: AdmissionPlan) => p.name + ' · v' + p.version
 export const ruleType = (r: Rule) => {
+  if (r.field === '元数据' && r.kind) return r.kind === '数字' ? '数值' : r.kind
   const key = r.field === '元数据' ? r.attribute : r.field
   if (['文件大小', '正文字数'].includes(key)) return '数值'
   if (['创建时间', '更新时间', '生效日期'].includes(key)) return '日期'
@@ -64,11 +66,11 @@ export const condition = (r: Rule) =>
   ]
     .filter(Boolean)
     .join(' ')
-export function ruleError(r: Rule) {
+export function ruleError(r: Rule, names = attributes) {
   const count = (s: string) => Array.from(new Intl.Segmenter('zh').segment(s)).length
   if (!r.name.trim() || count(r.name.trim()) > 20) return '规则名称须为 1–20 字'
   if (count(r.note) > 100) return '规则说明最多 100 字'
-  if (!ruleFields.includes(r.field) || (r.field === '元数据' && !attributes.includes(r.attribute)))
+  if (!ruleFields.includes(r.field) || (r.field === '元数据' && !names.includes(r.attribute)))
     return '请选择字段'
   if (!operators(r).includes(r.op)) return '请选择运算符'
   const kind = ruleType(r),

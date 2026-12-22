@@ -48,6 +48,7 @@ const scope = computed(() =>
     .filter((a) => (f.mine ? a.creator === s.role && !!a.edit : a.display))
     .map((a) => ({ ...a, info: f.mine ? a.edit!.draft : a.display! })),
 )
+const tagName = (id: string) => s.data!.catalog.labels.find((t) => t.id === id)?.name ?? id
 const tags = computed(() => [...new Set(scope.value.flatMap((a) => a.info.tags))])
 const list = computed(() =>
   scope.value
@@ -103,7 +104,7 @@ async function create(kind: Kind) {
         ><h4>标签</h4>
         <label v-for="tag in tags" :key="tag" class="fields"
           ><input type="checkbox" v-model="f.tags" :value="tag" @change="f.page = 1" />{{
-            tag
+            tagName(tag)
           }}</label
         ></template
       >
@@ -202,7 +203,7 @@ async function create(kind: Kind) {
               v-for="tag in a.info.tags"
               :key="tag"
               class="ag-tag"
-              >{{ tag }}</span
+              >{{ tagName(tag) }}</span
             ><small v-if="!a.version">未发布</small>
           </div>
           <footer class="fields caption">

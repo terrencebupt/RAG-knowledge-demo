@@ -18,6 +18,7 @@ import OnlineEditor from './OnlineEditor.vue'
 import { readVersion } from '../../application/service'
 import { useSearchHistory } from '../../app/searchHistory'
 import { historyOf, periodText, seededParts, type Version } from '../../domain/documents'
+import FieldValue from './FieldValue.vue'
 import { tags, itemPath, type LibraryView, type ItemView } from '../../domain/knowledge'
 import { change, documentAction } from './library'
 import TaskControl from './TaskControl.vue'
@@ -195,6 +196,8 @@ const name = ref(''),
   attributes = ref<Record<string, string>>({}),
   metadata = ref(''),
   revision = ref(0)
+const tagNames = (ids?: string[]) =>
+  ids?.map((id) => s.data!.catalog.labels.find((t) => t.id === id)?.name ?? id).join('、')
 const fields = ref<InstanceType<typeof PeriodFields>>()
 function edit(label: string) {
   dialog.value = label
@@ -440,7 +443,7 @@ function subpage(suffix: string) {
         <h3>答案</h3>
         <p>{{ content.text }}</p>
         <small class="caption"
-          >{{ periodText(current) }}　{{ item.labels?.join('、') }}　{{ item.metadata }}</small
+          >{{ periodText(current) }}　{{ tagNames(item.labels) }}　{{ item.metadata }}</small
         >
       </article>
       <template v-else>
@@ -567,7 +570,7 @@ function subpage(suffix: string) {
       ><input class="field" v-if="dialog === '分享'" :value="link" readonly />
       <div class="stack" v-else>
         <strong>{{ current.filename }}</strong><span>{{ periodText(current) }}</span
-        ><span>标签　{{ item.labels?.join('、') || '无' }}</span
+        ><span>标签　{{ tagNames(item.labels) || '无' }}</span
         ><span>元数据　{{ item.metadata || '无' }}</span
         ><span v-for="(v, k) in item.attributes" :key="k">{{ k }}　{{ v || '无' }}</span>
       </div></SurfaceLayer
@@ -581,7 +584,14 @@ function subpage(suffix: string) {
         <input v-if="dialog === '重命名'" class="field" aria-label="名称" v-model="name" />
         <PeriodFields v-else-if="dialog === '设置生效时间'" ref="fields" v-model="period" />
         <div class="fields" v-else-if="dialog === '标签设置'">
-          <label v-for="tag in tags" :key="tag"
+          <label
+            v-for="x in s.data!.catalog.labels.filter(
+              (x) => labels.includes(x.id) || (x.enabled && x.scopes.includes('文档')),
+            )"
+            :key="x.id"
+            ><input type="checkbox" :value="x.id" v-model="labels" /> {{ x.name
+            }}{{ !x.enabled || !x.scopes.includes('文档') ? ' · 已失效，请重选' : '' }}</label
+          ><label v-for="tag in tags" :key="tag"
             ><input type="checkbox" :value="tag" v-model="labels" /> {{ tag }}</label
           >
         </div>
@@ -593,11 +603,8 @@ function subpage(suffix: string) {
             v-for="f in library.fields?.filter((f) => f !== '来源说明')"
             :key="f"
             >{{ f
-            }}<input
-              class="field"
-              v-model="attributes[f]"
-              maxlength="200"
-              :type="f === '生效日期' ? 'date' : 'text'" /></label
+            }}{{ s.data!.catalog.fields.some((x) => x.name === f && x.enabled) ? '' : ' · 已停用'
+            }}<FieldValue :name="f" v-model="attributes[f]" /></label
         ></template>
         <p class="field-error" v-if="issue">{{ issue }}</p>
         <div class="actions">

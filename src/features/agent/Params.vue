@@ -8,6 +8,7 @@ import ConfirmBox from '../../ui/ConfirmBox.vue'
 const s = useSession()
 const c = defineModel<Config>({ required: true })
 defineProps<{ prompts: Agent['prompts'] }>()
+const source = ref<string>()
 const tab = ref('大模型'),
   prompt = ref<HTMLTextAreaElement>(),
   replace = ref(''),
@@ -109,12 +110,44 @@ function insert(name: string) {
     </template>
     <template v-else>
       <div class="fields">
-        <button class="action" v-for="(text, i) in templates" :key="text" @click="replace = text">
+        <button
+          class="action"
+          v-for="v in s.data!.catalog.prompts"
+          :key="v.id"
+          @click="
+            () => {
+              source = v.id
+              replace = v.text
+            }
+          "
+        >
+          {{ v.title }} · v{{ v.version }}</button
+        ><button
+          class="action"
+          v-for="(text, i) in templates"
+          :key="text"
+          @click="
+            () => {
+              source = undefined
+              replace = text
+            }
+          "
+        >
           模板 {{ i + 1 }}</button
         ><button class="text-action" @click="history = !history">历史版本</button>
       </div>
       <template v-if="history"
-        ><button class="ag-cite" v-for="(p, i) in prompts" :key="i" @click="replace = p.text">
+        ><button
+          class="ag-cite"
+          v-for="(p, i) in prompts"
+          :key="i"
+          @click="
+            () => {
+              source = undefined
+              replace = p.text
+            }
+          "
+        >
           v{{ i + 1 }} · {{ roles[p.by] }} · {{ beijing(p.at) }}<small>{{ p.text }}</small>
         </button></template
       >
@@ -137,6 +170,7 @@ function insert(name: string) {
       @close="replace = ''"
       @confirm="
         () => {
+          c.promptSource = source
           c.prompt = replace
           replace = ''
         }

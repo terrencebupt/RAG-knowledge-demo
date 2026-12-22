@@ -1,3 +1,4 @@
+import { validField } from '../domain/managedFields'
 import { catalog, system } from '../domain/system'
 import { applyDocument } from './documents'
 import { attempt, beijing, type Part } from '../domain/documents'
@@ -43,6 +44,15 @@ export async function writeTarget(
   const ledger = [m.epoch, 'delivery', delivery]
   const prior: Receipt | undefined = await t('commands').get(ledger)
   if (prior) return prior
+  for (const [field, value] of Object.entries(n.metadata))
+    if (
+      !l.fields?.includes(field) ||
+      !validField(
+        catalog(system(m)).fields.find((f) => f.name === field),
+        value,
+      )
+    )
+      throw Error('目标字段已失效或类型不符，请修复映射：' + field)
   const parts = rows.find((r) => r.id === n.input?.source)?.out.parts as Part[]
   if (!parts?.length) throw Error('上游切片为空')
   const title = String(rows.find((r) => r.id === n.id)!.out.title)

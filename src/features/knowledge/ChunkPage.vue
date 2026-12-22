@@ -155,7 +155,12 @@ async function publish() {
         <template v-if="dialog === '摘要标签'"
           ><p>{{ parts[index].text.slice(0, 100) }}</p>
           <span class="caption"
-            >摘要样例 · {{ item.labels?.join('、') || '暂无标签' }}</span
+            >摘要样例 ·
+            {{
+              item.labels
+                ?.map((id) => s.data!.catalog.labels.find((t) => t.id === id)?.name ?? id)
+                .join('、') || '暂无标签'
+            }}</span
           ></template
         >
         <template v-else>

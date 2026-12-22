@@ -1,3 +1,4 @@
+import { office, applyManagement, type Management, type ManagementChange } from './management'
 import type { Meta, Role } from './model'
 import { roles } from './model'
 import { beijing, sizeOf, MB } from './documents'
@@ -44,6 +45,7 @@ export type Strategy = {
 }
 export type Engine = { id: string; format: string; name: string; enabled: boolean }
 export type Prompt = {
+  source?: string
   model: string
   vision: string
   strategy: string
@@ -81,6 +83,7 @@ export type Terms = {
 }
 export type Brand = { name: string; slogan: string; logo: string; copyright: string }
 export type System = {
+  office?: Management
   rev: number
   brand: Brand
   rules: Rule[]
@@ -196,6 +199,7 @@ export const quota = (l: Pick<Library, 'personal' | 'limitGB'>) =>
 export const used = (l: Library) =>
   l.items.reduce((n, i) => n + sizeOf(i), 0) + (l.sampleMB ?? 0) * MB
 export function catalog(s: System) {
+  const o = office(s)
   const pick = (k: Model['kind']) =>
     s.models.filter((x) => x.enabled && x.kind === k).map(modelValue)
   return {
@@ -210,9 +214,24 @@ export function catalog(s: System) {
         count: p.rules.length,
         manual: p.rules.some((x) => x.action === '人工复核'),
       })),
+    fields: o.fields,
+    labels: o.tags.map(({ id, name, enabled, scopes }) => ({ id, name, enabled, scopes })),
+    prompts: o.prompt
+      .filter((v) => v.enabled)
+      .map(({ id, title, text, version }) => ({ id, title, text, version })),
+    templates: o.template
+      .filter((v) => v.enabled)
+      .map(({ id, title, text, category, version }) => ({ id, title, text, category, version })),
     tags: s.dictionary
       .filter((x) => x.type === '业务标签')
-      .map(({ name, value, enabled }) => ({ name, value, enabled })),
+      .map(({ name, value, enabled }) => ({ name, value, enabled }))
+      .concat(
+        o.tags.map((t) => ({
+          value: t.id,
+          name: t.name,
+          enabled: t.enabled && t.scopes.includes('知识库'),
+        })),
+      ),
     defaultStrategy: s.prompts.at(-1)!.strategy,
   }
 }
@@ -339,6 +358,7 @@ export function sensitiveHit(m: Meta, text: string) {
   return hits.find((w) => w.input) ?? hits.find((w) => w.web)
 }
 export type Change =
+  | { op: 'management'; value: ManagementChange }
   | { op: 'brand'; value: Brand }
   | { op: 'rule'; value: Rule }
   | { op: 'plan'; value: AdmissionPlan }
@@ -371,25 +391,34 @@ export function applySystem(m: Meta, role: Role, cmd: SystemCommand) {
   const s = system(m),
     c = cmd.change
   function checkTags(rule: Rule) {
+    if (rule.field === '元数据') {
+      const f = office(s).fields.find((f) => f.name === rule.attribute && f.enabled)
+      if (
+        !f ||
+        (rule.kind ?? (rule.attribute === '生效日期' ? '日期' : '文本')) !== f.kind ||
+        (f.kind === '枚举' && rule.values.some((x) => !f.values.includes(x)))
+      )
+        throw Error('元数据已失效，请重选')
+    }
     if (
       rule.field === '业务标签' &&
-      rule.values.some(
-        (v) => !s.dictionary.some((d) => d.type === rule.field && d.value === v && d.enabled),
-      )
+      rule.values.some((v) => !catalog(s).tags.some((d) => d.enabled && d.value === v))
     )
       throw Error('请重选有效标签')
   }
   if (cmd.revision !== s.rev) throw Error('配置已更新，请对照最新值后重载')
   const page =
-    c.op === 'delete'
-      ? {
-          models: 'model',
-          dictionary: 'dictionary',
-          words: 'sensitive',
-          terms: 'termBase',
-          rules: 'admission',
-        }[c.list]
-      : sections[c.op]
+    c.op === 'management'
+      ? c.value.page
+      : c.op === 'delete'
+        ? {
+            models: 'model',
+            dictionary: 'dictionary',
+            words: 'sensitive',
+            terms: 'termBase',
+            rules: 'admission',
+          }[c.list]
+        : sections[c.op]
   function check(action: string, scope?: string) {
     if (!m.directory || !authorized(m.directory, role, page, action, scope))
       throw Error('无权执行此操作')
@@ -408,6 +437,9 @@ export function applySystem(m: Meta, role: Role, cmd: SystemCommand) {
     return v
   }
   switch (c.op) {
+    case 'management':
+      applyManagement(m, s, role, c.value)
+      break
     case 'brand': {
       check('修改')
       const x = c.value
@@ -418,7 +450,10 @@ export function applySystem(m: Meta, role: Role, cmd: SystemCommand) {
     }
     case 'rule': {
       const x = c.value,
-        err = ruleError(x)
+        err = ruleError(
+          x,
+          office(s).fields.map((f) => f.name),
+        )
       if (err) throw Error(err)
       if (x.enabled) checkTags(x)
       x.name = x.name.trim()
@@ -586,6 +621,7 @@ export function applySystem(m: Meta, role: Role, cmd: SystemCommand) {
       if (!options.llm.includes(p.vision) || !options.strategies.includes(p.strategy))
         throw Error('请选择可用模型和策略')
       if (p.mode === '自定义回复' && !p.reply.trim()) throw Error('请填写自定义回复')
+      if (p.source && !office(s).prompt.some((t) => t.id === p.source)) throw Error('模板已移除')
       s.prompts.push({ ...p, version: s.prompts.length + 1 })
       break
     }

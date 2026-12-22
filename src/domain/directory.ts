@@ -74,11 +74,24 @@ export function prepareDirectory(m: Meta) {
       people,
       policies,
       version: 1,
+      deviceExport: true,
       orgs: [],
       teams: [{ id: 'team', name: '业务团队', org: '', users: ['b'], lead: 'b' }],
       history: [],
       changes: {},
     }
+  }
+  // 旧版没有独立的设备导出动作，只为具备全套设备管理权限的预置角色迁移一次。
+  if (!m.directory.deviceExport) {
+    for (const p of m.directory.policies)
+      if (
+        p.builtin &&
+        ['查看', '新增', '修改', '删除'].every((op) =>
+          p.rights.includes(leaf('device-analysis', op)),
+        )
+      )
+        p.rights.push(leaf('device-analysis', '导出'))
+    m.directory.deviceExport = true
   }
   attach(m)
   return m.directory
@@ -108,7 +121,12 @@ export type Change =
       revisions?: Record<string, number>
       fail?: string
     }
-export type Command = { attempt: string; version: number; change: Change }
+export type Command = {
+  simulateFailure?: boolean
+  attempt: string
+  version: number
+  change: Change
+}
 export function records(d: Directory, s: Section) {
   return { role: d.policies, institution: d.orgs, team: d.teams, member: d.people }[s]
 }

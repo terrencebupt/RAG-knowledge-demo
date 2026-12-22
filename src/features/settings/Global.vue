@@ -4,6 +4,7 @@ import { templates, variables } from '../../domain/agents'
 import { useSettings, clone } from './shared'
 import Edit from './Edit.vue'
 const { data, options, save, can, dirty, begin, end, s } = useSettings()
+const source = ref<string>()
 const latest = computed(() => data.value.prompts.at(-1)!)
 const form = ref(clone(latest.value)),
   preview = ref(''),
@@ -37,10 +38,28 @@ async function commit() {
       <div class="fields">
         <h2>Prompt 编写</h2>
         <button
+          class="text-action"
+          v-for="v in options.prompts"
+          :key="v.id"
+          @click="
+            () => {
+              source = v.id
+              preview = v.text
+            }
+          "
+        >
+          {{ v.title }} · v{{ v.version }}
+        </button>
+        <button
           v-for="(text, i) in templates"
           :key="text"
           class="text-action"
-          @click="preview = text"
+          @click="
+            () => {
+              source = undefined
+              preview = text
+            }
+          "
         >
           模板 {{ i + 1 }}
         </button>
@@ -101,6 +120,7 @@ async function commit() {
     @close="preview = ''"
     @save="
       () => {
+        form.source = source
         form.prompt = preview
         preview = ''
       }

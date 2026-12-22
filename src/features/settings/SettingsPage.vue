@@ -12,6 +12,13 @@ import Global from './Global.vue'
 import Words from './Words.vue'
 import Dictionary from './Dictionary.vue'
 import Glossary from './Glossary.vue'
+import Audit from './Audit.vue'
+import Configuration from './Configuration.vue'
+import Keys from './Keys.vue'
+import Finance from './Finance.vue'
+import Notices from './Notices.vue'
+import Resources from './Resources.vue'
+import Definitions from './Definitions.vue'
 import './settings.css'
 const route = useRoute()
 const { section, guard, instance, error, conflict, rev, data, confirm, save, end, reset } = init()
@@ -25,6 +32,20 @@ const pages = {
   sensitive: Words,
   dictionary: Dictionary,
   termBase: Glossary,
+  'sys-log': Audit,
+  'device-analysis': Audit,
+  'device-config': Configuration,
+  watermark: Configuration,
+  account: Configuration,
+  apikeys: Keys,
+  metadata: Definitions,
+  tag: Definitions,
+  notice: Notices,
+  prompt: Resources,
+  template: Resources,
+  overview: Finance,
+  fee: Finance,
+  package: Finance,
 }
 const fail = ref(route.query.sample === '读取失败')
 async function commit() {

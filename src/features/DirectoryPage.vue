@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { useSession } from '../application/session'
-import { admin, docPath } from '../app/navigation'
+import { docPath } from '../app/navigation'
 import RecordTable, { type RecordItem } from '../ui/RecordTable.vue'
 import SurfaceLayer from '../ui/SurfaceLayer.vue'
 import samples from '../../docs/reference/02f-samples.json'
@@ -55,16 +55,6 @@ const rows = computed<RecordItem[]>(() => {
     }
     if (route.path.endsWith('/setting'))
       return [row('type', '知识库类型', '基础配置', '通用库', name.value ?? '')]
-    return []
-  }
-  if (route.meta.layout === 'admin') {
-    if (page === '/setting/system')
-      return [
-        row('name', '系统名称', '基础信息', '知识管理平台', '本地知识管理演示'),
-        row('admin', '后台导航', '菜单', '27 项', '六组管理入口'),
-      ]
-    if (page === '/setting/model')
-      return samples.models.map((m) => row(m.id, m.name, m.type, '模拟', m.id))
     return []
   }
   if (page === '/knowledge-health/analytics')
@@ -143,13 +133,7 @@ const rows = computed<RecordItem[]>(() => {
     ),
   )
 })
-const empty = computed(() =>
-  route.meta.layout === 'admin'
-    ? '暂无' + admin.find((i) => i.path === area.value)?.label + '记录'
-    : title.value === '我的待办'
-      ? '暂无待办'
-      : '暂无记录',
-)
+const empty = computed(() => (title.value === '我的待办' ? '暂无待办' : '暂无记录'))
 function open(r: RecordItem) {
   if (r.path) {
     router.push(r.path)

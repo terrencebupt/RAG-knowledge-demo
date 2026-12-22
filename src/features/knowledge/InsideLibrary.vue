@@ -25,6 +25,13 @@ onMounted(() => {
 })
 </script>
 <template>
+  <div
+    class="document-watermark"
+    v-if="route.path.endsWith('/preview') && s.data?.office.overlay"
+    aria-hidden="true"
+  >
+    <span v-for="i in 9" :key="i">{{ s.data.office.overlay }}</span>
+  </div>
   <template v-if="!lib"><Article v-if="route.params.item" /><Directory v-else /></template>
   <div v-else class="kb">
     <Health v-if="route.path.includes('/health')" :library="lib" />
@@ -55,3 +62,25 @@ onMounted(() => {
     <Directory v-else />
   </div>
 </template>
+<style scoped>
+.document-watermark {
+  position: fixed;
+  inset: 8% 2% 0 15%;
+  pointer-events: none;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  place-items: center;
+  overflow: hidden;
+  z-index: 3;
+  color: #455b8226;
+  font-size: 17px;
+  user-select: none;
+}
+.document-watermark span {
+  transform: rotate(-23deg);
+  max-width: 80%;
+  overflow-wrap: anywhere;
+  max-height: 5em;
+  overflow: hidden;
+}
+</style>

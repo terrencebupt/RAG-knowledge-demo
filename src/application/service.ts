@@ -35,7 +35,11 @@ import { published, until } from '../domain/documents'
 import { available, effective, kbHits, kbView } from '../domain/knowledge'
 import { applyKnowledge, type KnowledgeCommand } from '../domain/knowledgeCommands'
 import { transact } from '../infra/database'
-import { seed, stamp, canCommit, canCollect, type Meta, type Role, type Run } from '../domain/model'
+import { managementView } from './management'
+import { office } from '../domain/management'
+import { dispatch, schedule, recipients } from '../domain/announcements'
+import { auditRows } from '../domain/audit'
+import { seed, canCommit, canCollect, type Meta, type Role, type Run } from '../domain/model'
 
 export type Context = { role: Role; epoch: string; session: number; generation?: number }
 import { applyAdvanced, draftKey, type AdvancedCommand } from './advanced'
@@ -172,6 +176,15 @@ export const snapshot = (role: Role, paused?: ReadonlySet<string>, tabSession?: 
     const manage = can('member') && rights.includes(leaf('member', '修改'))
     const admin = can('role') || can('institution') || can('team') || can('member')
     const generation = directory.changes[role] ?? 0
+    const ops = office(system(m))
+    const choices = catalog(system(m))
+    if (!can('knowledge')) choices.templates = []
+    if (!can('agent') && !can('global-prompt')) choices.prompts = []
+    if (!allowed) {
+      choices.fields = []
+      choices.labels = []
+      choices.tags = []
+    }
     const account = allowed ? personalView(m, role) : undefined
     const w = m.workspace!
     const knowledge = kbView(m.knowledge, allowed ? role : 'c')
@@ -184,11 +197,22 @@ export const snapshot = (role: Role, paused?: ReadonlySet<string>, tabSession?: 
     return {
       enabled,
       rights,
+      audience: can('notice')
+        ? [
+            ...directory.people
+              .filter((p) => p.enabled && Object.hasOwn(m.sessions, p.id))
+              .map((p) => ({ name: p.name, id: p.id })),
+            ...directory.teams.map((t) => ({ name: t.name, id: 'team:' + t.id })),
+            ...directory.orgs.map((o) => ({ name: o.name, id: 'org:' + o.id })),
+          ].map((x) => ({ ...x, users: recipients(directory, [x.id]) }))
+        : [],
+      office: managementView(m, system(m), role, can),
+      logs: can('sys-log') ? auditRows(await t('audit').getAll()) : [],
       settings: settingsView(
         m,
         (id, scope) => allowed && authorized(directory, role, id, '查看', scope),
       ),
-      catalog: catalog(system(m)),
+      catalog: choices,
       candidates: allowed
         ? {
             teams: directory.teams.map(({ id, name }) => ({ id, name })),
@@ -238,12 +262,19 @@ export const snapshot = (role: Role, paused?: ReadonlySet<string>, tabSession?: 
       active: allowed,
       seq: m.seq,
       due: Math.min(
+        schedule(ops.notices, ops.offset),
         governanceDue(m).next,
         nextAnswer(m, paused),
         pendingWork(m, Infinity, paused).reduce((n, k) => Math.min(n, k.due), Infinity),
         m.studio!.jobs.reduce((next, j) => Math.min(next, wakeAt(j)), nextJob(m)),
       ),
-      boundary: Math.min(nextBoundary(m), account?.boundary ?? Infinity),
+      boundary: Math.min(
+        nextBoundary(m),
+        account?.boundary ?? Infinity,
+        ...(can('apikeys')
+          ? ops.keys.map((k) => Date.parse(k.expires + ':00+08:00')).filter((t) => t > Date.now())
+          : []),
+      ),
       displayName: m.displayNames?.[role],
       knowledge,
       docs: kbHits(m.knowledge, allowed ? role : 'c').filter(
@@ -327,7 +358,7 @@ export const collect = (ctx: Context, finance: boolean) =>
 
 export type FileRequest = SheetRequest | { batch: Batch; module: string; previous?: string }
 export async function storeFile(snap: Snapshot, request: FileRequest) {
-  return transact('readwrite', async (m) => {
+  return transact('readwrite', async (m, t) => {
     validate(m, snap.context)
     if (m.knowledge.accessRevision !== snap.knowledge.accessRevision)
       throw Error('权限已变化，请重新确认')
@@ -339,14 +370,28 @@ export async function storeFile(snap: Snapshot, request: FileRequest) {
             error: undefined,
           }
         : generateSheet(m, role, request, workbook)
-    m.seq++
+    await t('audit').put(
+      {
+        actor: role,
+        at: new Date().toISOString(),
+        action: 'file.generate',
+        objects: [result.id],
+        result: result.error ? '生成失败' : '已完成',
+      },
+      [m.epoch, String(++m.seq)],
+    )
     return result
   })
 }
 export function receiveFile(ctx: Context, id: string, partId?: string) {
-  return transact('readonly', async (m) => {
+  return transact('readwrite', async (m, t) => {
     validate(m, ctx)
-    return claimFile(m, ctx.role, id, partId)
+    const file = claimFile(m, ctx.role, id, partId)
+    await t('audit').put(
+      { actor: ctx.role, at: new Date().toISOString(), action: 'file.claim', objects: [id] },
+      [m.epoch, String(++m.seq)],
+    )
+    return file
   })
 }
 export async function execute(ctx: Context, a: Action) {
@@ -362,7 +407,10 @@ export async function execute(ctx: Context, a: Action) {
     const session = m.sessions[ctx.role]
     const key = (id: string) => [m.epoch, id]
     const audit = async (action: string) =>
-      t('audit').put({ action, at: stamp, actor: ctx.role }, key(String(m.seq + 1)))
+      t('audit').put(
+        { action, at: new Date().toISOString(), actor: ctx.role },
+        key(String(m.seq + 1)),
+      )
     const requireRole = (role: Role) => {
       if (ctx.role !== role) throw Error('当前角色无权操作')
     }
@@ -370,12 +418,31 @@ export async function execute(ctx: Context, a: Action) {
       const cmd: SystemCommand = JSON.parse(JSON.stringify(a.command))
       const id = key('system/' + ctx.role + '/' + cmd.attempt)
       const prior = await t('commands').get(id)
-      if (prior) return prior.result
+      if (prior) {
+        if (prior.payload && prior.payload !== JSON.stringify(cmd))
+          throw Error('重复命令内容不一致')
+        return prior.result
+      }
+      const payload = JSON.stringify(cmd)
+      const op = cmd.change.op === 'management' ? cmd.change.value : undefined
       const result = applySystem(m, ctx.role, cmd)
-      await t('commands').add({ result }, id)
+      await t('commands').add({ result, payload }, id)
       await t('audit').put(
         {
-          action: 'system.' + cmd.change.op,
+          action: op
+            ? 'admin.' + op.page + ('action' in op ? '.' + op.action : '')
+            : 'system.' + cmd.change.op,
+          attempt: cmd.attempt,
+          fields: op && 'value' in op ? Object.keys(op.value) : [],
+          objects: op
+            ? 'ids' in op
+              ? op.ids
+              : 'id' in op
+                ? [op.id]
+                : 'value' in op && 'id' in op.value
+                  ? [op.value.id]
+                  : []
+            : [],
           actor: ctx.role,
           at: new Date().toISOString(),
           revision: system(m).rev,
@@ -418,7 +485,35 @@ export async function execute(ctx: Context, a: Action) {
         if (prior.payload !== JSON.stringify(cmd)) throw Error('重复命令内容不一致')
         return prior.result
       }
+      if (cmd.simulateFailure && cmd.change.kind === 'role') {
+        const target = cmd.change.row.id
+        if (
+          !authorized(
+            m.directory!,
+            ctx.role,
+            'role',
+            m.directory!.policies.some((p) => p.id === target) ? '修改' : '新增',
+          )
+        )
+          throw Error('无权操作')
+        const result = '模拟失败'
+        await t('commands').put({ payload: JSON.stringify(cmd), result }, id)
+        await t('audit').put(
+          {
+            action: 'directory.role',
+            actor: ctx.role,
+            at: new Date().toISOString(),
+            attempt: cmd.attempt,
+            objects: [cmd.change.row.id],
+            result,
+          },
+          key(String(++m.seq)),
+        )
+        return result
+      }
       const result = applyDirectory(m, ctx.role, cmd)
+      const ops = office(system(m))
+      dispatch(m, ops.notices, Date.now() + ops.offset)
       for (const app of m.agents ?? []) {
         cancelRevoked(m, app)
         stopUnavailable(m, app)
@@ -757,9 +852,17 @@ export async function tick(ctx: Context, paused = new Set<string>()) {
     validate(m, ctx)
     const now = Date.now()
     const changed = governanceDue(m, now).changed
+    const ops = office(system(m))
+    const delivered = dispatch(m, ops.notices, now + ops.offset)
+    if (delivered) {
+      await t('audit').put(
+        { action: 'admin.notice.定时投递或过期', at: new Date(now).toISOString() },
+        [m.epoch, String(++m.seq)],
+      )
+    }
     const documentsChanged = await processDue(m, t, now)
     return {
-      changed: changed || documentsChanged,
+      changed: changed || documentsChanged || delivered,
       work: take(m, worker),
       pending: [...pendingAnswers(m, now, paused), ...pendingWork(m, now, paused)],
     }

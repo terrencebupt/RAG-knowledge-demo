@@ -50,7 +50,9 @@ const list = computed(() =>
         (!q.to || day <= q.to)
       )
     })
-    .sort((a, b) => b.sent - a.sent || a.id.localeCompare(b.id)),
+    .sort(
+      (a, b) => Number(!!b.pin) - Number(!!a.pin) || b.sent - a.sent || a.id.localeCompare(b.id),
+    ),
 )
 const pages = computed(() => Math.max(1, Math.ceil(list.value.length / size.value))),
   rows = computed(() => list.value.slice((page.value - 1) * size.value, page.value * size.value)),
@@ -188,7 +190,10 @@ const linked = computed(() => {
             </td>
             <td>
               <button class="fields" :class="n.read ? 'muted' : 'new'" @click="open(n.id)">
-                <component :is="n.read ? MailOpen : Mail" :size="16" />{{ n.name }}
+                <component :is="n.read ? MailOpen : Mail" :size="16" /><span
+                  :style="{ fontWeight: n.bold ? 700 : undefined }"
+                  >{{ n.pin ? '置顶 · ' : '' }}{{ n.name }}</span
+                >
               </button>
             </td>
             <td>{{ n.sender }}</td>

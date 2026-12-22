@@ -42,7 +42,8 @@ const { confirming, decide, requestClose } = useDirtyGuard(dirty, back)
 const ask = ref(''),
   pending = ref<string[]>(),
   review = ref(false)
-const error = ref('')
+const error = ref(''),
+  fail = ref(false)
 const checked = (key: string) => draft.value.rights.includes(key)
 const count = (g: (typeof permissions)[number]) =>
   g.ops.filter((op) => checked(leaf(g.id, op))).length
@@ -99,7 +100,10 @@ const changes = (a: string[], b: string[]) =>
     .join('、') || '无'
 async function save() {
   review.value = false
-  if (await submit({ kind: 'role', row: draft.value }, version.value)) {
+  if (
+    (await submit({ kind: 'role', row: draft.value }, version.value, uid(), fail.value)) &&
+    !fail.value
+  ) {
     initial.value = clone(draft.value)
     back()
   } else error.value = s.notice
@@ -255,7 +259,8 @@ async function save() {
       @confirm="save"
     >
       <div class="stack">
-        <b>{{ draft.name }} · 影响 {{ affected.length }} 人</b>{{ affected.join('、') }}
+        <label><input type="checkbox" v-model="fail" /> 模拟保存失败</label
+        ><b>{{ draft.name }} · 影响 {{ affected.length }} 人</b>{{ affected.join('、') }}
         <p>新增 {{ changes(draft.rights, initial.rights) }}</p>
         <p>移除 {{ changes(initial.rights, draft.rights) }}</p>
         <p>

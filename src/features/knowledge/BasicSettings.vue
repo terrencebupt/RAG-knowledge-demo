@@ -5,7 +5,7 @@ import { useSession } from '../../application/session'
 import { validateDraft, charCount, type LibraryView } from '../../domain/knowledge'
 import { useDirtyGuard } from '../../ui/useDirtyGuard'
 import ConfirmBox from '../../ui/ConfirmBox.vue'
-import { metadataFields } from '../../domain/advanced'
+import { supports } from '../../domain/managedFields'
 import { saveAdvanced, change } from './library'
 const props = defineProps<{ library: LibraryView }>()
 const s = useSession(),
@@ -43,6 +43,9 @@ function load() {
   revision.value = props.library.revision
   issue.value = ''
 }
+const metadataFields = computed(() =>
+  s.data!.catalog.fields.filter((f) => supports(f, props.library.type)).map((f) => f.name),
+)
 const field = ref('部门'),
   warning = ref(''),
   removing = ref('')
@@ -119,7 +122,8 @@ async function write() {
             (x) => x.enabled || library.tags.includes(x.value),
           )"
           :key="t.value"
-          ><input type="checkbox" v-model="form.tags" :value="t.value" /> {{ t.name }}</label
+          ><input type="checkbox" v-model="form.tags" :value="t.value" /> {{ t.name
+          }}{{ !t.enabled ? ' · 已失效，请重选' : '' }}</label
         >
       </div>
       <p role="alert" class="field-error" v-if="issue">{{ issue }}</p>
@@ -129,7 +133,7 @@ async function write() {
         </button>
       </div>
     </div>
-    <div class="section stack" v-if="library.config">
+    <div class="section stack" v-if="library.config || library.type === '结构化知识库'">
       <h2>元数据</h2>
       <div class="fields">
         <select aria-label="元数据字段" v-model="field" class="field" style="width: 180px">
@@ -140,7 +144,7 @@ async function write() {
       </div>
       <div class="fields">
         <span class="tag" v-for="f in library.fields" :key="f"
-          >{{ f
+          >{{ f }}{{ metadataFields.includes(f) ? '' : ' · 已停用'
           }}<button
             v-if="f !== '来源说明'"
             type="button"

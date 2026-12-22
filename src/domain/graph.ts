@@ -1,3 +1,4 @@
+import { validField } from './managedFields'
 import type { Role } from './model'
 import type { LibraryView } from './knowledge'
 import { validPeriod } from './documents'
@@ -276,11 +277,22 @@ export function check(g: Graph, scope: Scope, now = Date.now()) {
           if (!doc || (doc.versions?.length ?? 1) !== n.base)
             warn('document', '请选择文档或重新确认基准版本')
         }
-        if (Object.keys(n.metadata).some((k) => !l.fields?.includes(k)))
+        if (
+          Object.keys(n.metadata).some(
+            (k) =>
+              !l.fields?.includes(k) ||
+              (scope.catalog && !scope.catalog.fields.some((f) => f.name === k && f.enabled)),
+          )
+        )
           warn('metadata', '目标字段已失效')
         if (
-          Object.entries(n.metadata).some(
-            ([k, v]) => v.length > 200 || (k === '生效日期' && v && !/^\d{4}-\d\d-\d\d$/.test(v)),
+          Object.entries(n.metadata).some(([k, v]) =>
+            scope.catalog
+              ? !validField(
+                  scope.catalog.fields.find((f) => f.name === k),
+                  v,
+                )
+              : v.length > 200 || (k === '生效日期' && v && !/^\d{4}-\d\d-\d\d$/.test(v)),
           )
         )
           warn('metadata', '请检查元数据类型和长度')

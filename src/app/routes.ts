@@ -211,9 +211,7 @@ export const routes: RouteRecordRaw[] = [
       'admin',
       ['/setting/role', '/setting/team', '/setting/institution', '/setting/member'].includes(i.path)
         ? () => import('../features/admin/Accounts.vue')
-        : i.group === '系统管理'
-          ? systemPage
-          : directory,
+        : systemPage,
     ),
   ),
   route(

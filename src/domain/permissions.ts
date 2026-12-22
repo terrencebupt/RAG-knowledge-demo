@@ -37,7 +37,12 @@ export const scopes = {
 export const pages = adminGroups.flatMap(([group, ...items]) =>
   items.map((item) => {
     const [id, name] = item.split(' ')
-    return { section: group, id, name, ops: ['查看', '新增', '修改', '删除'] }
+    return {
+      section: group,
+      id,
+      name,
+      ops: ['查看', '新增', '修改', '删除', ...(id === 'device-analysis' ? ['导出'] : [])],
+    }
   }),
 )
 export const permissions = [
@@ -89,6 +94,7 @@ export type Transfer = {
   attempt: string
 }
 export type Directory = {
+  deviceExport?: boolean
   customTeam?: boolean
   version: number
   policies: Policy[]

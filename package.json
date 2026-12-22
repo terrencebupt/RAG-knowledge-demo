@@ -28,6 +28,7 @@
     "test:knowledge": "playwright test -c playwright.knowledge.config.ts",
     "test:home": "playwright test -c playwright.home.config.ts",
     "test:shell": "playwright test -c playwright.shell.config.ts",
+    "test:site": "AIS_HOME_BUNDLE=\"${AIS_HOME_BUNDLE:-$(cat release/latest.txt)}\" playwright test -c playwright.site.config.ts",
     "test:e2e": "playwright test",
     "evidence": "node scripts/evidence.mjs",
     "package:offline": "npm run build && node scripts/package.mjs",

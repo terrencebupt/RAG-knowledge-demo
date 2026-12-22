@@ -212,3 +212,14 @@
     gap: 16px;
   }
 }
+.sys .ad-grid td.wrap-cell {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 170px;
+  max-width: 380px;
+  line-height: 1.65;
+}
+.sys .ad-grid summary {
+  cursor: pointer;
+  color: var(--accent);
+}

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FieldValue from '../knowledge/FieldValue.vue'
 import { computed, ref } from 'vue'
 import { Plus, Trash2, Copy } from 'lucide-vue-next'
 import {
@@ -415,17 +416,33 @@ file · 文本 · 绑定样例 X</pre>
       /></label>
       <template v-if="library"
         ><h3>元数据映射</h3>
-        <div class="line" v-for="f in library.fields" :key="f" data-field="metadata">
+        <div
+          class="line"
+          v-for="f in new Set([
+            ...(library.fields ?? []).filter((name) =>
+              s.data!.catalog.fields.some((x) => x.name === name && x.enabled),
+            ),
+            ...Object.keys(n.metadata),
+          ])"
+          :key="f"
+          data-field="metadata"
+        >
           <label
             ><input
               type="checkbox"
               :checked="f in n.metadata"
               @change="f in n.metadata ? delete n.metadata[f] : (n.metadata[f] = '')"
             />
-            {{ f }}</label
-          ><input
+            {{ f
+            }}{{
+              !library.fields?.includes(f) ||
+              !s.data!.catalog.fields.some((x) => x.name === f && x.enabled)
+                ? ' · 已失效，请取消映射'
+                : ''
+            }}</label
+          ><FieldValue
             v-if="f in n.metadata"
-            :type="f === '生效日期' ? 'date' : 'text'"
+            :name="f"
             class="field"
             :aria-label="f + '值'"
             v-model="n.metadata[f]"

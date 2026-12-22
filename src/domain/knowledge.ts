@@ -446,6 +446,13 @@ export function validateDraft(
   options?: import('./system').Catalog,
 ) {
   const errors: Record<string, string> = {}
+  if (
+    options &&
+    d.tags.some((id) =>
+      options.labels.some((t) => t.id === id && (!t.enabled || !t.scopes.includes('知识库'))),
+    )
+  )
+    errors.tags = '标签已失效，请重选'
   if (!types.includes(d.type)) errors.type = '请选择知识库类型'
   if (!d.name.trim() || charCount(d.name.trim()) > 100) errors.name = '知识库名称须为 1–100 个字符'
   if (d.category && !categories.includes(d.category))

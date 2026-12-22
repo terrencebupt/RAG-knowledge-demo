@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FieldValue from './FieldValue.vue'
 import { submitBatch } from '../../application/batchDownloads'
 import type { Batch } from '../../domain/personal'
 import { ref, computed } from 'vue'
@@ -216,12 +217,17 @@ async function run() {
         </p>
         <template v-else-if="action === 5"
           ><p>仅更改勾选字段。请填写有效值或明确清空。</p>
-          <div class="fields" v-for="f in library.fields" :key="f">
+          <div
+            class="fields"
+            v-for="f in library.fields?.filter((k) =>
+              s.data!.catalog.fields.some((x) => x.name === k && x.enabled),
+            )"
+            :key="f"
+          >
             <label><input type="checkbox" v-model="fields" :value="f" /> {{ f }}</label
-            ><input
-              class="field"
+            ><FieldValue
+              :name="f"
               style="width: 260px"
-              :type="f === '生效日期' ? 'date' : 'text'"
               :aria-label="f + '值'"
               maxlength="200"
               :disabled="!fields.includes(f) || clear.includes(f)"

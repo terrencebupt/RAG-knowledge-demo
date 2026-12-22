@@ -5,7 +5,6 @@ import { roles } from '../../domain/model'
 import { charCount } from '../../domain/knowledge'
 import {
   ruleFields,
-  attributes,
   operators,
   ruleType,
   condition,
@@ -75,12 +74,15 @@ async function publish(draft = false) {
   if (plan.value && (await save({ op: 'plan', value: { ...plan.value, draft, version: 0 } })))
     plan.value = undefined
 }
+const definitions = computed(() => options.value.fields.filter((f) => f.enabled))
+const attributes = computed(() => definitions.value.map((f) => f.name))
 const ready = computed(
   () => rule.value?.field && (rule.value.field !== '元数据' || rule.value.attribute),
 )
 function invalidate(field = false) {
   const r = rule.value!
   if (field) r.attribute = ''
+  r.kind = definitions.value.find((f) => f.name === r.attribute)?.kind
   r.op = ''
   r.values = []
   preview.value = false
@@ -88,6 +90,13 @@ function invalidate(field = false) {
 }
 const choices = computed<Record<string, string>>(() => {
   switch (rule.value?.field) {
+    case '元数据':
+      return Object.fromEntries(
+        (definitions.value.find((f) => f.name === rule.value?.attribute)?.values ?? []).map((x) => [
+          x,
+          x,
+        ]),
+      )
     case '创建人':
       return { ...roles }
     case '业务标签':
@@ -124,7 +133,7 @@ const samples = computed(() => {
 })
 async function next(check = false) {
   const r = rule.value!
-  error.value = ruleError(r)
+  error.value = ruleError(r, attributes.value)
   if (step.value === 1) {
     if (!r.name.trim() || charCount(r.name.trim()) > 20 || charCount(r.note) > 100) return
     error.value = ''
@@ -342,7 +351,7 @@ async function next(check = false) {
           移除已失效选项 · {{ v }}
         </button></template
       >
-      <div class="hint" v-if="preview && !ruleError(rule)">
+      <div class="hint" v-if="preview && !ruleError(rule, attributes)">
         {{ condition(rule) }}
         <div class="fields">
           <span v-for="v in samples" :key="v"

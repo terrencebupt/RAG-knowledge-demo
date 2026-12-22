@@ -46,6 +46,7 @@ export function defaults(name = '对话智能体', description = '', libraries: 
     aggregate: true,
     rerank: false,
     rankModel: '',
+    promptSource: undefined as string | undefined,
     prompt: templates[0],
     welcome: '你好，有什么可以帮你？',
     first: '输入你的问题',
@@ -87,6 +88,7 @@ export const fields = {
     'rerank',
     'rankModel',
     'prompt',
+    'promptSource',
   ],
   界面配置: [
     'welcome',

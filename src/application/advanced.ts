@@ -1,8 +1,8 @@
+import { supports, validField } from '../domain/managedFields'
 import { catalog, system } from '../domain/system'
 import {
   abnormal,
   checkFields,
-  metadataFields,
   qaFields,
   recordText,
   rowError,
@@ -10,7 +10,6 @@ import {
   sources,
   splitText,
   tables,
-  validDate,
   type DataModel,
   type Field,
   type Online,
@@ -68,7 +67,11 @@ function applySettings(l: Library, x: AdvancedIntent, m: Meta, who: Role) {
     case 'fields': {
       if (
         new Set(x.names).size !== x.names.length ||
-        x.names.some((n) => !metadataFields.includes(n)) ||
+        x.names.some(
+          (n) =>
+            !l.fields?.includes(n) &&
+            !catalog(system(m)).fields.some((f) => f.name === n && supports(f, l.type)),
+        ) ||
         !x.names.includes('来源说明')
       )
         throw Error('请选择不重复的可用字段')
@@ -216,8 +219,11 @@ export async function applyAdvanced(m: Meta, t: WriteTable, who: Role, cmd: Adva
         const value = text.trim()
         if (
           !l.fields?.includes(field) ||
-          value.length > 200 ||
-          (field === '生效日期' && value && !validDate(value))
+          (!validField(
+            catalog(system(m)).fields.find((f) => f.name === field),
+            value,
+          ) &&
+            item.attributes?.[field] !== value)
         )
           throw Error('请检查字段、日期或文本长度（最多 200 字）')
         if (field === '来源说明') item.metadata = value
@@ -252,6 +258,14 @@ export async function applyAdvanced(m: Meta, t: WriteTable, who: Role, cmd: Adva
       return '该批次已导入'
     }
     case 'draft': {
+      if (
+        !item &&
+        x.content.template &&
+        !catalog(system(m)).templates.some(
+          (t) => t.id === x.content.template?.id && t.version === x.content.template.version,
+        )
+      )
+        throw Error('模板已失效，请重新选择')
       const d = x.content,
         name = d.title.trim()
       if (l.type !== '通用知识库' || !name || name.length > 1000) throw Error('请填写有效标题')

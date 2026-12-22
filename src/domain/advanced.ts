@@ -11,8 +11,19 @@ export type Sheet = {
   imported: string[]
   embedding?: string
 }
-export type Online = { title: string; text: string; grid?: string[][] }
-export type Template = { title: string; text: string; category: string }
+export type Online = {
+  template?: { id: string; version: number }
+  title: string
+  text: string
+  grid?: string[][]
+}
+export type Template = {
+  id?: string
+  version?: number
+  title: string
+  text: string
+  category: string
+}
 export type DataModel = { name: string; table: string; source: string; columns: string[] }
 export type Connection = { source: string; active: boolean; models: DataModel[] }
 export const sources = ['财务样例库', '业务样例库', '不可用样例源']

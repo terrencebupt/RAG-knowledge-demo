@@ -54,7 +54,11 @@ async function download(index: number) {
   <div class="heading">
     <div>
       <h1>权限与会话</h1>
-      <p>切换右上角的演示身份，验证授权变化和共享会话。</p>
+      <p>
+        切换右上角的演示身份，验证授权变化和共享会话。{{
+          s.data?.office.login
+        }}（仅演示，不改变权限）
+      </p>
     </div>
     <span class="badge">{{ roles[s.role] }}</span>
   </div>

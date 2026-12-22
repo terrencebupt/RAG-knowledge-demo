@@ -27,9 +27,17 @@ export type BatchPart = {
 export type Batch = { library: string; operation: number; parts: BatchPart[] }
 
 export type Locale = 'zh' | 'en'
-type Delivery = (typeof notices)[number] & { sent: number; read?: number; sender: string }
+type Delivery = (typeof notices)[number] & {
+  sent: number
+  withdrawn?: boolean
+  pin?: boolean
+  bold?: boolean
+  read?: number
+  sender: string
+}
 export type Sample = 'finance' | 'office'
 export type Source =
+  | { kind: 'devices' }
   | { kind: 'sample'; scope: Sample }
   | { kind: 'analysis'; library: string }
   | { kind: 'document'; library: string; item: string; version?: number; level: number }
@@ -147,8 +155,11 @@ function accessible(l: Library, i: Item, r: Role, level: number) {
 }
 function allowed(m: Meta, r: Role, job: FileJob) {
   const x = job.source
+  if (x.kind === 'devices') return authorized(m.directory!, r, 'device-analysis', '导出')
   if (x.kind === 'sample') return canSample(m, r, x.scope)
   if (x.kind === 'report') {
+    if (job.fields?.includes('金额（元）') && (r !== 'a' || !authorized(m.directory!, r, 'fee')))
+      return false
     if (!x.app && !authorized(m.directory!, r, 'analytics')) return false
     // 老版智能体任务缺少引用版本，无法确认原回答仍然可见。
     if (
@@ -433,6 +444,7 @@ export function personalView(m: Meta, r: Role) {
   })
   return {
     ...p,
+    mail: p.mail.filter((n) => !n.withdrawn),
     files,
     boundary,
     scopes: (['finance', 'office'] as const).filter((x) => canSample(m, r, x)),
@@ -453,7 +465,10 @@ export function applyPersonal(m: Meta, r: Role, c: PersonalCommand) {
     case 'mail': {
       const ids = new Set(c.ids.filter((id) => id !== c.fail))
       if (c.remove) p.mail = p.mail.filter((n) => !ids.has(n.id))
-      else for (const n of p.mail) if (ids.has(n.id)) n.read ??= now
+      else
+        for (const n of p.mail)
+          if (!n.withdrawn && ids.has(n.id))
+            n.read ??= n.id.startsWith('notice:') ? now + (m.system?.office?.offset ?? 0) : now
       if (en)
         return c.fail
           ? 'Some messages failed. Retry.'

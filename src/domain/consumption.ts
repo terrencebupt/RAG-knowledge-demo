@@ -1,3 +1,4 @@
+import { authorized } from './permissions'
 import fixture from '../../docs/reference/02f-samples.json'
 import { access, agents } from './agents'
 import { stamp, type Meta, type Role } from './model'
@@ -25,7 +26,7 @@ export type Call = {
 const behavior = (type: string) => behaviors[types.indexOf(type)] ?? '其它'
 export function calls(m: Meta, r: Role, group: string, now = Date.now()) {
   if (!['a', 'editor'].includes(r) || !modelGroups.includes(group)) throw Error('无权查看模型消费')
-  const amount = r === 'a',
+  const amount = r === 'a' && (!m.directory || authorized(m.directory, r, 'fee')),
     sample = group !== '本地记录'
   const permitted = agents(m).filter(
     (a) =>

@@ -11,8 +11,8 @@ export function useDirectory() {
     d = computed(() => s.data!.directory!)
   const can = (section: string, operation: string) =>
     s.data?.rights.includes(leaf(section, operation)) ?? false
-  const submit = (change: Change, version: number, attempt = uid()) =>
-    s.act({ kind: 'directory', command: { change, version, attempt } })
+  const submit = (change: Change, version: number, attempt = uid(), simulateFailure = false) =>
+    s.act({ kind: 'directory', command: { change, version, attempt, simulateFailure } })
   const person = (id: string) => d.value.people.find((x) => x.id === id)?.name ?? '—'
   const org = (id: string) => d.value.orgs.find((x) => x.id === id)?.name ?? '—'
   return { s, d, can, submit, person, org }
