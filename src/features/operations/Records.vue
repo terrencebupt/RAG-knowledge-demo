@@ -90,8 +90,10 @@ function start() {
   prepared.value = undefined
   exporting.value = true
 }
+let ticket = ''
 async function download() {
   if (busy.value) return
+  const snapshot = s.data!
   busy.value = true
   try {
     const fresh = await readOperations(ctx, p.sample)
@@ -103,18 +105,23 @@ async function download() {
         fail.value = false
         throw Error('生成失败，请重试')
       }
-      prepared.value = workbook(title, [
+      const generated = workbook(title, [
         fields.value,
         ...matching(fresh.rows, p.page, p.q).map((r) => fields.value.map((k) => columns[k](r))),
       ])
+      ticket = await s.archive(
+        snapshot,
+        generated,
+        { kind: 'report', apps: [...new Set(p.rows.map((row) => row.app))] },
+        '运营明细',
+        title + ' · ' + p.rows.length + ' 条',
+      )
+      if (disposed) return
+      prepared.value = generated
       error.value = ''
       return
     }
-    const link = document.createElement('a')
-    link.href = URL.createObjectURL(prepared.value)
-    link.download = prepared.value.name
-    link.click()
-    setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+    await s.download(ticket)
     exporting.value = false
   } catch (e) {
     prepared.value = undefined

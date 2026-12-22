@@ -1,3 +1,12 @@
+import {
+  personal,
+  personalView,
+  applyPersonal,
+  archive,
+  claimFile,
+  type Source,
+  type PersonalCommand,
+} from '../domain/personal'
 import { applyDirectory, dependencies, inventory, type Command } from '../domain/directory'
 import { assigned, authorized, leaf } from '../domain/permissions'
 import {
@@ -15,16 +24,7 @@ import { published, until } from '../domain/documents'
 import { available, effective, kbHits, kbView } from '../domain/knowledge'
 import { applyKnowledge, type KnowledgeCommand } from '../domain/knowledgeCommands'
 import { transact } from '../infra/database'
-import {
-  seed,
-  stamp,
-  canCommit,
-  canCollect,
-  notices,
-  type Meta,
-  type Role,
-  type Run,
-} from '../domain/model'
+import { seed, stamp, canCommit, canCollect, type Meta, type Role, type Run } from '../domain/model'
 
 export type Context = { role: Role; epoch: string; session: number; generation?: number }
 import { applyAdvanced, draftKey, type AdvancedCommand } from './advanced'
@@ -95,6 +95,7 @@ export function readAnalysis(ctx: Context, id: string, tab: Tab, filters: Filter
   })
 }
 export type Action =
+  | { kind: 'personal'; command: PersonalCommand }
   | { kind: 'directory'; command: Command }
   | { kind: 'operation'; command: OperationCommand }
   | { kind: 'governance'; command: GovernanceCommand }
@@ -129,7 +130,7 @@ function validate(m: Meta, ctx: Context, login = false) {
     throw new StaleSessionError('会话已变化，请重新选择身份')
 }
 
-export const snapshot = (role: Role, paused?: ReadonlySet<string>) =>
+export const snapshot = (role: Role, paused?: ReadonlySet<string>, tabSession?: string | null) =>
   transact('readonly', async (m, t) => {
     const count = async (name: 'audit' | 'versions' | 'chunks' | 'files' | 'receipts' | 'runs') =>
       t(name).count()
@@ -143,12 +144,18 @@ export const snapshot = (role: Role, paused?: ReadonlySet<string>) =>
     }
     const directory = m.directory!
     const enabled = directory.people.some((p) => p.id === role && p.enabled)
-    const allowed = enabled && m.sessions[role].active
+    // 标签只跟随自己进入时的会话，其他标签重新登录不恢复旧页面。
+    const currentSession = m.epoch + ':' + m.sessions[role].revision
+    const allowed =
+      enabled &&
+      m.sessions[role].active &&
+      (!tabSession || !tabSession.startsWith(m.epoch + ':') || tabSession === currentSession)
     const rights = allowed ? [...new Set(assigned(directory, role).flatMap((p) => p.rights))] : []
     const can = (id: string) => rights.includes(leaf(id))
     const manage = can('member') && rights.includes(leaf('member', '修改'))
     const admin = can('role') || can('institution') || can('team') || can('member')
     const generation = directory.changes[role] ?? 0
+    const account = allowed ? personalView(m, role) : undefined
     const w = m.workspace!
     const knowledge = kbView(m.knowledge, allowed ? role : 'c')
     const governance = governanceView(m, allowed ? role : 'c')
@@ -214,7 +221,7 @@ export const snapshot = (role: Role, paused?: ReadonlySet<string>) =>
         pendingWork(m, Infinity, paused).reduce((n, k) => Math.min(n, k.due), Infinity),
         m.studio!.jobs.reduce((next, j) => Math.min(next, wakeAt(j)), nextJob(m)),
       ),
-      boundary: nextBoundary(m),
+      boundary: Math.min(nextBoundary(m), account?.boundary ?? Infinity),
       displayName: m.displayNames?.[role],
       knowledge,
       docs: kbHits(m.knowledge, allowed ? role : 'c').filter(
@@ -222,12 +229,15 @@ export const snapshot = (role: Role, paused?: ReadonlySet<string>) =>
           ['finance', 'office'].includes(i.libraryId) &&
           ['D01', 'D02', 'D03', 'D04'].includes(i.id),
       ),
-      unread: allowed
-        ? notices.filter((n) => !m.read?.[role]?.includes(n.id)).map((n) => n.id)
-        : [],
+      account,
+      unread: account?.mail.filter((n) => !n.read).map((n) => n.id) ?? [],
       finance: m.finance && authorized(directory, 'b', 'knowledge', '读取正文', 'finance'),
       authRevision: m.authRevision + generation,
-      downloads: [canCollect(role, m, true), canCollect(role, m, false)],
+      downloads: ['F', 'O'].map(
+        (id, i) =>
+          canCollect(role, m, i === 0) &&
+          !!account?.files.some((f) => f.id === id && f.state === '已完成'),
+      ),
       production:
         allowed && role === 'a'
           ? {
@@ -290,11 +300,31 @@ export const collect = (ctx: Context, finance: boolean) =>
   transact('readonly', async (m) => {
     validate(m, ctx)
     if (!canCollect(ctx.role, m, finance)) throw Error('领取资格已失效')
-    return new Blob([finance ? '财务指南 · 示例附件' : '办公支持 · 示例附件'], {
-      type: 'text/plain;charset=utf-8',
-    })
+    return claimFile(m, ctx.role, finance ? 'F' : 'O').body
   })
 
+export function storeFile(
+  snap: Snapshot,
+  file: File,
+  source: Source,
+  module: string,
+  range: string,
+) {
+  return transact('readwrite', async (m) => {
+    validate(m, snap.context)
+    if (m.knowledge.accessRevision !== snap.knowledge.accessRevision)
+      throw Error('权限已变化，请重新确认')
+    const id = archive(m, snap.context.role, file, source, module, range)
+    m.seq++
+    return id
+  })
+}
+export function receiveFile(ctx: Context, id: string) {
+  return transact('readonly', async (m) => {
+    validate(m, ctx)
+    return claimFile(m, ctx.role, id)
+  })
+}
 export async function execute(ctx: Context, a: Action) {
   let blob: Blob | undefined
   if (a.kind === 'accept' || (a.kind === 'flow' && a.command.op === 'deliver')) {
@@ -311,6 +341,13 @@ export async function execute(ctx: Context, a: Action) {
       t('audit').put({ action, at: stamp, actor: ctx.role }, key(String(m.seq + 1)))
     const requireRole = (role: Role) => {
       if (ctx.role !== role) throw Error('当前角色无权操作')
+    }
+    if (a.kind === 'personal') {
+      const message = applyPersonal(m, ctx.role, a.command)
+      if (a.command.op === 'password') for (const app of m.agents ?? []) cancelRevoked(m, app)
+      await audit('personal.' + a.command.op)
+      m.seq++
+      return message
     }
     if (a.kind === 'directory') {
       const cmd: Command = JSON.parse(JSON.stringify(a.command))
@@ -472,21 +509,24 @@ export async function execute(ctx: Context, a: Action) {
         )
         return message
       }
-      case 'read': {
-        const previous = m.read?.[ctx.role] ?? []
-        const valid = notices.filter((n) => a.ids.includes(n.id) && !previous.includes(n.id))
-        if (!valid.length) return '消息已读'
-        m.read = { ...m.read, [ctx.role]: [...previous, ...valid.map((n) => n.id)] }
-        message = '已标为已读'
+      case 'read':
+        message = applyPersonal(m, ctx.role, { op: 'mail', ids: a.ids })
         break
-      }
       case 'login':
-      case 'logout':
+      case 'logout': {
+        const device = personal(m, ctx.role).devices[0]
+        if (a.kind === 'logout') device.offline = Date.now()
+        else {
+          delete device.offline
+          device.last = Date.now()
+          device.count++
+        }
         session.active = a.kind === 'login'
         session.revision++
         if (!session.active) for (const app of m.agents ?? []) cancelRevoked(m, app)
         message = session.active ? '已恢复演示会话' : '已退出当前会话'
         break
+      }
       case 'grant':
         if (m.finance === a.value) return '授权范围未变化'
         m.finance = a.value
@@ -527,6 +567,7 @@ export async function execute(ctx: Context, a: Action) {
           if (a.fail && name === 'versions') throw Error('复位中止，已保留原数据')
         }
         for (const k of ['receipt', 'run', 'read'] as const) delete m[k]
+        delete m.personal
         delete m.directory
         delete m.officeInvalidated
         delete m.assetJournal

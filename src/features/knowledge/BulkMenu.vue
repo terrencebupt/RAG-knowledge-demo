@@ -97,6 +97,7 @@ const valid = computed(
       )),
 )
 async function download(i: ItemView) {
+  const snapshot = s.data!
   const v = published(i)!,
     op = action.value,
     ctx = s.data!.context
@@ -120,11 +121,15 @@ async function download(i: ItemView) {
           ? result.blob
           : (file ?? new Blob([result.text]))
   if (!blob) throw Error('原件不可用')
-  const a = document.createElement('a')
-  a.download = op === 2 ? v.title + '.xlsx' : op === 1 ? v.title + '.md' : v.filename
-  a.href = URL.createObjectURL(blob)
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+  const name = op === 2 ? v.title + '.xlsx' : op === 1 ? v.title + '.md' : v.filename
+  const ticket = await s.archive(
+    snapshot,
+    new File([blob], name, { type: blob.type }),
+    { kind: 'document', library: props.library.id, item: i.id, version: v.n, level: 3 },
+    actions[op],
+    props.library.name + ' · v' + v.n,
+  )
+  await s.download(ticket)
 }
 async function run() {
   if (busy.value) return

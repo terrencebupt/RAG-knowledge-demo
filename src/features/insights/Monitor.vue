@@ -398,6 +398,11 @@ function signature(d: Usage) {
                 [group, from + ' 至 ' + to, ...Object.values(applied)].filter(Boolean).join(' · ')
               "
               :sheet="detailSheet(list, data.amount)"
+              :apps="
+                list.flatMap((c) =>
+                  c.app && data?.auth.some(([id]) => id === c.app) ? [c.app] : [],
+                )
+              "
               :signature="signature(data)"
               :verify="async () => signature(await readFresh())"
             />

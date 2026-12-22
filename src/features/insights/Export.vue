@@ -9,6 +9,8 @@ const p = defineProps<{
   range: string
   sheet: string[][]
   signature: string
+  apps?: string[]
+  resources?: string[]
   verify: () => Promise<string>
 }>()
 const s = useSession(),
@@ -33,8 +35,10 @@ function close() {
   file.value = undefined
 }
 onUnmounted(close)
+let ticket = ''
 async function run() {
   if (busy.value) return
+  const snapshot = s.data!
   busy.value = true
   const job = ++id
   try {
@@ -53,15 +57,20 @@ async function run() {
         fail.value = false
         throw Error('生成失败，请重试')
       }
-      file.value = workbook(p.name, p.sheet)
+      const generated = workbook(p.name, p.sheet)
+      ticket = await s.archive(
+        snapshot,
+        generated,
+        { kind: 'report', apps: p.apps, keys: p.resources },
+        '运营分析',
+        p.range + ' · ' + (p.sheet.length - 1) + ' 条',
+      )
+      if (job !== id) return
+      file.value = generated
       error.value = ''
       return
     }
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(file.value)
-    a.download = file.value.name
-    a.click()
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+    await s.download(ticket)
     close()
   } catch (e) {
     if (job === id) {

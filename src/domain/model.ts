@@ -65,6 +65,7 @@ export type Run = {
   until: number
 }
 export type Meta = {
+  personal?: Partial<Record<Role, import('./personal').Personal>>
   directory?: import('./permissions').Directory
   officeInvalidated?: boolean
   transfers?: {

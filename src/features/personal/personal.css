@@ -1,0 +1,80 @@
+.pc .field {
+  width: auto;
+  max-width: 100%;
+}
+.pc .grow {
+  flex: 1;
+  min-width: 125px;
+}
+.pc .push {
+  margin-left: auto;
+}
+.pc .paper {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: auto;
+}
+.pc table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 13px;
+}
+.pc th,
+.pc td {
+  padding: 13px 12px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+.pc th {
+  font-weight: 500;
+  background: var(--aside);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.pc tr:last-child td {
+  border: 0;
+}
+.pc tbody tr:hover {
+  background: var(--aside);
+}
+.pc small {
+  display: block;
+  color: var(--muted);
+  font: var(--caption);
+  margin-top: 4px;
+}
+.pc .card {
+  padding: 15px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.pc .chip {
+  color: var(--accent);
+  background: #eff4ff;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.pc input[type='checkbox'] {
+  accent-color: var(--accent);
+}
+.pc .hint {
+  color: var(--muted);
+  font-size: 12px;
+}
+.pc .tools {
+  padding: 10px 12px;
+  background: var(--aside);
+  border-radius: 8px;
+}
+.pc .tools summary {
+  cursor: pointer;
+  color: var(--secondary);
+}
+.pc .tools[open] summary {
+  margin-bottom: 12px;
+}

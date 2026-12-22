@@ -1,6 +1,9 @@
+import type { Source } from '../domain/personal'
 import { defineStore } from 'pinia'
 import { ref, shallowRef } from 'vue'
 import {
+  storeFile,
+  receiveFile,
   recordVisit,
   tick,
   snapshot,
@@ -12,6 +15,8 @@ import {
 import { roles, type Role } from '../domain/model'
 
 export const useSession = defineStore('session', () => {
+  const assistant = ref({ question: '', answer: '', model: 'local' })
+  const ticketKey = (r: Role) => 'ais.session.' + r
   const saved = sessionStorage.getItem('ais.role')
   const role = ref<Role>(saved && Object.hasOwn(roles, saved) ? (saved as Role) : 'a')
   const data = shallowRef<Snapshot>()
@@ -59,7 +64,11 @@ export const useSession = defineStore('session', () => {
     const id = ++request
     if (mask) blocked.value = true
     try {
-      const next = await snapshot(role.value, pausedAnswers)
+      const next = await snapshot(
+        role.value,
+        pausedAnswers,
+        sessionStorage.getItem(ticketKey(role.value)),
+      )
       if (id !== request) return
       if (epoch && epoch !== next.context.epoch) {
         role.value = 'a'
@@ -70,6 +79,11 @@ export const useSession = defineStore('session', () => {
         return
       }
       epoch = next.context.epoch
+      if (next.active || !sessionStorage.getItem(ticketKey(role.value)))
+        sessionStorage.setItem(ticketKey(role.value), epoch + ':' + next.context.session)
+      if (!next.active || next.context.session !== data.value?.context.session)
+        assistant.value = { question: '', answer: '', model: 'local' }
+      document.documentElement.lang = next.account?.locale === 'en' ? 'en' : 'zh-CN'
       data.value = next
       schedule(next)
       blocked.value = false
@@ -86,7 +100,11 @@ export const useSession = defineStore('session', () => {
     busy.value = true
     try {
       const msg = await execute(context, action)
-      channel?.postMessage({ kind: action.kind })
+      if (action.kind === 'login') sessionStorage.removeItem(ticketKey(context.role))
+      channel?.postMessage({
+        kind:
+          action.kind === 'personal' && action.command.op === 'password' ? 'logout' : action.kind,
+      })
       notify(msg)
       return true
     } catch (e) {
@@ -104,6 +122,37 @@ export const useSession = defineStore('session', () => {
       busy.value = false
     }
   }
+  async function archive(
+    snap: Snapshot,
+    file: File,
+    source: Source,
+    module: string,
+    range: string,
+  ) {
+    const id = await storeFile(snap, file, source, module, range)
+    channel?.postMessage({ kind: 'file' })
+    await refresh()
+    return id
+  }
+  async function download(id: string) {
+    const ctx = data.value!.context
+    const { body, name } = await receiveFile(ctx, id)
+    if (
+      blocked.value ||
+      ctx.role !== role.value ||
+      !data.value?.active ||
+      ctx.session !== data.value.context.session ||
+      ctx.epoch !== data.value.context.epoch ||
+      ctx.generation !== data.value.context.generation ||
+      !data.value.account?.files.some((f) => f.id === id && f.state === '已完成')
+    )
+      throw Error('会话已变化')
+    const link = document.createElement('a')
+    link.href = URL.createObjectURL(body)
+    link.download = name
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+  }
   async function visit(library: string, id: string, sample = false) {
     const ctx = data.value?.context
     if (!ctx) return
@@ -118,6 +167,7 @@ export const useSession = defineStore('session', () => {
   }
   async function choose(next: Role) {
     boardFaults.value = { capacity: false, feed: false }
+    sessionStorage.removeItem(ticketKey(next))
     role.value = next
     sessionStorage.setItem('ais.role', next)
     data.value = undefined
@@ -150,6 +200,9 @@ export const useSession = defineStore('session', () => {
     notify('数据库已升级，请刷新页面', true)
   })
   return {
+    archive,
+    download,
+    assistant,
     boardFaults,
     role,
     data,

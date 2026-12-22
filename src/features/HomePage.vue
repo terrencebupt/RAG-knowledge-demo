@@ -3,10 +3,20 @@ import { ref, onMounted, onUnmounted, computed } from 'vue'
 import { calendar, profile } from '../app/navigation'
 import { useSession } from '../application/session'
 import StatePanel from '../ui/StatePanel.vue'
+import { usePersonal } from './personal/usePersonal'
+const { t, en } = usePersonal()
 const session = useSession(),
   now = ref(new Date())
 const message = computed(() =>
-  calendar(now.value, session.data?.displayName ?? profile[session.role].name),
+  en.value
+    ? {
+        hello: 'Hello, ' + (session.data?.displayName ?? profile[session.role].name),
+        date: now.value.toLocaleDateString('en-US', {
+          dateStyle: 'full',
+          timeZone: 'Asia/Shanghai',
+        }),
+      }
+    : calendar(now.value, session.data?.displayName ?? profile[session.role].name),
 )
 let tick: number
 function update() {
@@ -27,11 +37,13 @@ onUnmounted(() => {
   <div class="portal-home">
     <header>
       <h1 :title="message.hello">{{ message.hello }}</h1>
-      <p>今天也辛苦了 · {{ message.date }}</p>
+      <p>{{ t('今天也辛苦了', 'Welcome back') }} · {{ message.date }}</p>
     </header>
-    <div class="home-banner"><StatePanel text="暂无 Banner" image="/banner.svg" /></div>
-    <h2>推荐知识库</h2>
-    <StatePanel text="暂无推荐知识" image="/books.svg" />
+    <div class="home-banner">
+      <StatePanel :text="t('暂无 Banner', 'No banners')" image="/banner.svg" />
+    </div>
+    <h2>{{ t('推荐知识库', 'Recommended knowledge bases') }}</h2>
+    <StatePanel :text="t('暂无推荐知识', 'No recommendations')" image="/books.svg" />
   </div>
 </template>
 <style scoped>

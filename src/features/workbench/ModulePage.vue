@@ -137,6 +137,8 @@ onBeforeUnmount(() => {
 })
 onMounted(async () => {
   await nextTick()
+  if (tasks && route.query.task === 'Q1' && data.value.todos.some((x) => x.task?.id === 'Q1'))
+    tools.taskId.value = 'Q1'
   if (!saved) return
   if (saved.task && tasks) tools.taskId.value = saved.task
   heading.value?.closest('main')?.scrollTo(0, saved.top ?? 0)

@@ -8,11 +8,13 @@ const props = withDefaults(
     height?: number
     width?: number
     locked?: boolean
+    submenu?: boolean
   }>(),
   { mode: 'modal', width: 480 },
 )
 const emit = defineEmits<{ close: [] }>()
 const dialog = ref<HTMLDialogElement>()
+const language = () => document.documentElement.lang
 const trigger = document.activeElement
 const entry = history.state?.aisEntry
 const composing = ref(false)
@@ -82,7 +84,7 @@ onBeforeUnmount(() => {
   <Teleport to="body">
     <dialog
       ref="dialog"
-      :class="['surface', mode]"
+      :class="['surface', mode, { child: submenu }]"
       :style="{ width: props.width + 'px', height: props.height ? props.height + 'px' : undefined }"
       :aria-label="title"
       @keydown="key"
@@ -94,7 +96,13 @@ onBeforeUnmount(() => {
       <template v-if="mode === 'modal' || mode === 'drawer'">
         <header>
           <h2 class="layer-title" tabindex="-1">{{ title }}</h2>
-          <button class="icon-btn" aria-label="关闭" @click="emit('close')"><X /></button>
+          <button
+            class="icon-btn"
+            :aria-label="language() === 'en' ? 'Close' : '关闭'"
+            @click="emit('close')"
+          >
+            <X />
+          </button>
         </header>
         <div class="layer-body"><slot /></div>
         <footer v-if="$slots.actions" class="actions"><slot name="actions" /></footer>
@@ -138,6 +146,10 @@ onBeforeUnmount(() => {
   border-radius: 13px;
   box-shadow: 0 4px 22px #18181b1c;
   overflow: auto;
+}
+.menu.child {
+  margin-left: 226px;
+  margin-bottom: 110px;
 }
 .menu::backdrop {
   background: transparent;

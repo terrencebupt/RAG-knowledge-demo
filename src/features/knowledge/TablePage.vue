@@ -33,14 +33,23 @@ onMounted(() => {
   void s.visit(props.library.id, props.item.id)
 })
 async function exportTable() {
+  const snapshot = s.data!
   try {
     const data = await readTableRows(s.data!.context, props.library.id, props.item.id, live.value)
-    const file = workbook(data.title, data.rows),
-      a = document.createElement('a')
-    a.href = URL.createObjectURL(file)
-    a.download = file.name
-    a.click()
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+    if (data.rows.length < 2) throw Error('暂无可导出记录')
+    const ticket = await s.archive(
+      snapshot,
+      workbook(data.title, data.rows),
+      {
+        kind: 'document',
+        library: props.library.id,
+        item: props.item.id,
+        level: live.value || !edit.value ? 3 : 4,
+      },
+      '结构表',
+      props.library.name + ' · ' + (data.rows.length - 1) + ' 条',
+    )
+    await s.download(ticket)
   } catch (e) {
     s.notify((e as Error).message, true)
   }

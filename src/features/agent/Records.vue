@@ -84,6 +84,7 @@ onBeforeUnmount(() => {
   disposed = true
 })
 async function download() {
+  const snapshot = s.data!
   exporting.value = false
   const ctx = s.data?.context
   if (!ctx || s.blocked) return
@@ -138,11 +139,22 @@ async function download() {
       t.feedback?.status ?? '',
     ]),
   ])
-  const a = document.createElement('a')
-  a.download = file.name
-  a.href = URL.createObjectURL(file)
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+  try {
+    const ticket = await s.archive(
+      snapshot,
+      file,
+      {
+        kind: 'report',
+        app: p.app.id,
+        keys: rows.flatMap((row) => row.sources.map((v) => v.library + '/' + v.item)),
+      },
+      '智能体',
+      (p.app.display?.name ?? p.app.id) + ' · ' + rows.length + ' 条',
+    )
+    if (!disposed) await s.download(ticket)
+  } catch (e) {
+    s.notify((e as Error).message, true)
+  }
 }
 </script>
 <template>

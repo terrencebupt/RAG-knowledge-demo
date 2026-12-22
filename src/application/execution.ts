@@ -232,7 +232,11 @@ type Lease = NonNullable<Execution['lease']> & { id: string }
 function authorized(m: Meta, j: Job) {
   const f = activeFlow(m, j)
   const role = j.exec!.actor
-  if (!m.sessions[role]?.active || !f || !allows(f, role, 'run'))
+  if (
+    (m.directory && !m.directory.people.some((p) => p.id === role && p.enabled)) ||
+    !f ||
+    !allows(f, role, 'run')
+  )
     throw Error('发起人的执行权限已变化')
 }
 function context(m: Meta, j: Job) {

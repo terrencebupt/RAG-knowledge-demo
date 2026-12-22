@@ -14,6 +14,7 @@
     "build": "vite build",
     "test:unit": "vitest run --dir tests/unit",
     "test:integration": "AIS_HOST_NODE=1 playwright test --grep \"M2V0[2-5]\"",
+    "test:personal": "playwright test -c playwright.personal.config.ts",
     "test:admin": "playwright test -c playwright.admin.config.ts",
     "test:insights": "playwright test -c playwright.insights.config.ts",
     "test:operations": "playwright test -c playwright.operations.config.ts",

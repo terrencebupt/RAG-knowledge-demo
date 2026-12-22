@@ -382,20 +382,15 @@ export function nextJob(m: Meta) {
 export async function processDue(m: Meta, t: WriteTable, now: number) {
   let changed = false
   for (const l of m.knowledge.libraries)
-    if (
-      advanceMap(
-        l,
-        now,
-        (who) => m.sessions[who]?.active && l.state === '使用中' && libraryLevel(l, who) >= 5,
-      )
-    )
+    if (advanceMap(l, now, (who) => l.state === '使用中' && libraryLevel(l, who) >= 5))
       changed = true
   for (const l of m.knowledge.libraries)
     for (const i of l.items) {
       const v = i.versions?.at(-1)
       if (!v?.due || v.due > now) continue
       const run = attempt(v)!
-      if (!m.sessions[run.actor]?.active || !writable(l, i, run.actor)) {
+      // 已受理的后台任务依发起人的最新授权处理，退出浏览器不等于撤权。
+      if (!writable(l, i, run.actor)) {
         v.retryStage = v.stage === '发布中' ? '发布中' : '待处理'
         v.stage = '处理失败'
         run.result = v.reason = '发起人权限已变化'

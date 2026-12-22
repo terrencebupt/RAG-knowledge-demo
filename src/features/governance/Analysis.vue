@@ -76,8 +76,10 @@ function startExport() {
   prepared.value = undefined
   error.value = ''
 }
+let ticket = ''
 async function exportRows() {
   if (busy.value) return
+  const snapshot = s.data!
   busy.value = true
   error.value = ''
   const request = generation
@@ -93,14 +95,19 @@ async function exportRows() {
       throw Error('文件范围已过期，请重新生成')
     if (!prepared.value) {
       readyFor = JSON.stringify(fresh)
-      prepared.value = workbook(tabs[tab][0], [fresh.header, ...fresh.rows])
+      const generated = workbook(tabs[tab][0], [fresh.header, ...fresh.rows])
+      ticket = await s.archive(
+        snapshot,
+        generated,
+        { kind: 'analysis', library: id },
+        '知识分析',
+        tabs[tab][0] + ' · ' + fresh.rows.length + ' 条',
+      )
+      prepared.value = generated
+      error.value = ''
       return
     }
-    const link = document.createElement('a')
-    link.href = URL.createObjectURL(prepared.value)
-    link.download = prepared.value.name
-    link.click()
-    setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+    await s.download(ticket)
     modal.value = false
   } catch (e) {
     prepared.value = undefined
@@ -114,11 +121,7 @@ async function exportRows() {
   <div class="inner gov stack analytics">
     <div class="fields">
       <h1>知识分析</h1>
-      <button
-        class="action push"
-        :disabled="!result?.rows.length"
-        @click="startExport"
-      >
+      <button class="action push" :disabled="!result?.rows.length" @click="startExport">
         <Download :size="16" />导出 Excel
       </button>
     </div>

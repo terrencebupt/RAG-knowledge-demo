@@ -15,43 +15,20 @@ import {
   ChevronRight,
 } from 'lucide-vue-next'
 import FormField from '../ui/FormField.vue'
-import { useDirtyGuard } from '../ui/useDirtyGuard'
+import { hasUnsaved, useDirtyGuard } from '../ui/useDirtyGuard'
 import { profile, canEnter, admin } from './navigation'
-import { runLabel } from '../domain/execution'
-import { useSession } from '../application/session'
 import SurfaceLayer from '../ui/SurfaceLayer.vue'
 import ConfirmBox from '../ui/ConfirmBox.vue'
-import StatePanel from '../ui/StatePanel.vue'
-import { collect } from '../application/service'
-import TaskControl from '../features/knowledge/TaskControl.vue'
-import { available, itemPath } from '../domain/knowledge'
-const tasks = computed(
-  () =>
-    s.data?.knowledge.libraries.flatMap((l) =>
-      l.items
-        .filter((i) => i.access >= 4 && i.versions?.at(-1)?.attempts.length && available(l, i))
-        .map((i) => ({ l, i })),
-    ) ?? [],
-)
-const flowJobs = computed(() => s.data?.studio.jobs.filter((j) => j.exec) ?? [])
-const batches = computed(() => {
-  const groups = new Map<string, typeof tasks.value>()
-  for (const entry of tasks.value) {
-    const key = entry.i.versions!.at(-1)!.batch ?? entry.i.id
-    if (!groups.has(key)) groups.set(key, [])
-    groups.get(key)!.push(entry)
-  }
-  return Array.from(groups, ([id, rows]) => {
-    const count = (stage: string) => rows.filter(({ i }) => i.process === stage).length
-    const success = count('处理完成'),
-      fail = count('处理失败'),
-      cancel = count('已取消')
-    return { id, rows, success, fail, cancel, pending: rows.length - success - fail - cancel }
-  })
-})
+import Downloads from '../features/personal/Downloads.vue'
+import Queue from '../features/personal/Queue.vue'
+import Assistant from '../features/personal/Assistant.vue'
+import Devices from '../features/personal/Devices.vue'
+import Support from '../features/personal/Support.vue'
+import { usePersonal } from '../features/personal/usePersonal'
+import type { Locale } from '../domain/personal'
+const { s, t, act, account } = usePersonal()
 const emit = defineEmits<{ close: [] }>()
-const s = useSession(),
-  router = useRouter()
+const router = useRouter()
 const user = {
   ...profile[s.role],
   name: (s.data?.displayName ?? profile[s.role].name).trim() || '访客',
@@ -78,79 +55,100 @@ const landing = admin.find((i) => canEnter(s.role, i.path, s.data?.rights))?.pat
 const items = sections
   .flatMap((g, n) => g.map(([label, icon]) => ({ label, icon, n })))
   .filter((i) => i.label !== '管理中心' || !!landing)
-const action = ref(''),
-  menu = ref<HTMLElement>()
-const question = ref(''),
-  answer = ref(''),
+const action = ref('')
+const secondary = ref(''),
+  fail = ref(false),
+  fault = ref(''),
+  invalid = ref(''),
   password = ref(''),
   repeat = ref(''),
-  fault = ref('')
-const dirty = computed(() => !!password.value || !!repeat.value)
+  old = ref('')
+const dirty = computed(() => !!(password.value || repeat.value || old.value))
 const { confirming, requestClose, decide } = useDirtyGuard(dirty, close)
-const invalid = ref('')
 function close() {
   emit('close')
 }
+const submenu = computed(() => ['帮助与支持', '语言'].includes(action.value))
 function open(label: string) {
-  if (label === '通知' || label === '管理中心') {
+  if (label === '管理中心' || label === '通知') {
     close()
     router.push(label === '通知' ? '/inbox' : landing!)
     return
   }
-  action.value = label
+  action.value = label === '退出登录' && hasUnsaved() ? '放弃更改' : label
 }
 function move(e: KeyboardEvent) {
-  const buttons = Array.from(menu.value!.querySelectorAll('button'))
+  const buttons = Array.from((e.currentTarget as HTMLElement).querySelectorAll('button'))
   const pos = buttons.indexOf(document.activeElement as HTMLButtonElement)
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
     e.preventDefault()
-    buttons[(pos + (e.key === 'ArrowUp' ? -1 : 1) + buttons.length) % buttons.length].focus()
+    buttons[(pos + (e.key === 'ArrowUp' ? -1 : 1) + buttons.length) % buttons.length]?.focus()
   }
-  if (e.key === 'ArrowRight' && pos >= 0 && ['帮助与支持', '语言'].includes(items[pos].label))
+  if (
+    e.key === 'ArrowRight' &&
+    pos >= 0 &&
+    !action.value &&
+    ['帮助与支持', '语言'].includes(items[pos].label)
+  )
     open(items[pos].label)
+  if (e.key === 'ArrowLeft' && submenu.value) back()
 }
-async function exit() {
-  if (await s.act({ kind: 'logout' })) close()
+function back() {
+  action.value = ''
+  fault.value = ''
+  fail.value = false
 }
-function change() {
-  if (Array.from(new Intl.Segmenter('zh').segment(password.value)).length < 8) {
-    invalid.value = 'new-pass'
-    fault.value = '演示密码至少 8 个字符'
-    nextTick(() => document.getElementById('new-pass')?.focus())
+async function language(locale: Locale) {
+  if (fail.value) {
+    fail.value = false
+    fault.value = t(
+      '语言资源加载失败，请重新选择以重试',
+      'Failed to load language. Select again to retry.',
+    )
     return
   }
-  if (password.value !== repeat.value) {
-    invalid.value = 'repeat-pass'
-    fault.value = '两次输入不一致'
-    nextTick(() => document.getElementById('repeat-pass')?.focus())
+  if (await act({ op: 'language', locale })) close()
+  else fault.value = s.notice
+}
+function issue(id: string, msg: string) {
+  invalid.value = id
+  fault.value = msg
+  nextTick(() => document.getElementById(id)?.focus())
+}
+async function change() {
+  if (!['DemoNew1', 'DemoOld1'].includes(password.value))
+    return issue('new-pass', t('请使用预置演示值 DemoNew1', 'Use the preset DemoNew1'))
+  if (old.value !== 'DemoOld1')
+    return issue('old-pass', t('原演示密码不正确', 'Incorrect demo selection'))
+  if (password.value === old.value)
+    return issue('new-pass', t('新旧不能相同', 'Choose a different value'))
+  if (password.value !== repeat.value)
+    return issue('repeat-pass', t('两次输入不一致', 'Values do not match'))
+  if (fail.value) {
+    fail.value = false
+    return issue('repeat-pass', t('模拟保存失败，请重试', 'Simulated failure. Try again.'))
+  }
+  if (hasUnsaved(dirty)) {
+    secondary.value = 'discard'
     return
   }
-  close()
-  s.notify('模拟校验通过，未更改真实密码')
+  await save()
 }
-async function download(i: number) {
-  try {
-    const blob = await collect(s.data!.context, i === 0)
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(blob)
-    a.download = i ? '办公支持.txt' : '财务指南.txt'
-    a.click()
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000)
-  } catch {
-    fault.value = '文件已失效'
-  }
-}
-function ask() {
-  if (!question.value.trim()) return
-  answer.value =
-    question.value.includes('下载') || question.value.includes('导出')
-      ? '从左下角用户菜单打开下载中心，领取已完成的文件。'
-      : '试试询问“导出后在哪里领取”。本地助手只提供预设帮助。'
+async function save() {
+  secondary.value = ''
+  if (await act({ op: 'password' })) close()
+  else fault.value = s.notice
 }
 </script>
 <template>
-  <SurfaceLayer v-if="!action" mode="menu" :width="224" title="用户菜单" @close="close">
-    <div ref="menu" role="menu" @keydown="move">
+  <SurfaceLayer
+    v-if="!action || submenu"
+    mode="menu"
+    :width="224"
+    :title="t('用户菜单')"
+    @close="close"
+  >
+    <div role="menu" @keydown="move">
       <div class="who">
         {{ user.name }} <small>{{ user.code }}</small>
       </div>
@@ -162,147 +160,193 @@ function ask() {
         :class="{ divide: i === 0 || item.n !== items[i - 1].n }"
         @click="open(item.label)"
       >
-        <component :is="item.icon" :size="16" />{{ item.label
+        <component :is="item.icon" :size="16" />{{ t(item.label)
         }}<ChevronRight
           v-if="['语言', '帮助与支持'].includes(item.label)"
           class="more"
           :size="14"
-        />
+        /><span
+          aria-hidden="true"
+          class="more caption"
+          v-else-if="item.label === '通知' && s.data?.unread.length"
+          >{{ s.data.unread.length }}</span
+        >
       </button>
-    </div>
-  </SurfaceLayer>
+    </div></SurfaceLayer
+  >
+  <SurfaceLayer v-if="submenu" mode="menu" :width="224" submenu :title="t(action)" @close="back">
+    <div role="menu" @keydown="move">
+      <template v-if="action === '语言'">
+        <button
+          v-for="(label, key) in { zh: '简体中文', en: 'English' }"
+          :key="key"
+          role="menuitemradio"
+          :data-first="key === 'zh' ? true : null"
+          :aria-checked="account.locale === key"
+          @click="language(key)"
+        >
+          {{ label }}<span class="more" v-if="account.locale === key">✓</span>
+        </button>
+        <label class="caption"
+          ><input type="checkbox" v-model="fail" />{{
+            t('模拟加载失败', 'Simulate failure')
+          }}</label
+        >
+        <p v-if="fault" role="alert" class="field-error">{{ fault }}</p></template
+      >
+      <template v-else
+        ><button
+          role="menuitem"
+          v-for="(label, i) in ['使用反馈', '授权信息', '版本记录']"
+          :key="label"
+          :data-first="i === 0 ? true : null"
+          @click="secondary = label"
+        >
+          {{ t(label) }}
+        </button></template
+      >
+    </div></SurfaceLayer
+  >
+  <Support v-if="secondary === '使用反馈'" @close="secondary = ''" />
+  <SurfaceLayer v-else-if="submenu && secondary" :title="t(secondary)" @close="secondary = ''">
+    <p v-if="secondary === '授权信息'">
+      {{
+        t(
+          '本地演示授权 · 仅虚构身份和样例数据，不连接生产服务。',
+          'Local demo only. No production service is connected.',
+        )
+      }}
+    </p>
+    <div v-else class="stack">
+      <p>DEV17 · {{ t('个人中心与文件领取', 'Personal center and downloads') }}</p>
+      <p>DEV16 · {{ t('组织权限与资产交接', 'Access policies and asset transfers') }}</p>
+    </div></SurfaceLayer
+  >
   <ConfirmBox
-    v-else-if="action === '退出登录'"
-    title="退出登录"
-    accept="退出"
+    v-if="action === '放弃更改' || secondary === 'discard'"
+    title="更改尚未保存"
+    accept="放弃更改"
+    cancel="继续编辑"
+    @close="secondary ? (secondary = '') : close()"
+    @confirm="secondary ? save() : (action = '退出登录')"
+    >当前页面还有未保存的更改，退出后将丢失。</ConfirmBox
+  >
+  <ConfirmBox
+    v-if="action === '退出登录'"
+    :title="t(action)"
+    :accept="t('退出')"
+    :cancel="t('取消')"
     @close="close"
-    @confirm="exit"
-    >确认退出当前演示会话？共享此会话的标签将一起退出，已保存的数据仍会保留。</ConfirmBox
+    @confirm="s.act({ kind: 'logout' })"
+    >{{
+      t(
+        '确认退出当前演示会话？共享此会话的标签将一起退出，已保存的数据仍会保留。',
+        'Sign out of all tabs sharing this session? Saved data will be retained.',
+      )
+    }}</ConfirmBox
   >
   <SurfaceLayer
-    v-else
-    :title="action"
+    v-if="action && !submenu && !['放弃更改', '退出登录'].includes(action)"
+    :key="action"
+    :title="t(action)"
+    :width="
+      action === '下载中心' ? 1150 : action === '任务队列' ? 920 : action === '我的设备' ? 650 : 480
+    "
     :locked="action === '修改密码'"
     :mode="action === 'AI 助手' ? 'drawer' : 'modal'"
     @close="requestClose"
   >
-    <div class="stack">
-      <template v-if="action === '下载中心'">
-        <template v-if="s.role === 'b'"
-          ><div v-for="(ok, i) in s.data?.downloads" :key="i" class="fields">
-            {{ i ? '办公支持' : s.data?.finance ? '财务指南' : '受限资料'
-            }}<button class="action" :disabled="!ok" @click="download(i)">
-              {{ ok ? '领取' : '已作废' }}
-            </button>
-          </div></template
-        >
-        <StatePanel v-else text="暂无下载任务"
-      /></template>
-      <template v-else-if="action === '任务队列'">
-        <template v-if="s.data?.production?.run"
-          ><strong>{{ s.data.production.title }}</strong>
-          <p>{{ s.data.production.run.id }} · {{ s.data.production.run.state }}</p>
-          <RouterLink to="/demo/workspace" class="text-action">查看入库任务</RouterLink></template
-        >
-        <template v-if="flowJobs.length"
-          ><strong>知识加工</strong>
-          <div v-for="j in flowJobs.slice(0, 6)" :key="j.id" class="stack">
-            <RouterLink
-              class="text-action"
-              :to="'/knowledge-production/processing/runs?job=' + j.id"
-              @click="emit('close')"
-              >{{ j.id }} · p{{ j.n }} · {{ runLabel(j) }}</RouterLink
-            >
-          </div></template
-        >
-        <section class="stack" v-for="batch in batches" :key="batch.id">
-          <small class="caption" v-if="batch.rows.length > 1"
-            >本批 {{ batch.rows.length }} 项 · 成功 {{ batch.success }} · 失败 {{ batch.fail }} ·
-            进行中 {{ batch.pending }} · 取消 {{ batch.cancel }} · 跳过 0</small
-          >
-          <div class="kb stack" v-for="{ l, i } in batch.rows" :key="i.id">
-            <RouterLink class="text-action" :to="itemPath(l.id, i)" @click="emit('close')">{{
-              i.name
-            }}</RouterLink><small class="caption"
-              >{{ l.name }} · {{ i.versions?.at(-1)?.at.replace('T', ' ') }} ·
-              {{ i.versions?.at(-1)?.attempts.at(-1)?.id.slice(0, 8) }}</small
-            ><TaskControl detail :item="i" :library="l" />
-          </div>
-        </section>
-        <StatePanel
-          v-if="!tasks.length && !flowJobs.length && !s.data?.production?.run"
-          text="暂无任务"
-      /></template>
-      <form v-else-if="action === 'AI 助手'" class="stack" @submit.prevent="ask">
-        <p>本地帮助 · 预设问答</p>
-        <input
-          v-model="question"
+    <Downloads v-if="action === '下载中心'" /><Queue
+      v-else-if="action === '任务队列'"
+      @close="close"
+      @downloads="open('下载中心')"
+    /><Devices v-else-if="action === '我的设备'" /><Assistant v-else-if="action === 'AI 助手'" />
+    <form
+      v-else-if="action === '修改密码'"
+      class="stack"
+      autocomplete="off"
+      novalidate
+      @input="fault = ''"
+      @submit.prevent="change"
+    >
+      <p class="field-error">
+        {{
+          t(
+            '仅演示，请勿输入真实密码。使用预置示例 DemoNew1。',
+            'Demo only. Use DemoNew1, not a real password.',
+          )
+        }}
+      </p>
+      <FormField
+        v-slot="{ attrs }"
+        id="old-pass"
+        :label="t('原演示密码', 'Old demo value')"
+        required
+        :error="invalid === 'old-pass' ? fault : ''"
+        ><select v-bind="attrs" v-model="old" class="field">
+          <option value="">{{ t('请选择', 'Choose') }}</option>
+          <option>DemoOld1</option>
+          <option>DemoWrong</option>
+        </select></FormField
+      >
+      <FormField
+        v-slot="{ attrs }"
+        id="new-pass"
+        :label="t('新演示密码', 'New demo value')"
+        required
+        :error="invalid === 'new-pass' ? fault : ''"
+        ><input
+          v-bind="attrs"
+          v-model="password"
+          type="password"
+          maxlength="8"
           class="field"
-          placeholder="导出后在哪里领取？"
           data-first
-          aria-label="输入问题"
-        /><button class="action solid" :disabled="!question.trim()">发送</button>
-        <p role="status">{{ answer }}</p>
-      </form>
-      <template v-else-if="action === '帮助与支持'"
-        ><p>按 ⌘K 或 Ctrl+K 搜索可阅读的知识库文章。按 Esc 关闭当前浮层。</p>
-        <RouterLink to="/demo/workspace" class="text-action">打开本地验证台</RouterLink
-        ><RouterLink to="/demo/tools" class="text-action">切换演示身份</RouterLink></template
-      >
-      <template v-else-if="action === '我的设备'"
-        ><p>当前设备 · 本地演示</p>
-        <p class="muted">暂无其他在线设备</p></template
-      >
-      <template v-else-if="action === '语言'"><span>✓ 简体中文</span></template>
-      <form
-        v-else-if="action === '修改密码'"
-        class="stack"
-        autocomplete="off"
-        novalidate
-        @input="fault = ''"
-        @submit.prevent="change"
-      >
-        <p class="muted">仅验证虚构输入，不保存。请勿使用真实密码。</p>
-        <FormField
-          v-slot="{ attrs }"
-          id="new-pass"
-          label="新演示密码"
-          required
-          :error="invalid === 'new-pass' ? fault : ''"
-          ><input
-            v-bind="attrs"
-            v-model="password"
-            type="password"
-            class="field"
-            data-first
-            autocomplete="new-password"
-        /></FormField>
-        <FormField
-          v-slot="{ attrs }"
-          id="repeat-pass"
-          label="确认演示密码"
-          required
-          :error="invalid === 'repeat-pass' ? fault : ''"
-          ><input
-            v-bind="attrs"
-            v-model="repeat"
-            type="password"
-            class="field"
-            autocomplete="new-password"
-        /></FormField>
-        <button class="action solid">确认</button>
-        <ConfirmBox
-          v-if="confirming"
-          title="更改尚未保存"
-          accept="放弃更改"
-          cancel="继续编辑"
-          @close="decide(false)"
-          @confirm="decide(true)"
-          >关闭后将清除当前输入。</ConfirmBox
+          autocomplete="new-password"
+      /></FormField>
+      <FormField
+        v-slot="{ attrs }"
+        id="repeat-pass"
+        :label="t('确认演示密码', 'Repeat demo value')"
+        required
+        :error="invalid === 'repeat-pass' ? fault : ''"
+        ><input
+          v-bind="attrs"
+          v-model="repeat"
+          type="password"
+          maxlength="8"
+          class="field"
+          autocomplete="new-password"
+      /></FormField>
+      <div class="fields">
+        <button
+          type="button"
+          class="text-action"
+          @click="
+            () => {
+              old = 'DemoOld1'
+              password = repeat = 'DemoNew1'
+              fault = ''
+            }
+          "
         >
-      </form>
-      <p v-if="fault && action !== '修改密码'" class="field-error" role="alert">{{ fault }}</p>
-    </div>
+          {{ t('填入有效样例', 'Fill valid example') }}</button><label
+          ><input type="checkbox" v-model="fail" />{{
+            t('模拟保存失败', 'Simulate failure')
+          }}</label
+        >
+      </div>
+      <button class="action solid">{{ t('确认') }}</button>
+      <ConfirmBox
+        v-if="confirming"
+        title="更改尚未保存"
+        accept="放弃更改"
+        cancel="继续编辑"
+        @close="decide(false)"
+        @confirm="decide(true)"
+        >关闭后将清除当前输入。</ConfirmBox
+      >
+    </form>
   </SurfaceLayer>
 </template>
 <style scoped>
@@ -320,7 +364,7 @@ function ask() {
   color: var(--muted);
   margin-left: 10px;
 }
-[role='menuitem'] {
+:is([role='menuitem'], [role='menuitemradio']) {
   position: relative;
   display: flex;
   width: 100%;
@@ -343,8 +387,8 @@ function ask() {
   right: 0;
   border-top: 1px solid var(--line);
 }
-[role='menuitem']:hover,
-[role='menuitem']:focus-visible {
+:is([role='menuitem'], [role='menuitemradio']):hover,
+:is([role='menuitem'], [role='menuitemradio']):focus-visible {
   background: var(--subtle);
   outline: none;
 }

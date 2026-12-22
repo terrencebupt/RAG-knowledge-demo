@@ -2,6 +2,8 @@
 import { computed, ref, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Bell, Search, ChevronsUpDown, ArrowLeft } from 'lucide-vue-next'
+import { usePersonal } from '../features/personal/usePersonal'
+import '../features/personal/personal.css'
 import { useSession } from '../application/session'
 import {
   admin,
@@ -25,6 +27,7 @@ import GlobalSearch from './GlobalSearch.vue'
 import { provideSearchHistory } from './searchHistory'
 import { provideTables } from './pageHistory'
 provideTables()
+const { t, en } = usePersonal()
 const session = useSession(),
   route = useRoute(),
   router = useRouter()
@@ -238,9 +241,9 @@ onBeforeUnmount(() => {
         <RouterLink
           class="rail-link bell"
           to="/inbox"
-          :aria-label="'通知，' + unread + ' 条未读'"
+          :aria-label="en ? 'Notifications, ' + unread + ' unread' : '通知，' + unread + ' 条未读'"
           :aria-current="route.path === '/inbox' ? 'page' : undefined"
-          @mousemove="showTip($event, '通知')"
+          @mousemove="showTip($event, t('通知'))"
           @mouseleave="tip = undefined"
           ><Bell /><i v-if="unread"
         /></RouterLink>
@@ -249,17 +252,19 @@ onBeforeUnmount(() => {
         v-if="(backend && permitted) || sub"
         class="search-box rail-link"
         :to="backend ? '/home' : '/workbench'"
-        :aria-label="backend ? '返回首页' : '返回工作台'"
-        @mousemove="showTip($event, backend ? '返回首页' : '返回工作台')"
+        :aria-label="t(backend ? '返回首页' : '返回工作台')"
+        @mousemove="showTip($event, t(backend ? '返回首页' : '返回工作台'))"
         @mouseleave="tip = undefined"
-        ><ArrowLeft /><span v-if="wide">{{ backend ? '返回首页' : '返回工作台' }}</span></RouterLink
+        ><ArrowLeft /><span v-if="wide">{{
+          t(backend ? '返回首页' : '返回工作台')
+        }}</span></RouterLink
       >
       <button
         v-else
         class="search-box rail-link"
-        aria-label="搜索知识"
+        :aria-label="t('搜索知识')"
         @click="openSearch"
-        @mousemove="showTip($event, '搜索知识')"
+        @mousemove="showTip($event, t('搜索知识'))"
         @mouseleave="tip = undefined"
       >
         <Search v-if="!wide" /><template v-else
@@ -270,7 +275,7 @@ onBeforeUnmount(() => {
       <nav aria-label="侧栏导航" @scroll="tip = undefined">
         <template v-if="sub">
           <div v-for="group in secondary" :key="group.label" class="nav-group">
-            <h3>{{ group.label }}</h3>
+            <h3>{{ t(group.label) }}</h3>
             <template v-for="i in group.items" :key="i.label"
               ><RouterLink
                 v-if="i.to.path"
@@ -279,7 +284,7 @@ onBeforeUnmount(() => {
                 :aria-current="i.current ? 'page' : undefined"
                 class="rail-link"
                 :class="{ active: i.current }"
-                >{{ i.label }}</RouterLink
+                >{{ t(i.label) }}</RouterLink
               ><span v-else class="rail-link muted" aria-disabled="true">{{
                 i.label
               }}</span></template
@@ -288,43 +293,43 @@ onBeforeUnmount(() => {
         </template>
         <template v-else-if="backend && permitted">
           <div v-for="group in settings" :key="group.label" class="nav-group">
-            <h3 v-if="wide">{{ group.label }}</h3>
+            <h3 v-if="wide">{{ t(group.label) }}</h3>
             <RouterLink
               v-for="i in group.items"
               :key="i.path"
               :to="i.path"
-              :aria-label="i.label"
+              :aria-label="t(i.label)"
               class="rail-link"
               :class="{ active: menu === i.path }"
               :aria-current="menu === i.path ? 'page' : undefined"
-              @mousemove="showTip($event, i.label)"
+              @mousemove="showTip($event, t(i.label))"
               @mouseleave="tip = undefined"
-              ><component :is="i.icon" /><span v-if="wide">{{ i.label }}</span></RouterLink
+              ><component :is="i.icon" /><span v-if="wide">{{ t(i.label) }}</span></RouterLink
             >
           </div>
         </template>
         <template v-else>
           <div v-for="group in primary" :key="group.label" class="nav-group">
-            <h3 v-if="wide">{{ group.label }}</h3>
+            <h3 v-if="wide">{{ t(group.label) }}</h3>
             <RouterLink
               v-for="i in group.items"
               :key="i.path"
               :to="i.path"
-              :aria-label="i.label"
+              :aria-label="t(i.label)"
               class="rail-link"
               :class="{ active: menu === i.path }"
               :aria-current="menu === i.path ? 'page' : undefined"
               @click="i.path === '/home' && home()"
-              @mousemove="showTip($event, i.label)"
+              @mousemove="showTip($event, t(i.label))"
               @mouseleave="tip = undefined"
-              ><component :is="i.icon" /><span v-if="wide">{{ i.label }}</span></RouterLink
+              ><component :is="i.icon" /><span v-if="wide">{{ t(i.label) }}</span></RouterLink
             >
           </div>
         </template>
       </nav>
       <div class="account-box">
         <button
-          aria-label="用户菜单"
+          :aria-label="t('用户菜单')"
           aria-haspopup="menu"
           :aria-expanded="account"
           class="account"
@@ -342,7 +347,7 @@ onBeforeUnmount(() => {
       <button
         v-if="!sub"
         class="rail-toggle"
-        :aria-label="wide ? '收起' : '展开'"
+        :aria-label="t(wide ? '收起' : '展开')"
         :aria-expanded="wide"
         @click="toggle"
       >

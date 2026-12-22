@@ -1,3 +1,4 @@
+import { invalidateFiles } from '../domain/personal'
 import { prepareDirectory } from '../domain/directory'
 import { captureMonthEnd } from '../domain/assets'
 import { trackInventory } from '../domain/assetJournal'
@@ -83,6 +84,7 @@ export async function transact<T, Mode extends 'readonly' | 'readwrite'>(
     if (mode === 'readwrite') captureMonthEnd(meta)
     const capture = mode === 'readwrite' ? trackInventory(meta) : undefined
     const result = await fn(meta, (key) => tx.objectStore(key))
+    if (mode === 'readwrite' && meta.directory && meta.personal) invalidateFiles(meta)
     capture?.()
     const table = tx.objectStore('meta')
     if (mode === 'readwrite' && table.put) await table.put(meta, 'active')

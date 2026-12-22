@@ -267,6 +267,7 @@ const signature = (d: Assets) =>
               ].join(' · ')
             "
             :sheet="sheet(data)"
+            :resources="group === '本地记录' ? result.keys : ['A', 'B']"
             :signature="signature(data)"
             :verify="async () => signature(await readFresh())"
           />

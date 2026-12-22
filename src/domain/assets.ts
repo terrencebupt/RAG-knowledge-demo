@@ -329,7 +329,7 @@ export function staff(data: Assets, kind: string, label: string, org = '') {
         ? null
         : new Set(list.filter((e) => e.at.startsWith(key)).map((e) => e.actor)).size,
   }))
-  return { people, trend, total: list.length, range }
+  return { people, trend, total: list.length, range, keys: [...new Set(list.map((e) => e.key))] }
 }
 export function growth(data: Assets, from: string, to: string) {
   const series = data.timeline

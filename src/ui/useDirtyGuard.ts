@@ -1,11 +1,15 @@
 import { onBeforeUnmount, ref, watch, type Ref } from 'vue'
 import { useRouter } from 'vue-router'
 
+const forms = new Set<Ref<boolean>>()
+export const hasUnsaved = (except?: Ref<boolean>) =>
+  Array.from(forms).some((d) => d !== except && d.value)
 export function useDirtyGuard(
   dirty: Ref<boolean>,
   close: () => void,
   saving?: () => Promise<void> | undefined,
 ) {
+  forms.add(dirty)
   const confirming = ref(false)
   let pending: ((allow: boolean) => void) | undefined
   const unregister = useRouter().beforeEach(async () => {
@@ -43,6 +47,7 @@ export function useDirtyGuard(
     { immediate: true },
   )
   onBeforeUnmount(() => {
+    forms.delete(dirty)
     unregister()
     pending?.(false)
   })

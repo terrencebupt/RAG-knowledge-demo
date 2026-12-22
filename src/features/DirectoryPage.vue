@@ -4,18 +4,14 @@ import { useRoute, useRouter } from 'vue-router'
 
 import { useSession } from '../application/session'
 import { admin, docPath } from '../app/navigation'
-import { notices } from '../domain/model'
 import RecordTable, { type RecordItem } from '../ui/RecordTable.vue'
 import SurfaceLayer from '../ui/SurfaceLayer.vue'
-import ConfirmBox from '../ui/ConfirmBox.vue'
 import samples from '../../docs/reference/02f-samples.json'
 const s = useSession(),
   route = useRoute(),
   router = useRouter()
-const active = ref<RecordItem>(),
-  confirm = ref<string[]>()
-const area = computed(() => String(route.meta.menu)),
-  inbox = computed(() => area.value === '/inbox')
+const active = ref<RecordItem>()
+const area = computed(() => String(route.meta.menu))
 const title = computed(() => String(route.meta.title))
 const docs = computed(() => s.data?.docs ?? [])
 const libraries = computed(() =>
@@ -49,13 +45,6 @@ function row(
 }
 const rows = computed<RecordItem[]>(() => {
   const page = area.value
-  if (inbox.value)
-    return notices.map((n) => ({
-      ...n,
-      date: '2026-12-15',
-      status: s.data?.unread.includes(n.id) ? '未读' : '已读',
-      disabled: !s.data?.unread.includes(n.id),
-    }))
   if (page === '/knowledge') {
     if (route.path.endsWith('/health'))
       return [row('issues', '待处理任务', name.value ?? '', '查看', '', route.path + '/issues')]
@@ -167,11 +156,6 @@ function open(r: RecordItem) {
     return
   }
   active.value = r
-  if (inbox.value && !r.disabled) void s.act({ kind: 'read', ids: [r.id] })
-}
-async function mark() {
-  if (confirm.value && (await s.act({ kind: 'read', ids: confirm.value })))
-    confirm.value = undefined
 }
 watch(
   () => [s.data?.authRevision, s.data?.knowledge.accessRevision],
@@ -181,7 +165,7 @@ watch(
 <template>
   <div class="view stack">
     <div class="fields">
-      <h1>{{ inbox ? '站内信' : title }}</h1>
+      <h1>{{ title }}</h1>
       <RouterLink v-if="route.params.id" class="text-action" to="/setting/role"
         >返回角色管理</RouterLink
       >
@@ -190,47 +174,13 @@ watch(
         class="tag-small"
         >运营样本 · 12 月 14–15 日</span
       >
-      <button
-        v-if="inbox"
-        class="action right"
-        :disabled="!s.data?.unread.length"
-        @click="confirm = s.data!.unread"
-      >
-        全部标为已读
-      </button>
     </div>
-    <RecordTable
-      :items="rows"
-      :selectable="inbox"
-      :empty="empty"
-      :label="inbox ? '标题' : '名称'"
-      :page-size="inbox ? 24 : 10"
-      @open="open"
-    >
-      <template v-if="inbox" #batch="{ selected }"
-        ><button class="action" :disabled="!selected.length" @click="confirm = selected">
-          标为已读 ({{ selected.length }})
-        </button></template
-      >
-    </RecordTable>
+    <RecordTable :items="rows" :empty="empty" @open="open" />
     <SurfaceLayer v-if="active" mode="drawer" :title="active.name" @close="active = undefined">
       <div class="stack">
         <div class="muted">{{ active.category }} · {{ active.date ?? active.id }}</div>
         <p>{{ active.detail }}</p>
       </div>
     </SurfaceLayer>
-    <ConfirmBox
-      v-if="confirm"
-      title="标为已读"
-      accept="确认"
-      @close="confirm = undefined"
-      @confirm="mark"
-      >将 {{ confirm.length }} 条未读消息标记为已读？</ConfirmBox
-    >
   </div>
 </template>
-<style scoped>
-.right {
-  margin-left: auto;
-}
-</style>

@@ -74,7 +74,7 @@ export const routes: RouteRecordRaw[] = [
                         : directory,
     ),
   ),
-  route('/inbox', '站内信', '/inbox'),
+  route('/inbox', '站内信', '/inbox', 'main', () => import('../features/personal/Inbox.vue')),
   route(
     '/workbench/edit',
     '展示配置',
