@@ -2,7 +2,17 @@
 
 目标是还原指定 TorchV 部署的整个知识管理网站。首页是首个模块。全站需要可导航、可操作、跨页数据一致，并支持本地离线演示。
 
-## 当前阶段 · M7 / DEV16 管理后台框架与组织权限
+## 当前阶段 · M7 / DEV17 个人中心与个人协作
+
+[演示与验收](docs/04Q-DEV17个人中心与个人协作.md) · [测试明细](docs/reference/dev17/report.json) · [站内信](docs/reference/dev17/inbox.png) · [任务队列](docs/reference/dev17/queue.png) · [下载中心](docs/reference/dev17/downloads.png)
+
+在 Apple Silicon Mac 上解压 `release/AIS-DEV17-macOS-arm64.zip`，双击 `启动.command`，用 Chrome 打开[首页](http://127.0.0.1:4173/home)。如 4173 已被旧包使用，请先保存工作并在原终端按 Ctrl+C。建议用独立浏览器配置演示撤权和退出。
+
+1. 点铃铛或「头像 → 通知」，打开文档归档提醒，点击报销附件清单。返回并重复阅读，未读只扣一次。要看关联待办，先用甲在[演示工具](http://127.0.0.1:4173/demo/tools)载入待办样例。
+2. 从[模型消费分析](http://127.0.0.1:4173/operation/model-monitor)生成调用明细，关闭后到下载中心领取。用乙申请财务附件，丙收窄再恢复财务权限，原文件保持作废，办公附件仍可领取。
+3. 在差旅制度库上传 TXT，再到头像的任务队列看批次。助手、设备、使用反馈、语言与退出登录也在头像菜单。助手、设备和改密为本地模拟，不要输入真实密码或业务资料。
+
+## M7 / DEV16 管理后台框架与组织权限
 
 [演示与验收](docs/04P-DEV16管理后台与组织权限.md) · [回归明细](docs/reference/dev16/report.json) · [角色编辑](docs/reference/dev16/policy.png) · [人员高级搜索](docs/reference/dev16/members.png) · [交接历史](docs/reference/dev16/transfer.png)
 
@@ -247,6 +257,10 @@ AIS_HOME_BUNDLE="$(cat release/latest.txt)" npm run test:flow
 AIS_HOME_BUNDLE="$(cat release/latest.txt)" npm run test:execution
 AIS_HOME_BUNDLE="$(cat release/latest.txt)" npm run test:agent
 AIS_HOME_BUNDLE="$(cat release/latest.txt)" npm run test:governance
+AIS_HOME_BUNDLE="$(cat release/latest.txt)" npm run test:operations
+AIS_HOME_BUNDLE="$(cat release/latest.txt)" npm run test:insights
+AIS_HOME_BUNDLE="$(cat release/latest.txt)" npm run test:admin
+AIS_HOME_BUNDLE="$(cat release/latest.txt)" npm run test:personal
 ```
 
 正文与 PDF 样本均为本地虚构文件。演示身份只模拟应用内可见范围，不能用于保护真实资料。只有重新制作样本才需要 Python、ReportLab 和支持中文的本地字体，见 [生成脚本](scripts/fixture.py)。
@@ -256,7 +270,7 @@ AIS_HOME_BUNDLE="$(cat release/latest.txt)" npm run test:governance
 
 ## 需求基线与估算
 
-**2026-12-16 · v0.10 需求基线候选。** 技术设计以此为依据。M2–M8 原估 72–115 人日。扣除已交付的 DEV01–16 原排期后，DEV17 至 DEV22 合计 20–33 人日，另留 2–4 人日补查原站证据。
+**2026-12-16 · v0.10 需求基线候选。** 技术设计以此为依据。M2–M8 原估 72–115 人日。扣除已交付的 DEV01–17 原排期后，DEV18 至 DEV22 合计 17–28 人日，另留 2–4 人日补查原站证据。
 
 - [02H 审查结论](docs/02H-全站审查与需求基线.md)按 15 个入口核对范围，记录规则修订和 8 组待核事项。
 - [02I 数据与状态](docs/02I-全站数据与状态约定.md)统一六条演示链路的对象、标识、统计和恢复规则。
