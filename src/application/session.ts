@@ -4,6 +4,7 @@ import {
   storeFile,
   type FileRequest,
   receiveFile,
+  StaleSessionError,
   recordVisit,
   tick,
   snapshot,
@@ -149,15 +150,20 @@ export const useSession = defineStore('session', () => {
       busy.value = false
     }
   }
+  // 文件操作不经过 act。即使标签丢失复位或撤权广播，事务判定失效后也要撤下原界面。
+  async function rejectStaleFile(error: unknown): Promise<never> {
+    if (error instanceof StaleSessionError) await refresh(true)
+    throw error
+  }
   async function archive(snap: Snapshot, request: FileRequest) {
-    const result = await storeFile(snap, request)
+    const result = await storeFile(snap, request).catch(rejectStaleFile)
     broadcast('file')
     await refresh()
     return result
   }
   async function download(id: string, partId?: string) {
     const ctx = data.value!.context
-    const { body, name } = await receiveFile(ctx, id, partId)
+    const { body, name } = await receiveFile(ctx, id, partId).catch(rejectStaleFile)
     if (
       blocked.value ||
       ctx.role !== role.value ||

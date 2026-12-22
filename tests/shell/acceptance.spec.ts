@@ -325,7 +325,7 @@ test('V51 J03 同题再次提问不继承已处理反馈，不改动原回答与
   await p.goto('/operation/history')
   await expect(p.locator('.op-grid tbody tr')).toHaveCount(2)
 })
-test('T31 U80 未收到复位广播的旧公告确认不能写入新代次', async ({ page: p, context }) => {
+async function missReset(p: Page) {
   await p.addInitScript(() => {
     window.BroadcastChannel = class extends BroadcastChannel {
       constructor(name: string) {
@@ -336,6 +336,9 @@ test('T31 U80 未收到复位广播的旧公告确认不能写入新代次', asy
       }
     }
   })
+}
+test('T31 U80 未收到复位广播的旧公告确认不能写入新代次', async ({ page: p, context }) => {
+  await missReset(p)
   await p.goto('/setting/notice')
   await click(p, '新增公告')
   await field(p, '公告标题').fill('过期投递')
@@ -430,3 +433,116 @@ test('K58 L44 U55 加工交付保留来源说明，按提交时的元数据规�
   await expect(latest).toContainText('待核清单')
   await shot(p, 'source')
 })
+
+test('T13 P10 清空草稿不改角标，P11 重置回默认日期', async ({ page: p }) => {
+  for (const path of ['feedback', 'history']) {
+    await p.goto('/operation/' + path + '?sample=统计样例')
+    if (path === 'feedback') await click(p, '高级筛选 (1)')
+    const field = p.getByLabel('开始日期')
+    await expect(field).not.toHaveValue('')
+    const value = await field.inputValue()
+    await click(p, '清空日期')
+    await expect(field).toHaveValue('')
+    if (path === 'feedback') await expect(btn(p, '高级筛选 (1)')).toBeVisible()
+    await click(p, '查询')
+    if (path === 'history') await expect(field).toHaveValue('')
+    else await expect(btn(p, '高级筛选')).toBeVisible()
+    await click(p, '重置')
+    if (path === 'feedback') {
+      await click(p, '高级筛选')
+      await expect(field).toHaveValue('')
+    } else await expect(field).toHaveValue(value)
+  }
+})
+test('T18 文档协作者子层双向焦点循环', async ({ page: p }) => {
+  await p.goto('/knowledge/A/X/preview')
+  await click(p, '权限')
+  await click(p, '添加协作者')
+  const d = modal(p)
+  await expect(d).toBeVisible()
+  for (const v of ['组织', '团队', '人员管理']) await click(p, v)
+  await expect(btn(p, '确认')).toBeDisabled()
+  for (const key of ['Tab', 'Shift+Tab'])
+    for (let i = 0; i < 18; i++) {
+      await p.keyboard.press(key)
+      expect(await d.evaluate((el) => el.contains(document.activeElement))).toBeTruthy()
+    }
+  await p.keyboard.press('Escape')
+  await expect(btn(p, '添加协作者')).toBeFocused()
+  await p.keyboard.press('Escape')
+  await closed(p)
+  await expect(btn(p, '权限')).toBeFocused()
+})
+test('T20 长公告抽屉滚动、焦点与窄屏模板', async ({ page: p }) => {
+  await p.setViewportSize({ width: 1280, height: 720 })
+  await p.goto('/setting/notice')
+  await click(p, '新增公告')
+  await p.getByLabel('公告标题', { exact: true }).fill('长公告验收')
+  await p.getByLabel('正文', { exact: true }).fill('仅用于本地滚动验收。'.repeat(350))
+  await p.getByLabel(/甲 · 维护者/).check()
+  await click(p, '保存草稿')
+  await closed(p)
+  await click(p, '发布')
+  await click(p, '确认')
+  await closed(p)
+  await p.goto('/inbox')
+  await p.locator('summary').click()
+  for (let i = 0; i < 16; i++) {
+    await click(p, '模拟新信')
+    await expect(p.locator('tbody tr')).toHaveCount(i + 5)
+  }
+  const main = p.locator('main')
+  await main.evaluate((m) => (m.scrollTop = m.scrollHeight))
+  const trigger = btn(p, '长公告验收')
+  await trigger.scrollIntoViewIfNeeded()
+  const y = await main.evaluate((m) => m.scrollTop)
+  expect(y).toBeGreaterThan(0)
+  await trigger.click()
+  const d = modal(p)
+  await expect(d).toBeVisible()
+  const inner = d.locator('.layer-body')
+  expect(
+    await inner.evaluate((m) => {
+      m.scrollTop = m.scrollHeight
+      return m.scrollTop
+    }),
+  ).toBeGreaterThan(0)
+  await expect(d.locator('.layer-title')).toBeInViewport()
+  await expect(btn(p, '关闭')).toBeInViewport()
+  await p.keyboard.press('Escape')
+  await expect(trigger).toBeFocused()
+  expect(await main.evaluate((m) => m.scrollTop)).toBe(y)
+  await p.goto('/knowledge/A/home')
+  await click(p, '新建')
+  await click(p, '模板创建文档')
+  await expect(d.locator('.layer-title')).toBeInViewport()
+  await expect(btn(p, '关闭')).toBeInViewport()
+  await click(p, '关闭')
+  await closed(p)
+})
+for (const type of ['导出', '授权'])
+  test('U80 复位后拒绝旧' + type + '确认', async ({ page: p, context }) => {
+    await missReset(p)
+    const exportMode = type === '导出'
+    await p.goto(exportMode ? '/setting/device-analysis' : '/setting/role/b')
+    if (exportMode) await click(p, '导出')
+    else {
+      await p.getByLabel('财务指南', { exact: true }).uncheck()
+      await click(p, '确认')
+    }
+    await expect(modal(p)).toBeVisible()
+    const q = await context.newPage()
+    await q.goto('/demo/workspace')
+    await reset(q, true)
+    await modal(p)
+      .getByRole('button', { name: exportMode ? '确认生成' : '确认保存' })
+      .evaluate((el) => (el as HTMLButtonElement).click())
+    await expect(p).toHaveURL(/home$/)
+    await q.goto('/setting/role/b')
+    await expect(q.getByLabel('财务指南', { exact: true })).toBeChecked()
+    await q.goto('/home')
+    await click(q, '用户菜单')
+    await q.getByRole('menuitem', { name: '下载中心' }).click()
+    await expect(modal(q)).not.toContainText('设备登录分析.xlsx')
+    await expect(modal(q).locator('tbody tr')).toHaveCount(0)
+  })
