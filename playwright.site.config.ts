@@ -36,7 +36,10 @@ export default defineConfig({
   workers: 4,
   retries: 0,
   outputDir: 'test-results/site',
-  reporter: [['list'], ['json', { outputFile: 'artifacts/site/results.json' }]],
+  reporter: [
+    ['list'],
+    ['json', { outputFile: process.env.AIS_DELIVERY_RESULTS || 'artifacts/site/results.json' }],
+  ],
   webServer: home.webServer,
   projects: Object.entries(configs).map(([name, c]) => ({
     name,

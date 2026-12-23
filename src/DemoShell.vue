@@ -38,7 +38,7 @@ function reset() {
       <div class="brand">
         <RouterLink to="/home" aria-label="返回首页"
           ><img src="/mark.svg" alt="" width="35" /></RouterLink
-        ><b>知识管理平台</b><span>DEV02</span>
+        ><b>知识管理平台</b><span>演示工具</span>
       </div>
       <nav>
         <RouterLink v-for="[name, icon, path] in pages" :key="path" :to="path"
