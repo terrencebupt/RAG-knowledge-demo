@@ -1,0 +1,11 @@
+{
+  "initialPower": "On",
+  "start": "2026-12-23T00:40:04.622+00:00",
+  "samples": [],
+  "passed": false,
+  "restoreStart": "2026-12-23T00:40:05.314+00:00",
+  "restoreAfterSeconds": 0.69,
+  "powerRestored": true,
+  "defaultRestored": true,
+  "finish": "2026-12-23T00:40:06.597+00:00"
+}

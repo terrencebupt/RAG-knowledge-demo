@@ -2,7 +2,17 @@
 
 目标是还原指定 TorchV 部署的整个知识管理网站。首页是首个模块。全站需要可导航、可操作、跨页数据一致，并支持本地离线演示。
 
-## 当前阶段 · M8 / DEV21 四视口视觉比对
+## 当前阶段 · M8 / DEV22 本地演示包交付验收
+
+[演示手册](docs/05-演示说明.md) · [交付验收报告](docs/04X-DEV22最终交付验收.md) · [全站回归](docs/reference/dev22/report.json) · [物理断网复测](docs/reference/dev22/offline.json)
+
+在 Apple Silicon Mac 上解压 `release/AIS-DEV22-macOS-arm64.zip`，双击「启动.command」，用独立 Chrome 配置访问[首页](http://127.0.0.1:4173/home)。按 Ctrl+C 停止。已安装 Chrome 即可运行，使用随包 Node。需要复现断网流程时先断开外网，再运行「断网检查.command」。[演示工作区](http://127.0.0.1:4173/demo/workspace)的复位会清除当前配置下本项目所有身份的修改。
+
+打开 `release/DEV22-演示与验收.html` 可离线阅读十分钟演示路线、六条业务链路及 21 项断网清单。可在仓库根目录执行 `shasum -a 256 -c release/DEV22-SHA256.txt` 核对压缩包。
+
+源码 `9f78baf`，全站自动化 462 项通过。本机物理断网完成三次启动、21 项重点复测，联网已恢复。X16 缺指定部署非空首页样例，保留默认空态。当前交付范围为本地演示，未进入全站 v1.0 签收。
+
+## M8 / DEV21 四视口视觉比对
 
 [验收报告与修复对照](docs/04W-DEV21四视口视觉比对.md) · [首页八组实测](docs/reference/dev21/home.json) · [跨页几何数据](docs/reference/dev21/geometry.json) · [全站回归](docs/reference/dev21/report.json)
 
@@ -10,7 +20,7 @@
 
 建议先在 1280 × 720 展开侧栏，打开[费用凭证清单](http://127.0.0.1:4173/knowledge/A/D02/preview)切到「对比」，再看[术语管理](http://127.0.0.1:4173/setting/termBase)的分类栏。解压 `release/AIS-DEV21-compare.zip` 后打开 `index.html`，可拖动滑块比较 DEV20 与 DEV21 本地截图。
 
-当前包已完成本地回归。X16 仍缺指定部署的首页非空样本，DEV22 目标机物理断网与交付签收待执行。
+DEV21 保留本地双版本截图，交付包及断网验收见上方 DEV22。
 
 ## M8 / DEV20 全站本地复测与问题修复
 

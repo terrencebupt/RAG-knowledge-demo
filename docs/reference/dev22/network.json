@@ -1,0 +1,230 @@
+{
+  "initialPower": "On",
+  "start": "2026-12-23T00:42:26.111+00:00",
+  "samples": [
+    {
+      "at": "2026-12-23T00:42:26.906+00:00",
+      "wifi": "Off",
+      "activeInterfaces": 0,
+      "defaultIPv4": false
+    },
+    {
+      "at": "2026-12-23T00:42:27.958+00:00",
+      "wifi": "Off",
+      "activeInterfaces": 0,
+      "defaultIPv4": false
+    },
+    {
+      "at": "2026-12-23T00:42:29.008+00:00",
+      "wifi": "Off",
+      "activeInterfaces": 0,
+      "defaultIPv4": false
+    },
+    {
+      "at": "2026-12-23T00:42:30.049+00:00",
+      "wifi": "Off",
+      "activeInterfaces": 0,
+      "defaultIPv4": false
+    },
+    {
+      "at": "2026-12-23T00:42:31.101+00:00",
+      "wifi": "Off",
+      "activeInterfaces": 0,
+      "defaultIPv4": false
+    },
+    {
+      "at": "2026-12-23T00:42:32.149+00:00",
+      "wifi": "Off",
+      "activeInterfaces": 0,
+      "defaultIPv4": false
+    },
+    {
+      "at": "2026-12-23T00:42:33.198+00:00",
+      "wifi": "Off",
+      "activeInterfaces": 0,
+      "defaultIPv4": false
+    },
+    {
+      "at": "2026-12-23T00:42:34.265+00:00",
+      "wifi": "Off",
+      "activeInterfaces": 0,
+      "defaultIPv4": false
+    },
+    {
+      "at": "2026-12-23T00:42:35.306+00:00",
+      "wifi": "Off",
+      "activeInterfaces": 0,
+      "defaultIPv4": false
+    },
+    {
+      "at": "2026-12-23T00:42:36.351+00:00",
+      "wifi": "Off",
+      "activeInterfaces": 0,
+      "defaultIPv4": false
+    },
+    {
+      "at": "2026-12-23T00:42:37.397+00:00",
+      "wifi": "Off",
+      "activeInterfaces": 0,
+      "defaultIPv4": false
+    },
+    {
+      "at": "2026-12-23T00:42:38.437+00:00",
+      "wifi": "Off",
+      "activeInterfaces": 0,
+      "defaultIPv4": false
+    },
+    {
+      "at": "2026-12-23T00:42:39.486+00:00",
+      "wifi": "Off",
+      "activeInterfaces": 0,
+      "defaultIPv4": false
+    },
+    {
+      "at": "2026-12-23T00:42:40.536+00:00",
+      "wifi": "Off",
+      "activeInterfaces": 0,
+      "defaultIPv4": false
+    },
+    {
+      "at": "2026-12-23T00:42:41.601+00:00",
+      "wifi": "Off",
+      "activeInterfaces": 0,
+      "defaultIPv4": false
+    },
+    {
+      "at": "2026-12-23T00:42:42.655+00:00",
+      "wifi": "Off",
+      "activeInterfaces": 0,
+      "defaultIPv4": false
+    },
+    {
+      "at": "2026-12-23T00:42:43.712+00:00",
+      "wifi": "Off",
+      "activeInterfaces": 0,
+      "defaultIPv4": false
+    },
+    {
+      "at": "2026-12-23T00:42:44.777+00:00",
+      "wifi": "Off",
+      "activeInterfaces": 0,
+      "defaultIPv4": false
+    },
+    {
+      "at": "2026-12-23T00:42:45.837+00:00",
+      "wifi": "Off",
+      "activeInterfaces": 0,
+      "defaultIPv4": false
+    },
+    {
+      "at": "2026-12-23T00:42:46.879+00:00",
+      "wifi": "Off",
+      "activeInterfaces": 0,
+      "defaultIPv4": false
+    },
+    {
+      "at": "2026-12-23T00:42:47.924+00:00",
+      "wifi": "Off",
+      "activeInterfaces": 0,
+      "defaultIPv4": false
+    },
+    {
+      "at": "2026-12-23T00:42:48.971+00:00",
+      "wifi": "Off",
+      "activeInterfaces": 0,
+      "defaultIPv4": false
+    },
+    {
+      "at": "2026-12-23T00:42:50.030+00:00",
+      "wifi": "Off",
+      "activeInterfaces": 0,
+      "defaultIPv4": false
+    },
+    {
+      "at": "2026-12-23T00:42:51.086+00:00",
+      "wifi": "Off",
+      "activeInterfaces": 0,
+      "defaultIPv4": false
+    },
+    {
+      "at": "2026-12-23T00:42:52.132+00:00",
+      "wifi": "Off",
+      "activeInterfaces": 0,
+      "defaultIPv4": false
+    },
+    {
+      "at": "2026-12-23T00:42:53.178+00:00",
+      "wifi": "Off",
+      "activeInterfaces": 0,
+      "defaultIPv4": false
+    },
+    {
+      "at": "2026-12-23T00:42:54.230+00:00",
+      "wifi": "Off",
+      "activeInterfaces": 0,
+      "defaultIPv4": false
+    },
+    {
+      "at": "2026-12-23T00:42:55.277+00:00",
+      "wifi": "Off",
+      "activeInterfaces": 0,
+      "defaultIPv4": false
+    },
+    {
+      "at": "2026-12-23T00:42:56.319+00:00",
+      "wifi": "Off",
+      "activeInterfaces": 0,
+      "defaultIPv4": false
+    },
+    {
+      "at": "2026-12-23T00:42:57.387+00:00",
+      "wifi": "Off",
+      "activeInterfaces": 0,
+      "defaultIPv4": false
+    },
+    {
+      "at": "2026-12-23T00:42:58.435+00:00",
+      "wifi": "Off",
+      "activeInterfaces": 0,
+      "defaultIPv4": false
+    },
+    {
+      "at": "2026-12-23T00:42:59.498+00:00",
+      "wifi": "Off",
+      "activeInterfaces": 0,
+      "defaultIPv4": false
+    },
+    {
+      "at": "2026-12-23T00:43:00.548+00:00",
+      "wifi": "Off",
+      "activeInterfaces": 0,
+      "defaultIPv4": false
+    },
+    {
+      "at": "2026-12-23T00:43:01.598+00:00",
+      "wifi": "Off",
+      "activeInterfaces": 0,
+      "defaultIPv4": false
+    },
+    {
+      "at": "2026-12-23T00:43:02.638+00:00",
+      "wifi": "Off",
+      "activeInterfaces": 0,
+      "defaultIPv4": false
+    },
+    {
+      "at": "2026-12-23T00:43:03.697+00:00",
+      "wifi": "Off",
+      "activeInterfaces": 0,
+      "defaultIPv4": false
+    }
+  ],
+  "passed": true,
+  "offlineStart": "2026-12-23T00:42:26.866+00:00",
+  "exitCode": 0,
+  "restoreStart": "2026-12-23T00:43:03.697+00:00",
+  "restoreAfterSeconds": 37.58,
+  "powerRestored": true,
+  "defaultRestored": true,
+  "finish": "2026-12-23T00:43:05.074+00:00"
+}
