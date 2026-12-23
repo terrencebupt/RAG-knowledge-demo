@@ -165,3 +165,27 @@ test('K38 解析说明、分块边界与单库报告返回', async ({ page: p })
     await expect(p).toHaveURL(/knowledge\/A\/home$/)
   }
 })
+
+test('K07、K36 窄屏展开全局栏后快捷入口对齐，参数类型保持完整', async ({ page: p }) => {
+  await p.setViewportSize({ width: 1280, height: 720 })
+  await go(p, 'A/home')
+  const toggle = p.locator('.rail-toggle')
+  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click()
+  await expect(p.locator('.rail')).toHaveCSS('width', '280px')
+  const tiles = p.locator('.tiles button')
+  await expect(tiles).toHaveCount(4)
+  expect(
+    await tiles.evaluateAll(
+      (nodes) => new Set(nodes.map((node) => node.getBoundingClientRect().top)).size,
+    ),
+  ).toBe(1)
+  await p.getByRole('link', { name: 'API 接口', exact: true }).click()
+  const headers = p.locator('.api-page table').first()
+  await expect(headers.getByText('string').first()).toHaveCSS('white-space', 'nowrap')
+  expect(await headers.evaluate((el) => el.scrollWidth <= el.parentElement!.clientWidth + 1)).toBe(
+    true,
+  )
+  await button(p, '业务编码').click()
+  await expect(p.locator('#api-codes')).toBeInViewport()
+  await shot(p, 'narrow')
+})

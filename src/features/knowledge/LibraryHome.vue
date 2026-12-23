@@ -281,6 +281,7 @@ function folder() {
   font-size: 15px;
 }
 .home .shortcuts {
+  container-type: inline-size;
   padding: 0;
   border: none;
   gap: 8px;
@@ -322,6 +323,28 @@ function folder() {
   font-weight: 400;
   margin-top: 5px;
   color: var(--secondary);
+}
+@container (max-width: 728px) {
+  .tiles:has(button:nth-child(4)) {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 142px), 1fr));
+    gap: 10px;
+  }
+  .tiles button {
+    padding: 8px;
+    gap: 6px;
+  }
+  .tiles small {
+    font-size: 12px;
+  }
+  .tiles svg {
+    flex: none;
+    width: 20px;
+  }
+}
+@container (max-width: 597px) {
+  .tiles:has(button:nth-child(4)) {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  }
 }
 .tiles button:hover {
   border-color: #b9cdfa;

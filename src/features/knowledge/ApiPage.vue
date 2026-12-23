@@ -438,7 +438,7 @@ nav button[aria-current] {
   th {
     padding: 10px;
   }
-  td:nth-child(2) {
+  section:last-child td:nth-child(2) {
     white-space: normal;
     overflow-wrap: anywhere;
   }
