@@ -1,0 +1,701 @@
+{
+  "checks": [
+    {
+      "width": 1280,
+      "height": 720,
+      "path": "home",
+      "expanded": false,
+      "dx": {
+        "html": 0,
+        "main.shell-body": 0,
+        ".home": 0
+      },
+      "tile": {
+        "x": 389,
+        "y": 330,
+        "width": 206.75,
+        "height": 80,
+        "top": 330,
+        "right": 595.75,
+        "bottom": 410,
+        "left": 389
+      }
+    },
+    {
+      "width": 1280,
+      "height": 720,
+      "path": "home",
+      "expanded": true,
+      "dx": {
+        "html": 0,
+        "main.shell-body": 0,
+        ".home": 0
+      },
+      "tile": {
+        "x": 620,
+        "y": 330,
+        "width": 153.5,
+        "height": 80,
+        "top": 330,
+        "right": 773.5,
+        "bottom": 410,
+        "left": 620
+      }
+    },
+    {
+      "width": 1280,
+      "height": 720,
+      "path": "open-api",
+      "expanded": false,
+      "dx": {
+        "html": 0,
+        "main.shell-body": 0,
+        ".api-page article": 0,
+        ".api-page nav": 0
+      },
+      "heading": {
+        "x": 391,
+        "y": 18,
+        "width": 671,
+        "height": 36,
+        "top": 18,
+        "right": 1062,
+        "bottom": 54,
+        "left": 391
+      },
+      "nav": {
+        "x": 1080,
+        "y": 0,
+        "width": 200,
+        "height": 720,
+        "top": 0,
+        "right": 1280,
+        "bottom": 720,
+        "left": 1080
+      }
+    },
+    {
+      "width": 1280,
+      "height": 720,
+      "path": "open-api",
+      "expanded": true,
+      "dx": {
+        "html": 0,
+        "main.shell-body": 0,
+        ".api-page article": 0,
+        ".api-page nav": 0
+      },
+      "heading": {
+        "x": 622,
+        "y": 18,
+        "width": 440,
+        "height": 36,
+        "top": 18,
+        "right": 1062,
+        "bottom": 54,
+        "left": 622
+      },
+      "nav": {
+        "x": 1080,
+        "y": 0,
+        "width": 200,
+        "height": 720,
+        "top": 0,
+        "right": 1280,
+        "bottom": 720,
+        "left": 1080
+      }
+    },
+    {
+      "width": 1280,
+      "height": 720,
+      "path": "debug",
+      "expanded": false,
+      "dx": {
+        "html": 0,
+        "main.shell-body": 0,
+        ".debug aside": 0,
+        ".console": 0
+      }
+    },
+    {
+      "width": 1280,
+      "height": 720,
+      "path": "debug",
+      "expanded": true,
+      "dx": {
+        "html": 0,
+        "main.shell-body": 0,
+        ".debug aside": 0,
+        ".console": 0
+      }
+    },
+    {
+      "width": 1280,
+      "height": 720,
+      "path": "health",
+      "expanded": false,
+      "dx": {
+        "html": 0,
+        "main.shell-body": 0,
+        ".report": 0
+      }
+    },
+    {
+      "width": 1280,
+      "height": 720,
+      "path": "health",
+      "expanded": true,
+      "dx": {
+        "html": 0,
+        "main.shell-body": 0,
+        ".report": 0
+      }
+    },
+    {
+      "width": 1280,
+      "height": 720,
+      "path": "analysis/visits",
+      "expanded": false,
+      "dx": {
+        "html": 0,
+        "main.shell-body": 0,
+        ".report": 0
+      }
+    },
+    {
+      "width": 1280,
+      "height": 720,
+      "path": "analysis/visits",
+      "expanded": true,
+      "dx": {
+        "html": 0,
+        "main.shell-body": 0,
+        ".report": 0
+      }
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "path": "home",
+      "expanded": false,
+      "dx": {
+        "html": 0,
+        "main.shell-body": 0,
+        ".home": 0
+      },
+      "tile": {
+        "x": 389,
+        "y": 330,
+        "width": 246.75,
+        "height": 80,
+        "top": 330,
+        "right": 635.75,
+        "bottom": 410,
+        "left": 389
+      }
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "path": "home",
+      "expanded": true,
+      "dx": {
+        "html": 0,
+        "main.shell-body": 0,
+        ".home": 0
+      },
+      "tile": {
+        "x": 620,
+        "y": 330,
+        "width": 189,
+        "height": 80,
+        "top": 330,
+        "right": 809,
+        "bottom": 410,
+        "left": 620
+      }
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "path": "open-api",
+      "expanded": false,
+      "dx": {
+        "html": 0,
+        "main.shell-body": 0,
+        ".api-page article": 0,
+        ".api-page nav": 0
+      },
+      "heading": {
+        "x": 397,
+        "y": 24,
+        "width": 819,
+        "height": 36,
+        "top": 24,
+        "right": 1216,
+        "bottom": 60,
+        "left": 397
+      },
+      "nav": {
+        "x": 1240,
+        "y": 0,
+        "width": 200,
+        "height": 900,
+        "top": 0,
+        "right": 1440,
+        "bottom": 900,
+        "left": 1240
+      }
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "path": "open-api",
+      "expanded": true,
+      "dx": {
+        "html": 0,
+        "main.shell-body": 0,
+        ".api-page article": 0,
+        ".api-page nav": 0
+      },
+      "heading": {
+        "x": 622,
+        "y": 18,
+        "width": 600,
+        "height": 36,
+        "top": 18,
+        "right": 1222,
+        "bottom": 54,
+        "left": 622
+      },
+      "nav": {
+        "x": 1240,
+        "y": 0,
+        "width": 200,
+        "height": 900,
+        "top": 0,
+        "right": 1440,
+        "bottom": 900,
+        "left": 1240
+      }
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "path": "debug",
+      "expanded": false,
+      "dx": {
+        "html": 0,
+        "main.shell-body": 0,
+        ".debug aside": 0,
+        ".console": 0
+      }
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "path": "debug",
+      "expanded": true,
+      "dx": {
+        "html": 0,
+        "main.shell-body": 0,
+        ".debug aside": 0,
+        ".console": 0
+      }
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "path": "health",
+      "expanded": false,
+      "dx": {
+        "html": 0,
+        "main.shell-body": 0,
+        ".report": 0
+      }
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "path": "health",
+      "expanded": true,
+      "dx": {
+        "html": 0,
+        "main.shell-body": 0,
+        ".report": 0
+      }
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "path": "analysis/visits",
+      "expanded": false,
+      "dx": {
+        "html": 0,
+        "main.shell-body": 0,
+        ".report": 0
+      }
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "path": "analysis/visits",
+      "expanded": true,
+      "dx": {
+        "html": 0,
+        "main.shell-body": 0,
+        ".report": 0
+      }
+    },
+    {
+      "width": 1512,
+      "height": 785,
+      "path": "home",
+      "expanded": false,
+      "dx": {
+        "html": 0,
+        "main.shell-body": 0,
+        ".home": 0
+      },
+      "tile": {
+        "x": 389,
+        "y": 330,
+        "width": 264.75,
+        "height": 80,
+        "top": 330,
+        "right": 653.75,
+        "bottom": 410,
+        "left": 389
+      }
+    },
+    {
+      "width": 1512,
+      "height": 785,
+      "path": "home",
+      "expanded": true,
+      "dx": {
+        "html": 0,
+        "main.shell-body": 0,
+        ".home": 0
+      },
+      "tile": {
+        "x": 620,
+        "y": 330,
+        "width": 207,
+        "height": 80,
+        "top": 330,
+        "right": 827,
+        "bottom": 410,
+        "left": 620
+      }
+    },
+    {
+      "width": 1512,
+      "height": 785,
+      "path": "open-api",
+      "expanded": false,
+      "dx": {
+        "html": 0,
+        "main.shell-body": 0,
+        ".api-page article": 0,
+        ".api-page nav": 0
+      },
+      "heading": {
+        "x": 397,
+        "y": 24,
+        "width": 811,
+        "height": 36,
+        "top": 24,
+        "right": 1208,
+        "bottom": 60,
+        "left": 397
+      },
+      "nav": {
+        "x": 1232,
+        "y": 0,
+        "width": 280,
+        "height": 785,
+        "top": 0,
+        "right": 1512,
+        "bottom": 785,
+        "left": 1232
+      }
+    },
+    {
+      "width": 1512,
+      "height": 785,
+      "path": "open-api",
+      "expanded": true,
+      "dx": {
+        "html": 0,
+        "main.shell-body": 0,
+        ".api-page article": 0,
+        ".api-page nav": 0
+      },
+      "heading": {
+        "x": 622,
+        "y": -2745,
+        "width": 592,
+        "height": 36,
+        "top": -2745,
+        "right": 1214,
+        "bottom": -2709,
+        "left": 622
+      },
+      "nav": {
+        "x": 1232,
+        "y": 0,
+        "width": 280,
+        "height": 785,
+        "top": 0,
+        "right": 1512,
+        "bottom": 785,
+        "left": 1232
+      }
+    },
+    {
+      "width": 1512,
+      "height": 785,
+      "path": "debug",
+      "expanded": false,
+      "dx": {
+        "html": 0,
+        "main.shell-body": 0,
+        ".debug aside": 0,
+        ".console": 0
+      }
+    },
+    {
+      "width": 1512,
+      "height": 785,
+      "path": "debug",
+      "expanded": true,
+      "dx": {
+        "html": 0,
+        "main.shell-body": 0,
+        ".debug aside": 0,
+        ".console": 0
+      }
+    },
+    {
+      "width": 1512,
+      "height": 785,
+      "path": "health",
+      "expanded": false,
+      "dx": {
+        "html": 0,
+        "main.shell-body": 0,
+        ".report": 0
+      }
+    },
+    {
+      "width": 1512,
+      "height": 785,
+      "path": "health",
+      "expanded": true,
+      "dx": {
+        "html": 0,
+        "main.shell-body": 0,
+        ".report": 0
+      }
+    },
+    {
+      "width": 1512,
+      "height": 785,
+      "path": "analysis/visits",
+      "expanded": false,
+      "dx": {
+        "html": 0,
+        "main.shell-body": 0,
+        ".report": 0
+      }
+    },
+    {
+      "width": 1512,
+      "height": 785,
+      "path": "analysis/visits",
+      "expanded": true,
+      "dx": {
+        "html": 0,
+        "main.shell-body": 0,
+        ".report": 0
+      }
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "path": "home",
+      "expanded": false,
+      "dx": {
+        "html": 0,
+        "main.shell-body": 0,
+        ".home": 0
+      },
+      "tile": {
+        "x": 389,
+        "y": 330,
+        "width": 366.75,
+        "height": 80,
+        "top": 330,
+        "right": 755.75,
+        "bottom": 410,
+        "left": 389
+      }
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "path": "home",
+      "expanded": true,
+      "dx": {
+        "html": 0,
+        "main.shell-body": 0,
+        ".home": 0
+      },
+      "tile": {
+        "x": 620,
+        "y": 330,
+        "width": 309,
+        "height": 80,
+        "top": 330,
+        "right": 929,
+        "bottom": 410,
+        "left": 620
+      }
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "path": "open-api",
+      "expanded": false,
+      "dx": {
+        "html": 0,
+        "main.shell-body": 0,
+        ".api-page article": 0,
+        ".api-page nav": 0
+      },
+      "heading": {
+        "x": 397,
+        "y": 24,
+        "width": 1219,
+        "height": 36,
+        "top": 24,
+        "right": 1616,
+        "bottom": 60,
+        "left": 397
+      },
+      "nav": {
+        "x": 1640,
+        "y": 0,
+        "width": 280,
+        "height": 1080,
+        "top": 0,
+        "right": 1920,
+        "bottom": 1080,
+        "left": 1640
+      }
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "path": "open-api",
+      "expanded": true,
+      "dx": {
+        "html": 0,
+        "main.shell-body": 0,
+        ".api-page article": 0,
+        ".api-page nav": 0
+      },
+      "heading": {
+        "x": 628,
+        "y": 24,
+        "width": 988,
+        "height": 36,
+        "top": 24,
+        "right": 1616,
+        "bottom": 60,
+        "left": 628
+      },
+      "nav": {
+        "x": 1640,
+        "y": 0,
+        "width": 280,
+        "height": 1080,
+        "top": 0,
+        "right": 1920,
+        "bottom": 1080,
+        "left": 1640
+      }
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "path": "debug",
+      "expanded": false,
+      "dx": {
+        "html": 0,
+        "main.shell-body": 0,
+        ".debug aside": 0,
+        ".console": 0
+      }
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "path": "debug",
+      "expanded": true,
+      "dx": {
+        "html": 0,
+        "main.shell-body": 0,
+        ".debug aside": 0,
+        ".console": 0
+      }
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "path": "health",
+      "expanded": false,
+      "dx": {
+        "html": 0,
+        "main.shell-body": 0,
+        ".report": 0
+      }
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "path": "health",
+      "expanded": true,
+      "dx": {
+        "html": 0,
+        "main.shell-body": 0,
+        ".report": 0
+      }
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "path": "analysis/visits",
+      "expanded": false,
+      "dx": {
+        "html": 0,
+        "main.shell-body": 0,
+        ".report": 0
+      }
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "path": "analysis/visits",
+      "expanded": true,
+      "dx": {
+        "html": 0,
+        "main.shell-body": 0,
+        ".report": 0
+      }
+    }
+  ],
+  "errors": []
+}

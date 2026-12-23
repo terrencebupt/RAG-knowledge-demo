@@ -2,7 +2,15 @@
 
 目标是还原指定 TorchV 部署的整个知识管理网站。首页是首个模块。全站需要可导航、可操作、跨页数据一致，并支持本地离线演示。
 
-## 当前阶段 · M8 / DEV22 本地演示包交付验收
+## 当前阶段 · KB-R1 知识库细节与功能补足
+
+[原站对照和验收结果](docs/04Y-知识库对照与补足.md) · [接口文档预览](docs/reference/kb-r1/api.png) · [调试预览](docs/reference/kb-r1/debug.png) · [演示手册](docs/05-演示说明.md)
+
+新版源码 `fb489c6`。在 Apple Silicon Mac 解压 `release/AIS-KB-R1-macOS-arm64.zip` 并双击「启动.command」。使用甲进入[知识库列表](http://127.0.0.1:4173/knowledge)，打开差旅制度库的 [API 接口](http://127.0.0.1:4173/knowledge/A/open-api)或[知识调试](http://127.0.0.1:4173/knowledge/A/debug)。接口说明使用虚构地址，调试仅查询本地已生效的授权资料。
+
+保留旧版同时演示时，在新版解压目录执行 `AIS_PREVIEW_PORT=4174 ./启动.command`，访问[新版知识库](http://127.0.0.1:4174/knowledge)。浏览器按端口隔离存储。历史 DEV22 包与断网记录保持独立。
+
+## M8 / DEV22 本地演示包交付验收
 
 [演示手册](docs/05-演示说明.md) · [交付验收报告](docs/04X-DEV22最终交付验收.md) · [全站回归](docs/reference/dev22/report.json) · [物理断网复测](docs/reference/dev22/offline.json)
 
