@@ -1,0 +1,237 @@
+{
+  "source": "79efc28",
+  "actions": [
+    "创建节点",
+    "文件写入",
+    "文本规范化",
+    "QA对",
+    "文件导出",
+    "写入知识库文档",
+    "读取知识库文档",
+    "读取文件内容",
+    "元数据更新",
+    "知识抽取",
+    "规则导出",
+    "AI大模型",
+    "参数提取",
+    "知识检索",
+    "HTTP请求",
+    "网络文件下载",
+    "OSS文件上传",
+    "文本转换",
+    "SQL执行器",
+    "创建流程变量",
+    "更新流程变量",
+    "文件路由",
+    "并行分发",
+    "合并汇聚",
+    "循环",
+    "条件筛选",
+    "钉钉机器人",
+    "企微机器人",
+    "飞书机器人",
+    "邮件"
+  ],
+  "checks": [
+    {
+      "width": 1280,
+      "height": 720,
+      "expanded": false,
+      "header": {
+        "width": 1231,
+        "right": 1280,
+        "overflow": 0
+      },
+      "form": {
+        "width": 436,
+        "right": 1258,
+        "overflow": 0
+      },
+      "inspector": {
+        "width": 481,
+        "right": 1280,
+        "overflow": 0
+      },
+      "drawer": {
+        "width": 486,
+        "right": 1258,
+        "overflow": 0
+      }
+    },
+    {
+      "width": 1280,
+      "height": 720,
+      "expanded": true,
+      "header": {
+        "width": 1000,
+        "right": 1280,
+        "overflow": 0
+      },
+      "form": {
+        "width": 436,
+        "right": 1258,
+        "overflow": 0
+      },
+      "inspector": {
+        "width": 481,
+        "right": 1280,
+        "overflow": 0
+      },
+      "drawer": {
+        "width": 486,
+        "right": 1258,
+        "overflow": 0
+      }
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "expanded": false,
+      "header": {
+        "width": 1391,
+        "right": 1440,
+        "overflow": 0
+      },
+      "form": {
+        "width": 436,
+        "right": 1418,
+        "overflow": 0
+      },
+      "inspector": {
+        "width": 481,
+        "right": 1440,
+        "overflow": 0
+      },
+      "drawer": {
+        "width": 486,
+        "right": 1418,
+        "overflow": 0
+      }
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "expanded": true,
+      "header": {
+        "width": 1160,
+        "right": 1440,
+        "overflow": 0
+      },
+      "form": {
+        "width": 436,
+        "right": 1418,
+        "overflow": 0
+      },
+      "inspector": {
+        "width": 481,
+        "right": 1440,
+        "overflow": 0
+      },
+      "drawer": {
+        "width": 486,
+        "right": 1418,
+        "overflow": 0
+      }
+    },
+    {
+      "width": 1512,
+      "height": 729,
+      "expanded": false,
+      "header": {
+        "width": 1463,
+        "right": 1512,
+        "overflow": 0
+      },
+      "form": {
+        "width": 436,
+        "right": 1490,
+        "overflow": 0
+      },
+      "inspector": {
+        "width": 481,
+        "right": 1512,
+        "overflow": 0
+      },
+      "drawer": {
+        "width": 486,
+        "right": 1490,
+        "overflow": 0
+      }
+    },
+    {
+      "width": 1512,
+      "height": 729,
+      "expanded": true,
+      "header": {
+        "width": 1232,
+        "right": 1512,
+        "overflow": 0
+      },
+      "form": {
+        "width": 436,
+        "right": 1490,
+        "overflow": 0
+      },
+      "inspector": {
+        "width": 481,
+        "right": 1512,
+        "overflow": 0
+      },
+      "drawer": {
+        "width": 486,
+        "right": 1490,
+        "overflow": 0
+      }
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "expanded": false,
+      "header": {
+        "width": 1871,
+        "right": 1920,
+        "overflow": 0
+      },
+      "form": {
+        "width": 436,
+        "right": 1898,
+        "overflow": 0
+      },
+      "inspector": {
+        "width": 481,
+        "right": 1920,
+        "overflow": 0
+      },
+      "drawer": {
+        "width": 486,
+        "right": 1898,
+        "overflow": 0
+      }
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "expanded": true,
+      "header": {
+        "width": 1640,
+        "right": 1920,
+        "overflow": 0
+      },
+      "form": {
+        "width": 436,
+        "right": 1898,
+        "overflow": 0
+      },
+      "inspector": {
+        "width": 481,
+        "right": 1920,
+        "overflow": 0
+      },
+      "drawer": {
+        "width": 486,
+        "right": 1898,
+        "overflow": 0
+      }
+    }
+  ]
+}

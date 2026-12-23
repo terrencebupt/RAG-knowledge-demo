@@ -2,7 +2,15 @@
 
 目标是还原指定 TorchV 部署的整个知识管理网站。首页是首个模块。全站需要可导航、可操作、跨页数据一致，并支持本地离线演示。
 
-## 当前阶段 · KB-R1 知识库细节与功能补足
+## 当前阶段 · FLOW-R1 知识加工配置补足
+
+[对照与验收](docs/04Z-知识加工对照与补足.md) · [动作目录](docs/reference/flow-r1/catalog.png) · [审核配置](docs/reference/flow-r1/clean.png) · [演示手册](docs/05-演示说明.md)
+
+解压 `release/AIS-FLOW-R1-macOS-arm64.zip`，双击「启动.command」，从[知识加工](http://127.0.0.1:4173/flow)打开「资料入库」。选第 3–7 个节点查看配置，点连线加号浏览五类动作。附带此前的知识库补足。检查压缩包可在仓库根目录执行 `shasum -a 256 -c release/FLOW-R1-SHA256.txt`。
+
+旧包运行中可在新包目录执行 `AIS_PREVIEW_PORT=4175 ./启动.command`，打开[新版画布](http://127.0.0.1:4175/flow/add/P)。新版使用独立浏览器存储。外部服务使用离线样例。
+
+## KB-R1 知识库细节与功能补足
 
 [原站对照和验收结果](docs/04Y-知识库对照与补足.md) · [接口文档预览](docs/reference/kb-r1/api.png) · [调试预览](docs/reference/kb-r1/debug.png) · [演示手册](docs/05-演示说明.md)
 
