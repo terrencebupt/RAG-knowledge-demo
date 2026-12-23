@@ -11,6 +11,7 @@ import Trend from './Trend.vue'
 import Issues from './Issues.vue'
 import Admission from './Admission.vue'
 import Inspection from './Inspection.vue'
+import ReportLayout from './ReportLayout.vue'
 import './governance.css'
 defineProps<{ library: LibraryView }>()
 const { row, base, s, error, save, reset } = useHealth(),
@@ -37,22 +38,25 @@ async function submit() {
 }
 </script>
 <template>
-  <div v-if="row" class="gov inner stack">
-    <div class="fields">
-      <h1>知识健康</h1>
-      <span class="caption">{{ row.name }}</span
-      ><RouterLink v-if="s.role === 'a'" class="text-action push" to="/knowledge-health/analytics"
-        >全局健康分析</RouterLink
-      >
-    </div>
-    <div class="tabs">
+  <ReportLayout v-if="row" title="知识健康" :library="library"
+    ><template #tabs>
       <RouterLink :to="base + '/health'">健康总览</RouterLink>
       <RouterLink :to="{ path: base + '/health/issues', query: { type: route.query.type } }"
         >待处理任务 ({{ pending }})</RouterLink
       >
       <RouterLink v-if="!row.summaryOnly" :to="base + '/health/admission'">知识准入</RouterLink>
       <RouterLink v-if="row.manage" :to="base + '/health/inspection'">质检计划</RouterLink>
+    </template>
+    <div class="fields">
+      <h1>{{ route.path.endsWith('/health') ? '知识健康总览' : '知识健康' }}</h1>
+      <span class="caption">{{ row.name }}</span><RouterLink
+        v-if="s.role === 'a'"
+        class="text-action push"
+        to="/knowledge-health/analytics"
+        >全局健康分析</RouterLink
+      >
     </div>
+
     <p v-if="route.query.type" class="hint">来自全局问题分布 · {{ route.query.type }}</p>
     <Issues v-if="route.path.endsWith('/issues')" />
     <Admission v-else-if="route.path.endsWith('/admission')" />
@@ -72,8 +76,9 @@ async function submit() {
           </button>
         </div>
         <div class="fields">
-          <strong class="metric">{{ display(current.score) }}</strong
-          ><span class="pill">{{ grade(current.score) }}</span
+          <strong class="metric">{{ display(current.score) }}</strong><span class="pill">{{
+            grade(current.score)
+          }}</span
           ><span class="caption"
             >计算时间　{{ current.at.replace('T', ' ') || '—' }} · 本地评分样例</span
           >
@@ -159,5 +164,5 @@ async function submit() {
         >
       </SurfaceLayer>
     </template>
-  </div>
+  </ReportLayout>
 </template>

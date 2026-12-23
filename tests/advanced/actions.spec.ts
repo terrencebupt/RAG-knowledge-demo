@@ -113,7 +113,7 @@ test('K36–37 齿轮路由、元数据字段防重与接口样例', async ({ pa
   await click(p, '取消')
   await expect(btn(p, '移除 部门')).toBeVisible()
   await go(p, 'A/open-api')
-  for (const topic of ['知识检索', 'Dify 接入', '建库', '召回示例', '错误说明']) {
+  for (const topic of ['知识检索', '知识库接入 Dify', '创建知识库', '检索召回测试', '错误编码']) {
     await click(p, topic)
     await expect(p.locator('main')).toContainText('<TOKEN>')
   }

@@ -8,6 +8,8 @@ import {
   type LibraryView,
 } from '../../domain/knowledge'
 import { saveAdvanced, useLibrary } from './library'
+import ParseGuide from './ParseGuide.vue'
+import ChunkControls from './ChunkControls.vue'
 import ConfirmBox from '../../ui/ConfirmBox.vue'
 import { useDirtyGuard } from '../../ui/useDirtyGuard'
 const props = defineProps<{ library: LibraryView }>()
@@ -96,10 +98,7 @@ async function save() {
           </select></label
         >
       </div>
-      <small class="caption"
-        >PDF 按页提取文字，TXT 使用 UTF-8，DOCX 和 XLSX
-        读取内置样例快照。模型调用由本地规则模拟。</small
-      >
+      <ParseGuide />
     </section>
     <section class="section stack">
       <h2>数据处理</h2>
@@ -153,13 +152,7 @@ async function save() {
           {{ v }}
         </button>
       </div>
-      <div class="two" v-if="numeric">
-        <label class="label"
-          >分块长度<input class="field" type="number" v-model.number="form.length" /></label
-        ><label class="label"
-          >重叠长度<input class="field" type="number" v-model.number="form.overlap"
-        /></label>
-      </div>
+      <ChunkControls v-if="numeric" v-model:length="form.length" v-model:overlap="form.overlap" />
       <label v-else-if="form.chunk === '分隔符'" class="label"
         >分隔符<input class="field" v-model="form.separator" placeholder="输入分隔符，支持 \n"
       /></label>

@@ -90,7 +90,7 @@ test('K01 范围、排序、类型和桌面坐标', async ({ page: p, browser })
     ['结构化知识库', 1],
     ['通用知识库', 2],
   ] as const) {
-    await p.getByLabel('知识库类型').selectOption(type)
+    await btn(p, type).click()
     await expect(cards).toHaveCount(count)
   }
   await expect(p.getByText('24 条/页')).toBeVisible()
@@ -115,12 +115,12 @@ test('K02 分类去重与标签交集、取消、清空和建库同步', async (
   await expect(p.locator('.card')).toHaveCount(1)
   await p.getByLabel('搜索知识库名称').fill('差旅')
   await p.getByLabel('搜索知识库名称').press('Enter')
-  await p.getByLabel('知识库类型').selectOption('通用知识库')
+  await btn(p, '通用知识库').click()
   await btn(p, '业务制度').click()
   await expect(p.locator('.card')).toHaveCount(0)
-  await btn(p, '全部类型').click()
+  await btn(p, '全部分类').click()
   await expect(p.locator('.card')).toHaveCount(1)
-  await expect(p.getByLabel('知识库类型')).toHaveValue('通用知识库')
+  await expect(btn(p, '通用知识库')).toHaveAttribute('aria-pressed', 'true')
   await link(p, '创建知识库').click()
   await p.locator('#kb-category').selectOption('业务制度')
 })

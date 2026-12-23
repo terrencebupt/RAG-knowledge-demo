@@ -1,3 +1,4 @@
+import { previewOrigin } from './playwright.config'
 import { defineConfig } from '@playwright/test'
 import shell from './playwright.shell.config'
 const bundle = process.env.AIS_HOME_BUNDLE
@@ -8,7 +9,7 @@ export default defineConfig({
     ? {
         command: './启动.command',
         cwd: bundle,
-        url: 'http://127.0.0.1:4173/index.html',
+        url: previewOrigin + '/index.html',
         reuseExistingServer: false,
       }
     : shell.webServer,

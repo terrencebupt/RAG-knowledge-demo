@@ -2,6 +2,9 @@ import { createServer } from 'node:http'
 import { readFile, realpath } from 'node:fs/promises'
 import { resolve, extname, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
+const port = Number(process.env.AIS_PREVIEW_PORT ?? 4173)
+if (!Number.isInteger(port) || port < 1024 || port > 65535)
+  throw Error('预览端口应为 1024–65535 的整数')
 const root = await realpath(fileURLToPath(new URL('../dist/', import.meta.url)))
 const types = {
   '.html': 'text/html; charset=utf-8',
@@ -25,7 +28,7 @@ const server = createServer(async (req, res) => {
     res.end(String(code))
   }
   if (!['GET', 'HEAD'].includes(req.method)) return fail(405)
-  if (req.headers.host !== '127.0.0.1:4173') return fail(400)
+  if (req.headers.host !== '127.0.0.1:' + port) return fail(400)
   try {
     const path = decodeURIComponent(new URL(req.url, 'http://127.0.0.1').pathname)
     const html =
@@ -49,9 +52,11 @@ const server = createServer(async (req, res) => {
   }
 })
 server.on('error', (err) => {
-  console.error(err.code === 'EADDRINUSE' ? '端口 4173 已被占用，请先关闭已有实例。' : err.message)
+  console.error(
+    err.code === 'EADDRINUSE' ? '端口 ' + port + ' 已被占用，请先关闭已有实例。' : err.message,
+  )
   process.exitCode = 1
 })
-server.listen(4173, '127.0.0.1', () =>
-  console.log('AIS 本地验证台 http://127.0.0.1:4173/home    Ctrl+C 停止'),
+server.listen(port, '127.0.0.1', () =>
+  console.log('AIS 本地验证台 http://127.0.0.1:' + port + '/home    Ctrl+C 停止'),
 )

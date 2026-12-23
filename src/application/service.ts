@@ -954,13 +954,23 @@ export const retrieve = (
   question: string,
   limit: number,
   weight: number,
+  neighbors = 0,
 ) =>
   transact('readonly', async (m, t) => {
     validate(m, ctx)
     const l = kbView(m.knowledge, ctx.role).libraries.find((l) => l.id === library)
     if (!l || l.level < 5 || l.state !== '使用中') throw Error('无调试权限')
     const term = question.trim().toLowerCase()
-    if (!term || !Number.isInteger(limit) || limit < 1 || !(weight >= 0 && weight <= 1))
+    if (
+      !term ||
+      !Number.isInteger(limit) ||
+      limit < 1 ||
+      limit > 200 ||
+      !(weight >= 0 && weight <= 1) ||
+      !Number.isInteger(neighbors) ||
+      neighbors < 0 ||
+      neighbors > 5
+    )
       throw Error('请检查调试参数')
     if (l.type === '数据库直连') {
       if (!l.connection?.active) throw Error('请先连接可用的数据源')
@@ -989,6 +999,14 @@ export const retrieve = (
           version: v.n,
           ordinal: index + 1,
           ...p,
+          ...(neighbors && !i.table && i.kind !== 'qa'
+            ? {
+                contextText: parts
+                  .slice(Math.max(0, index - neighbors), index + neighbors + 1)
+                  .map((part) => part.text)
+                  .join('\n'),
+              }
+            : {}),
           score: related ? 0.99 : match ? 0.86 + weight * 0.1 : 0.8 - weight * 0.1,
         })
       }

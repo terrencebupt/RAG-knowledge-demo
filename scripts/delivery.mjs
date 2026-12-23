@@ -20,7 +20,8 @@ const check = () =>
     offline ? [] : ['scripts/check-bundle.mjs'],
     { cwd: dir, env, encoding: 'utf8', timeout: 8000 },
   ).trim()
-const origin = 'http://127.0.0.1:4173'
+const port = Number(process.env.AIS_PREVIEW_PORT ?? 4173)
+const origin = 'http://127.0.0.1:' + port
 const startTime = new Date()
 const report = {
   source: manifest.source,
@@ -54,7 +55,7 @@ async function run(phase) {
       other.stderr.on('data', (d) => (error += d))
       const [code] = await once(other, 'exit')
       assert.equal(code, 1)
-      assert.match(error, /4173 已被占用/)
+      assert.ok(error.includes(port + ' 已被占用'))
       metrics.portConflict = true
     }
     context = await chromium.launchPersistentContext(profile, {

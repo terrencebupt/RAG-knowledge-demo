@@ -8,13 +8,16 @@ import {
   RefreshCw,
   FolderPlus,
   Upload,
+  FilePlus2,
+  LayoutTemplate,
   Files,
   Sparkles,
   CalendarDays,
 } from 'lucide-vue-next'
+import PopularDocuments from './PopularDocuments.vue'
 import ComposeDialog from './ComposeDialog.vue'
 import CreateMenu from './CreateMenu.vue'
-import { grids, available, itemPath, members, type LibraryView } from '../../domain/knowledge'
+import { grids, available, members, type LibraryView } from '../../domain/knowledge'
 import { calendar, profile } from '../../app/navigation'
 import { useSession } from '../../application/session'
 import { useCopy, change, capacity, useFollowing } from './library'
@@ -26,17 +29,11 @@ const s = useSession(),
   router = useRouter()
 const { removing, toggleFollow, unfollow, failure, dismiss } = useFollowing()
 const { copy, fallback } = useCopy()
-const query = ref(''),
-  dialog = ref(''),
+const dialog = ref(''),
   more = ref(0),
   now = new Date()
 const docs = computed(() =>
   props.library.items.filter((i) => i.kind !== 'folder' && available(props.library, i)),
-)
-const ranked = computed(() =>
-  docs.value
-    .filter((i) => i.views && i.name.toLowerCase().includes(query.value.trim().toLowerCase()))
-    .sort((a, b) => b.views - a.views),
 )
 const showTemplates = ref(false)
 function create(label: string) {
@@ -90,7 +87,9 @@ function folder() {
         >
           <Star :class="{ star: library.followed }" />
         </button>
-        <span class="tag">{{ library.type }}</span>
+        <span class="tag">{{ library.type }}</span><span class="caption" v-if="library.followed"
+          >已关注</span
+        >
         <template v-if="library.level >= 4"
           ><CreateMenu v-if="library.type === '通用知识库'" @choose="create" /><button
             v-else
@@ -108,22 +107,24 @@ function folder() {
         }}
         创建　{{ library.config?.embedding ?? '本地数据源' }}　<button
           class="plain"
+          title="复制知识库 ID"
           @click="copy(library.id)"
         >
           ID {{ library.id }} <Copy :size="14" />
         </button>
       </div>
       <p class="muted" v-if="library.intro">{{ library.intro }}</p>
+      <h2>知识库概览</h2>
       <div class="metrics">
         <div v-for="(v, i) in metrics" :key="i">
           <small class="caption">{{
-            ['文档数', '累计引用次数', '被引用文档数', '文档引用率', '解析成功率'][i]
+            ['文档数', '累计引用次数', '被引用文档数', '文档引用率', '解析向量化成功率'][i]
           }}</small><strong>{{ v }}</strong>
         </div>
       </div>
       <div class="caption">
-        处理成功 {{ success }}　失败 {{ failures }}　 ·　{{ capacity(library) }}　
-        ·　正式问答与文档统计
+        处理成功 {{ success }}　失败 {{ failures }}　其他状态
+        {{ docs.length - success - failures }}　 ·　{{ capacity(library) }}　 ·　正式问答与文档统计
       </div>
     </section>
     <div v-if="library.task" class="subtle line">
@@ -138,6 +139,7 @@ function folder() {
     >
       <span>暂无文档，可先创建文件夹或上传资料。</span
       ><button
+        v-if="!library.layout.some((row) => row.columns.flat().some((w) => w.kind === '快捷入口'))"
         class="action"
         @click="router.push({ path: base + '/0/folder', state: { upload: true } })"
       >
@@ -151,50 +153,53 @@ function folder() {
       :style="{ gridTemplateColumns: grids[row.style] }"
     >
       <div class="stack" v-for="(column, j) in row.columns" :key="j">
-        <section v-for="(w, i) in column" :key="i" class="section stack">
-          <h2>{{ w.title }}</h2>
-          <div v-if="w.kind === '快捷入口'" class="fields">
-            <RouterLink class="action" :to="base + '/0/folder'"><Files />全部文档</RouterLink>
-            <button
-              v-if="library.level >= 4 && library.type === '通用知识库'"
-              class="action"
-              @click="folder"
-            >
-              <FolderPlus />新建文件夹
+        <section
+          v-for="(w, i) in column"
+          :key="i"
+          class="section stack"
+          :class="{ shortcuts: w.kind === '快捷入口' }"
+        >
+          <div class="fields">
+            <h2>{{ w.title }}</h2>
+            <template v-if="w.kind === '快捷入口'">
+              <RouterLink class="plain push" :to="base + '/0/folder'"
+                ><Files :size="16" />全部文档</RouterLink
+              >
+              <button
+                v-if="library.level >= 4 && library.type === '通用知识库'"
+                class="plain"
+                @click="folder"
+              >
+                <FolderPlus :size="16" />新建文件夹
+              </button>
+            </template>
+          </div>
+          <div
+            v-if="w.kind === '快捷入口' && library.level >= 4 && library.type === '通用知识库'"
+            class="tiles"
+          >
+            <button aria-label="新建空白文档" @click="create('创建空白文档')">
+              <FilePlus2 /><span>新建<small>新建文档开始写作</small></span>
             </button>
             <button
-              v-if="docs.length && library.level >= 4 && library.type === '通用知识库'"
-              class="action"
+              aria-label="上传文件"
               @click="router.push({ path: base + '/0/folder', state: { upload: true } })"
             >
-              <Upload />上传文件
+              <Upload /><span>上传<small>上传本地文件</small></span>
             </button>
-            <button v-if="library.level >= 5" class="action" @click="dialog = '数据源同步'">
-              <RefreshCw />数据源同步
+            <button aria-label="模板库" @click="create('模板创建文档')">
+              <LayoutTemplate /><span>模板库<small>选择模板快速创建</small></span>
+            </button>
+            <button
+              v-if="library.level >= 5"
+              aria-label="数据源同步"
+              @click="dialog = '数据源同步'"
+            >
+              <RefreshCw /><span>数据源同步<small>对接第三方数据源</small></span>
             </button>
           </div>
           <template v-else-if="w.kind === '热门文档'">
-            <input
-              type="search"
-              class="field"
-              v-model="query"
-              placeholder="搜索热门文档"
-              aria-label="搜索热门文档"
-            />
-            <RouterLink
-              class="rank"
-              v-for="(item, n) in ranked.slice(0, w.limit)"
-              :key="item.id"
-              :to="itemPath(library.id, item)"
-              ><span class="tag">{{ n + 1 }}</span
-              ><span class="cut"
-                >{{ item.name
-                }}<small class="caption"
-                  >{{ item.author }} · 最近查看 {{ item.updated }}</small
-                ></span
-              ><span class="caption">{{ item.views }} 次</span></RouterLink
-            >
-            <StatePanel v-if="!ranked.length" :text="query ? '没有匹配的文档' : '暂无热门文档'" />
+            <PopularDocuments :docs="docs" :limit="w.limit" :library-id="library.id" />
           </template>
           <template v-else-if="w.kind === '动态'">
             <p v-for="(v, n) in library.events.slice(0, w.limit + more)" :key="n" class="event">
@@ -209,7 +214,7 @@ function folder() {
             </button>
             <StatePanel v-if="!library.events.length" text="暂无动态" />
           </template>
-          <StatePanel v-else text="暂无热门应用" />
+          <StatePanel v-else-if="w.kind === '热门应用'" text="暂无热门应用" />
         </section>
       </div>
     </div>
@@ -263,8 +268,64 @@ function folder() {
   </ConfirmBox>
 </template>
 <style scoped>
-.home {
+.kb .home {
   overflow-wrap: anywhere;
+  gap: 12px;
+  padding: 16px;
+}
+.home .overview {
+  padding: 14px 18px;
+  gap: 6px;
+}
+.overview h2 {
+  font-size: 15px;
+}
+.home .shortcuts {
+  padding: 0;
+  border: none;
+  gap: 8px;
+}
+.layout > div {
+  min-width: 0;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr));
+  gap: 16px;
+}
+.tiles button {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 12px;
+  padding: 12px;
+  min-height: 80px;
+  background: #f7f9ff;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font-weight: 600;
+}
+.tiles svg {
+  color: #345bd1;
+}
+.tiles button:nth-child(2) svg {
+  color: #238563;
+}
+.tiles button:nth-child(3) svg {
+  color: #a4611f;
+}
+.tiles button:nth-child(4) svg {
+  color: #8158d0;
+}
+.tiles small {
+  display: block;
+  font-weight: 400;
+  margin-top: 5px;
+  color: var(--secondary);
+}
+.tiles button:hover {
+  border-color: #b9cdfa;
+  background: var(--tint);
 }
 .layout {
   display: grid;
@@ -277,22 +338,13 @@ function folder() {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   gap: 16px;
-  margin-top: 8px;
+  margin-top: 2px;
 }
 .metrics strong {
   display: block;
   font-size: 21px;
-  margin-top: 8px;
+  margin-top: 2px;
   line-height: 26px;
-}
-.rank {
-  display: grid;
-  grid-template-columns: 25px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 10px;
-}
-.rank small {
-  display: block;
 }
 .event {
   padding-left: 12px;

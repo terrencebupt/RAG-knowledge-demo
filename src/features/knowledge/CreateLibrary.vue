@@ -5,6 +5,8 @@ import { ArrowLeft, BookOpen, Database, Table2, CheckCircle2, Info } from 'lucid
 import { draft, validateDraft, types, scopes, chunks, charCount } from '../../domain/knowledge'
 import { useSession } from '../../application/session'
 import { useDirtyGuard } from '../../ui/useDirtyGuard'
+import ParseGuide from './ParseGuide.vue'
+import ChunkControls from './ChunkControls.vue'
 import ConfirmBox from '../../ui/ConfirmBox.vue'
 import GrantEditor from './GrantEditor.vue'
 import './library.css'
@@ -83,7 +85,11 @@ async function submit() {
             >
               <component :is="[BookOpen, Database, Table2][i]" :size="20" /><strong>{{ t }}</strong
               ><small>{{
-                ['管理文档、图片与问答', '连接关系型数据源', '管理结构化表格数据'][i]
+                [
+                  '管理文档、文件夹和 QA 对',
+                  '连接样例数据源，选择开放字段',
+                  '创建结构表，按字段管理数据',
+                ][i]
               }}</small>
             </button>
           </div>
@@ -147,6 +153,15 @@ async function submit() {
               ><input type="radio" v-model="d.scope" :value="v" /> {{ v }}</label
             >
           </div>
+          <p class="caption">
+            {{
+              [
+                '仅授权的协作者可使用本库，具体操作取决于成员权限。',
+                '企业内部成员默认可查看资料，可在下方为协作者授予更高权限。',
+                '允许通过问答使用知识，未获得查看权限的用户无法打开原文。',
+              ][scopes.indexOf(d.scope)]
+            }}
+          </p>
           <label><input type="checkbox" v-model="d.external" /> 支持企业外部人员查看</label>
           <GrantEditor owner="a" :external="d.external" v-model="d.grants" />
         </section>
@@ -170,9 +185,7 @@ async function submit() {
                 </select></label
               >
             </div>
-            <p class="caption">
-              PDF、Word、PPT、OFD、EPUB、XMind、TXT 提取文本，Excel 按表格解析。配置仅供本地模拟。
-            </p>
+            <ParseGuide />
             <h3>数据处理</h3>
             <label class="label"
               >模型<select id="kb-model" class="field" v-model="config.model">
@@ -215,22 +228,11 @@ async function submit() {
                 {{ v }}
               </button>
             </div>
-            <div v-if="chunks.slice(0, 2).includes(config.chunk)" class="two">
-              <label class="label"
-                >分块长度<input
-                  class="field"
-                  id="kb-length"
-                  type="number"
-                  v-model.number="config.length"
-              /></label>
-              <label class="label"
-                >重叠长度<input
-                  class="field"
-                  id="kb-overlap"
-                  type="number"
-                  v-model.number="config.overlap"
-              /></label>
-            </div>
+            <ChunkControls
+              v-if="chunks.slice(0, 2).includes(config.chunk)"
+              v-model:length="config.length"
+              v-model:overlap="config.overlap"
+            />
             <label v-else-if="config.chunk === chunks[2]" class="label"
               >分隔符<input class="field" id="kb-separator" v-model="config.separator"
             /></label>

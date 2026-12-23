@@ -376,8 +376,18 @@ onBeforeUnmount(() => {
         <span />
       </button>
     </aside>
-    <LibraryTree v-if="library && permitted && !editor" :library="library" :key="library.id" />
-    <div v-else-if="layout === 'library' && permitted && !editor" class="tree">
+    <LibraryTree
+      v-if="
+        library &&
+        permitted &&
+        !editor &&
+        !route.path.includes('/analysis/') &&
+        !route.path.includes('/health')
+      "
+      :library="library"
+      :key="library.id"
+    />
+    <div v-else-if="!library && layout === 'library' && permitted && !editor" class="tree">
       <RouterLink to="/knowledge" class="fields"><ArrowLeft :size="16" />知识库</RouterLink>
       <h2>{{ libraryName }}</h2>
       <RouterLink

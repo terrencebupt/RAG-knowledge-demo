@@ -153,10 +153,11 @@ watch(
   <div class="kb view list">
     <header>
       <h1>知识库</h1>
-      <p class="muted">集中管理团队资料，为检索与问答提供知识来源。</p>
+      <p class="muted">在这里组织文档、问答和表格，让团队成员与数字员工可以检索和使用这些知识。</p>
     </header>
     <div class="columns">
       <aside>
+        <div class="caption group-name">范围</div>
         <button
           v-for="(label, i) in scopes"
           :key="label"
@@ -166,6 +167,39 @@ watch(
         >
           <component :is="icons[i]" :size="17" />{{ label }}
         </button>
+        <div class="toolbar">
+          <div class="divider">排序</div>
+          <button
+            v-for="key in ['创建时间', '名称']"
+            :key="key"
+            class="side"
+            :class="{ on: sort === key }"
+            :aria-label="key"
+            :aria-pressed="sort === key"
+            @click="order(key)"
+          >
+            <component :is="key === sort && direction === 1 ? ArrowUp : ArrowDown" :size="16" />
+            {{ key === '名称' ? '名称排序' : key
+            }}<small v-if="sort === key" class="push">{{
+              direction === 1 ? '正序' : '倒序'
+            }}</small>
+          </button>
+        </div>
+        <div class="divider">类型</div>
+        <div role="group" aria-label="知识库类型">
+          <button
+            v-for="(t, i) in ['', ...types]"
+            :key="t"
+            class="side"
+            :class="{ on: type === t }"
+            :aria-pressed="type === t"
+            @click="type = t"
+          >
+            <component :is="[Layers, BookOpen, Database, Table2][i]" :size="16" />{{
+              t || '全部类型'
+            }}
+          </button>
+        </div>
         <div class="line divider">
           <span>分类</span
           ><button
@@ -179,7 +213,7 @@ watch(
           </button>
         </div>
         <button class="side" :class="{ on: !category }" @click="category = ''">
-          <Layers :size="16" />全部类型
+          <Layers :size="16" />全部分类
         </button>
         <button
           v-for="c in k.categories"
@@ -204,25 +238,7 @@ watch(
       </aside>
       <section class="resources">
         <div class="fields toolbar">
-          <select class="field" aria-label="知识库类型" v-model="type">
-            <option value="">全部类型</option>
-            <option v-for="t in types" :key="t">{{ t }}</option>
-          </select>
-          <button
-            v-for="key in ['创建时间', '名称']"
-            :key="key"
-            class="plain"
-            :class="{ selected: key === sort }"
-            @click="order(key)"
-          >
-            {{ key
-            }}<component
-              :is="direction === 1 ? ArrowUp : ArrowDown"
-              v-if="key === sort"
-              :size="14"
-            />
-          </button>
-          <form class="push query" @submit.prevent="search">
+          <form class="query" @submit.prevent="search">
             <button class="icon-btn" aria-label="查询知识库"><Search /></button
             ><input
               type="search"
@@ -232,7 +248,7 @@ watch(
               @search="search"
             />
           </form>
-          <button class="action" @click="openTags">
+          <button class="action push" @click="openTags">
             <Tags />标签{{ selected.length ? ' (' + selected.length + ')' : '' }}
           </button>
           <RouterLink v-if="s.role === 'a'" class="action primary" to="/knowledge/create"
@@ -280,9 +296,9 @@ watch(
               </MoreMenu>
             </div>
             <div class="fields">
-              <span class="tag-small">{{ l.type }}</span><span class="caption cut">{{
-                l.config?.embedding ?? '本地数据源'
-              }}</span>
+              <span v-if="l.followed" class="followed">已关注</span
+              ><span class="tag-small">{{ l.type }}</span
+              ><span class="caption cut">{{ l.config?.embedding ?? '本地数据源' }}</span>
             </div>
             <div class="caption cut">
               {{ members[(l.creator ?? l.owner) as keyof typeof members] }} 创建于
@@ -396,7 +412,7 @@ aside {
   gap: 11px;
   padding: 0 13px;
   width: 100%;
-  height: 39px;
+  height: 32px;
   border-radius: 9px;
   color: var(--secondary);
   margin-bottom: 3px;
@@ -410,9 +426,9 @@ aside {
   font-weight: 500;
 }
 .divider {
-  margin: 18px 0 8px;
+  margin: 10px 0 6px;
   border-top: 1px solid var(--line);
-  padding: 14px 9px 0;
+  padding: 9px 9px 0;
   color: var(--muted);
   font-size: 13px;
 }
@@ -420,16 +436,20 @@ aside {
   text-align: center;
   padding: 16px;
 }
-.toolbar {
+.group-name {
+  padding: 0 9px 6px;
+}
+.followed {
+  color: #885709;
+  background: #fff6dd;
+  padding: 2px 5px;
+  border-radius: 5px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.resources .toolbar {
   min-height: 37px;
   margin-bottom: 24px;
-}
-.toolbar select {
-  width: 146px;
-}
-.toolbar .plain {
-  margin-left: 8px;
-  font-size: 13px;
 }
 .query {
   display: flex;
@@ -437,7 +457,7 @@ aside {
   border: 1px solid var(--line);
   border-radius: 9px;
   padding: 1px 5px;
-  max-width: 215px;
+  width: 234px;
 }
 .query input {
   font-size: 13px;

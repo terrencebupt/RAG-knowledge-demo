@@ -1,3 +1,4 @@
+import { previewOrigin } from './playwright.config'
 import { defineConfig } from '@playwright/test'
 import base from './playwright.config'
 export default defineConfig({
@@ -7,7 +8,7 @@ export default defineConfig({
   reporter: [['list'], ['json', { outputFile: 'artifacts/dev03/results.json' }]],
   webServer: {
     command: 'node scripts/serve.mjs',
-    url: 'http://127.0.0.1:4173/index.html',
+    url: previewOrigin + '/index.html',
     reuseExistingServer: false,
   },
 })

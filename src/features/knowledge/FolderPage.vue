@@ -6,6 +6,7 @@ import {
   FileText,
   MessageSquare,
   ChevronRight,
+  ChevronDown,
   Search,
   Settings2,
   RefreshCw,
@@ -157,6 +158,11 @@ const rows = computed(() => {
   }
   return list
 })
+function selectPage(mode: 'invert' | 'folder' | 'file' | 'qa' | 'table') {
+  selected.value = shown.value
+    .filter((i) => (mode === 'invert' ? !selected.value.includes(i.id) : i.kind === mode))
+    .map((i) => i.id)
+}
 const shown = computed(() => rows.value.slice((page.value - 1) * 10, page.value * 10))
 const target = ref(''),
   name = ref(''),
@@ -384,10 +390,7 @@ onBeforeUnmount(() =>
         @clear="selected = []"
       />
       <button class="plain" @click="selected = shown.map((i) => i.id)">全选</button
-      ><button
-        class="plain"
-        @click="selected = shown.filter((i) => i.kind === 'qa').map((i) => i.id)"
-      >
+      ><button v-if="library.type === '通用知识库'" class="plain" @click="selectPage('qa')">
         只选 QA 对
       </button>
       <template v-if="selected.length">
@@ -408,6 +411,17 @@ onBeforeUnmount(() =>
                 :indeterminate="!!selected.length && selected.length < shown.length"
                 @change="selected = selected.length === shown.length ? [] : shown.map((i) => i.id)"
               />
+              <MoreMenu v-if="shown.length" label="选择范围" text>
+                <template #trigger><ChevronDown /></template>
+                <button @click="selected = shown.map((i) => i.id)">全选本页</button>
+                <button @click="selectPage('invert')">反选本页</button>
+                <button @click="selectPage('folder')">只选文件夹</button>
+                <template v-if="library.type === '通用知识库'">
+                  <button @click="selectPage('file')">只选文档</button>
+                  <button @click="selectPage('qa')">只选 QA 对</button>
+                </template>
+                <button v-else @click="selectPage('table')">只选结构表</button>
+              </MoreMenu>
             </th>
             <th>名称</th>
             <th>
@@ -566,6 +580,14 @@ onBeforeUnmount(() =>
 <style scoped>
 .subtle .field {
   width: 158px;
+}
+th :deep([aria-label='选择范围']) {
+  padding: 0;
+  vertical-align: middle;
+  border: none;
+  background: transparent;
+  width: 22px;
+  min-height: 22px;
 }
 .folder-table {
   overflow: auto;

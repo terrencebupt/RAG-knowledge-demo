@@ -1,4 +1,6 @@
 import { defineConfig } from '@playwright/test'
+export const previewPort = Number(process.env.AIS_PREVIEW_PORT ?? 4173)
+export const previewOrigin = 'http://127.0.0.1:' + previewPort
 export default defineConfig({
   testDir: 'tests/browser',
   workers: 1,
@@ -6,7 +8,7 @@ export default defineConfig({
   timeout: 60000,
   reporter: [['list'], ['json', { outputFile: 'artifacts/dev02/playwright.json' }]],
   use: {
-    baseURL: 'http://127.0.0.1:4173',
+    baseURL: previewOrigin,
     channel: process.env.PW_CHANNEL || 'chrome',
     headless: true,
     viewport: { width: 1440, height: 900 },

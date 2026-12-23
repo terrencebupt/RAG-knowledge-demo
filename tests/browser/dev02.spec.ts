@@ -6,8 +6,8 @@ import { join, resolve } from 'node:path'
 import { once } from 'node:events'
 import { createHash } from 'node:crypto'
 
-const origin = 'http://127.0.0.1:4173',
-  proof = resolve('artifacts/dev02')
+import { previewOrigin as origin, previewPort } from '../../playwright.config'
+const proof = resolve('artifacts/dev02')
 let server: ChildProcess | undefined, dir: string
 const evidence = (name: string, result: unknown) =>
   writeFile(join(proof, name + '.json'), JSON.stringify(result, null, 2))
@@ -452,7 +452,7 @@ test('M2V08 独立目录冷启动、占用与重启', async ({ page }) => {
   other.stderr.on('data', (c) => (stderr += c))
   const [code] = await once(other, 'exit')
   expect(code).toBe(1)
-  expect(stderr).toContain('4173')
+  expect(stderr).toContain(String(previewPort))
   await page.getByLabel('文档名称').fill('重启保留')
   await btn(page, '保存').click()
   await expect(status(page)).toContainText('保存')
@@ -461,7 +461,7 @@ test('M2V08 独立目录冷启动、占用与重启', async ({ page }) => {
   await page.reload()
   await expect(page.getByLabel('文档名称')).toHaveValue('重启保留')
   await evidence('M2V08', {
-    port: 4173,
+    port: previewPort,
     occupied: stderr.trim(),
     stored: (await records(page)).meta[0].title,
   })

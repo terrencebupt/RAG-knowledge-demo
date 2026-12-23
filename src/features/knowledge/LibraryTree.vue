@@ -8,6 +8,8 @@ import {
   House,
   Folder,
   FileText,
+  Table2,
+  MessageSquare,
   Search,
   Trash2,
   ShieldCheck,
@@ -75,8 +77,12 @@ function search() {
 </script>
 <template>
   <aside class="kb library-tree">
-    <RouterLink to="/knowledge" class="plain"><ArrowLeft :size="15" />知识库</RouterLink>
-    <h2 class="cut" :title="library.name">{{ library.name }}</h2>
+    <div class="tree-heading">
+      <RouterLink to="/knowledge" aria-label="知识库" title="返回知识库" class="icon-btn"
+        ><ArrowLeft
+      /></RouterLink>
+      <h2 class="cut" :title="library.name">{{ library.name }}</h2>
+    </div>
     <form v-if="library.type !== '数据库直连'" class="tree-search" @submit.prevent="search">
       <Search :size="15" /><input
         type="search"
@@ -88,22 +94,14 @@ function search() {
     </form>
     <RouterLink class="entry" :to="base + '/home'"><House />主页</RouterLink>
     <template v-if="library.level >= 5">
-      <RouterLink v-if="!library.personal" class="entry" :to="base + '/permission'"
-        ><ShieldCheck />权限配置</RouterLink
-      >
-      <template v-if="library.level >= 5">
-        <RouterLink class="entry" :to="base + '/debug'"><ScanSearch />知识调试</RouterLink>
-        <RouterLink class="entry" :to="base + '/open-api'"
-          ><CodeXml />API 接口</RouterLink
-        ></template
-      >
+      <RouterLink class="entry" :to="base + '/debug'"><ScanSearch />知识调试</RouterLink>
+      <RouterLink class="entry" :to="base + '/open-api'"><CodeXml />API 接口</RouterLink>
       <RouterLink
         class="entry"
         :class="{ 'router-link-active': route.path.includes('/analysis/') }"
         :to="base + '/analysis/visits'"
         ><ChartColumn />知识分析</RouterLink
       >
-      <RouterLink class="entry" :to="base + '/setting'"><Settings />基础配置</RouterLink>
     </template>
     <RouterLink
       v-if="library.level >= 4 && !library.personal && library.type === '通用知识库'"
@@ -132,14 +130,18 @@ function search() {
           <component :is="expanded.includes(i.id) ? ChevronDown : ChevronRight" :size="15" />
         </button>
         <RouterLink :to="itemPath(library.id, i)" class="entry" :title="i.name"
-          ><component :is="i.kind === 'folder' ? Folder : FileText" /><span class="cut">{{
-            i.name
-          }}</span></RouterLink
+          ><component
+            :is="{ folder: Folder, qa: MessageSquare, table: Table2, file: FileText }[i.kind]"
+          /><span class="cut">{{ i.name }}</span></RouterLink
         >
       </div>
       <p class="caption" v-if="!rows.length">{{ term ? '没有匹配的文档' : '暂无文档' }}</p>
     </div>
     <div v-if="library.level >= 5" class="tree-settings">
+      <RouterLink v-if="!library.personal" class="entry" :to="base + '/permission'"
+        ><ShieldCheck />权限配置</RouterLink
+      >
+
       <MoreMenu label="知识库设置" text
         ><template #trigger><Settings />知识库设置</template>
         <RouterLink :to="base + '/setting'">基础配置</RouterLink
@@ -157,7 +159,7 @@ function search() {
       :to="base + '/recycle'"
       ><Trash2 />回收区</RouterLink
     >
-    <div class="fields caption"><HardDrive :size="15" />{{ capacity(library) }}</div>
+    <div class="fields caption"><HardDrive :size="15" />已用 {{ capacity(library) }}</div>
   </aside>
 </template>
 <style scoped>
@@ -177,9 +179,24 @@ h2,
 .caption {
   margin-left: 10px;
 }
-h2 {
-  margin-top: 16px;
+.tree-heading,
+.tree-settings {
+  display: flex;
+  align-items: center;
 }
+.tree-settings {
+  justify-content: space-between;
+  gap: 6px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.tree-heading .icon-btn {
+  flex: none;
+}
+.node-row .entry svg {
+  flex: none;
+}
+
 .tree-search {
   display: flex;
   align-items: center;

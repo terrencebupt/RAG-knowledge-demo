@@ -1,13 +1,23 @@
 <script setup lang="ts">
 import { ref, watch, computed, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Download } from 'lucide-vue-next'
+import { Download, RefreshCw } from 'lucide-vue-next'
 import { tabs, type Tab, type Filters } from '../../domain/analysis'
 import { readAnalysis } from '../../application/service'
 import { useLibrary } from '../knowledge/library'
 import Pager from './Pager.vue'
 import SurfaceLayer from '../../ui/SurfaceLayer.vue'
+import ReportLayout from './ReportLayout.vue'
 import './governance.css'
+import type { LibraryView } from '../../domain/knowledge'
+defineProps<{ library: LibraryView }>()
+const descriptions: Record<Tab, string> = {
+  visits: '按提问人、机构和时间查看问答访问记录与引用情况。',
+  chunks: '按所属文档查看知识片段的命中与引用情况。',
+  organizations: '按机构汇总本库的问答使用情况。',
+  uploads: '按上传人、来源和处理状态追踪文件导入记录。',
+  external: '按文件编号或名称核对外部文件的最新处理状态。',
+}
 const { s, base } = useLibrary(),
   route = useRoute(),
   router = useRouter()
@@ -121,21 +131,28 @@ async function exportRows() {
 }
 </script>
 <template>
-  <div class="inner gov stack analytics">
-    <div class="fields">
-      <h1>知识分析</h1>
-      <button class="action push" :disabled="!result?.rows.length" @click="startExport">
-        <Download :size="16" />导出 Excel
-      </button>
-    </div>
-    <div class="tabs">
+  <ReportLayout title="知识分析" :library="library" analytics
+    ><template #tabs>
       <RouterLink
         v-for="(labels, t) in tabs"
         :key="t"
         :to="{ path: base + '/analysis/' + t, query: stored(t) }"
         >{{ labels[0] }}</RouterLink
       >
+    </template>
+    <div class="fields">
+      <div>
+        <h1>{{ tabs[tab][0] }}</h1>
+        <p class="caption">{{ descriptions[tab] }}</p>
+      </div>
+      <button class="icon-btn push" aria-label="刷新统计" title="刷新统计" @click="refresh++">
+        <RefreshCw />
+      </button>
+      <button class="action" :disabled="!result?.rows.length" @click="startExport">
+        <Download :size="16" />导出 Excel
+      </button>
     </div>
+
     <form class="fields filters" @submit.prevent="search(draft)">
       <select class="field" aria-label="数据范围" v-model="draft.sample">
         <option :value="undefined">本库记录</option>
@@ -206,5 +223,5 @@ async function exportRows() {
       </SurfaceLayer></template
     >
     <p v-else>读取中…</p>
-  </div>
+  </ReportLayout>
 </template>

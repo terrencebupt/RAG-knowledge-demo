@@ -16,6 +16,7 @@ import OnlineEditor from './OnlineEditor.vue'
 const Directory = defineAsyncComponent(() => import('../DirectoryPage.vue'))
 const Article = defineAsyncComponent(() => import('../ArticlePage.vue'))
 const Reader = defineAsyncComponent(() => import('./DocumentPage.vue'))
+const Api = defineAsyncComponent(() => import('./ApiPage.vue'))
 const Debug = defineAsyncComponent(() => import('./DebugPage.vue'))
 const { library: lib, item, s } = useLibrary()
 const route = useRoute()
@@ -55,10 +56,8 @@ onMounted(() => {
     <AccessEditor v-else-if="route.path.endsWith('/permission')" class="inner" :library="lib" />
     <BasicSettings v-else-if="route.path.endsWith('/setting')" :library="lib" />
     <Reader v-else-if="item" :item="item" :library="lib" />
-    <Debug
-      v-else-if="route.path.endsWith('/debug') || route.path.endsWith('/open-api')"
-      :library="lib"
-    />
+    <Api v-else-if="route.path.endsWith('/open-api')" :library="lib" />
+    <Debug v-else-if="route.path.endsWith('/debug')" :library="lib" />
     <Directory v-else />
   </div>
 </template>
