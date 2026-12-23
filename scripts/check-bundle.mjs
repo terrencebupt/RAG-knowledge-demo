@@ -43,10 +43,24 @@ if (process.argv.includes('--offline')) {
     stdout: info,
     stderr,
   } = spawnSync('/usr/sbin/scutil', ['--nwi'], { encoding: 'utf8' })
+  // 断开后 macOS 可能省略接口汇总行。同步检查路由表，排除仅限单接口的 IPv6 虚拟路由。
+  const noDefaultRoute = ['inet', 'inet6'].every((family) => {
+    const routes = spawnSync('/usr/sbin/netstat', ['-rn', '-f', family], { encoding: 'utf8' })
+    if (routes.status !== 0 || routes.stderr || !routes.stdout.includes('Destination')) return false
+    return routes.stdout.split('\n').every((row) => {
+      const [destination, , flags] = row.trim().split(/\s+/)
+      return destination !== 'default' || (family === 'inet6' && flags?.includes('I'))
+    })
+  })
+  const known =
+    /No network information|Network information|No IPv4 states found|Network interfaces:/i.test(
+      info,
+    )
   if (
     status !== 0 ||
     stderr ||
-    !/No network information|Network interfaces:\s*$/m.test(info) ||
+    !known ||
+    !noDefaultRoute ||
     /^Network interfaces:[ \t]*\S/m.test(info)
   ) {
     console.error('当前仍有网络连接或无法确认状态。断开 Wi-Fi、网线及其他外网连接后再检查。')
