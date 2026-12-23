@@ -1,3 +1,5 @@
+import { branches, strategies, sensitive } from './flowCatalog'
+import { checkTool } from './flowTools'
 import { validField } from './managedFields'
 import type { Role } from './model'
 import type { LibraryView } from './knowledge'
@@ -62,9 +64,9 @@ export function connectError(g: Graph, edge: Edge) {
   if (g.edges.some((e) => e.from === from && e.to === to)) return '重复连线'
   if (order({ ...g, edges: [...g.edges, edge] }).cycle) return '不能产生循环连线'
   if (dest === g.nodes[0]) return '起点不能接收入边'
-  if (g.edges.some((e) => e.from === from && (source.kind !== 'branch' || e.path === edge.path)))
+  if (g.edges.some((e) => e.from === from && (!branches(source.kind) || e.path === edge.path)))
     return '该出口已有连线，请先断开'
-  if (source.kind === 'branch' && !edge.path) return '请选择分支路径'
+  if (branches(source.kind) && !edge.path) return '请选择分支路径'
   return ''
 }
 export function choices(g: Graph, n: Node, types: Type[]) {
@@ -76,7 +78,7 @@ export function choices(g: Graph, n: Node, types: Type[]) {
             ? [
                 {
                   value: bind(p, key),
-                  text: '#' + (i + 1) + ' ' + p.name + ' · ' + fieldName(key) + ' · ' + t,
+                  text: '#' + (i + 1) + ' ' + p.name + ' · ' + fieldName(key, p.kind) + ' · ' + t,
                 },
               ]
             : [],
@@ -91,10 +93,17 @@ export function choices(g: Graph, n: Node, types: Type[]) {
         value: { type: '文本', label, source: 'variables', key: variable.id },
       })
     }
+  if (types.includes('文本'))
+    fields.push({
+      value: { source: 'system', key: 'today', type: '文本', label: '系统变量 · 今天' },
+      text: '系统变量 · 今天 · 文本',
+    })
   return fields
 }
 export const consumers = (g: Graph, id: string) =>
-  g.nodes.filter((n) => n.input?.source === id || n.titleRef?.source === id)
+  g.nodes.filter((n) =>
+    [n.input, n.titleRef, n.parameter, n.ruleRef, n.checkRef].some((v) => v?.source === id),
+  )
 export const edgeName = (g: Graph, e: Edge) =>
   [e.from, e.to]
     .map((id) => {
@@ -114,10 +123,10 @@ export function insert(g: Graph, edge: Edge, k: Kind, existing?: Node) {
     after = g.nodes.findIndex((p) => p.id === edge.to)
   const added = [n]
   const links: Edge[] = [{ ...edge, to: n.id }]
-  if (k === 'branch') {
+  if (branches(k)) {
     for (const path of ['命中', '默认'] as const) {
       const step = node('pass')
-      step.name = path + '路径'
+      step.name = k === 'parallel' ? (path === '命中' ? '并行路径 A' : '并行路径 B') : path + '路径'
       added.push(step)
       links.push({ from: n.id, to: step.id, path }, { from: step.id, to: edge.to })
     }
@@ -153,6 +162,18 @@ export function check(g: Graph, scope: Scope, now = Date.now()) {
     add(first?.id ?? '', 'kind', '请选择唯一触发方式')
   if (g.nodes.filter((n) => n.kind === 'end').length !== 1) add('', 'edges', '需要唯一结束标记')
   if (cycle) add('', 'edges', '检测到循环或无效连线')
+  // 同一并行分发的两个出口都会执行，不能向同一个库交付两次。
+  for (const fork of sorted.filter((n) => n.kind === 'parallel')) {
+    const [a, b] = g.edges.filter((e) => e.from === fork.id)
+    if (!a || !b) continue
+    const writes = (edge: Edge) =>
+      sorted.filter(
+        (n) => n.kind === 'write' && (n.id === edge.to || upstream.get(n.id)?.has(edge.to)),
+      )
+    const left = new Set(writes(a).map((n) => n.target))
+    for (const n of writes(b))
+      if (n.target && left.has(n.target)) add(n.id, 'target', '并行路径不能重复写入同一目标')
+  }
   const guaranteed = new Map<string, Set<string>>(),
     possible = new Map<string, Set<string>>()
   for (const n of sorted) {
@@ -181,7 +202,7 @@ export function check(g: Graph, scope: Scope, now = Date.now()) {
       incoming = g.edges.filter((e) => e.to === n.id)
     if (n !== first && !incoming.length) warn('edges', '未连接上游，请补齐连线')
     if (n === first && incoming.length) warn('edges', '起点不能有入边')
-    if (n.kind === 'branch') {
+    if (branches(n.kind)) {
       if (
         out.length !== 2 ||
         !out.some((e) => e.path === '默认') ||
@@ -191,7 +212,7 @@ export function check(g: Graph, scope: Scope, now = Date.now()) {
         warn('edges', '条件需要独立的命中与默认路径')
     } else if (out.length !== (n.kind === 'end' ? 0 : 1))
       warn('edges', out.length ? '非法出口或重复连线' : '未连接下游，请补齐连线')
-    if (n.kind !== 'branch' && out.some((e) => e.path))
+    if (!branches(n.kind) && out.some((e) => e.path))
       warn('edges', '普通节点不能携带分支路径，请断开后重新连接')
     if (!n.name.trim()) warn('nodeName', '请输入节点名称')
     if (n.kind === 'blank') warn('kind', '请配置执行动作')
@@ -208,6 +229,13 @@ export function check(g: Graph, scope: Scope, now = Date.now()) {
         variables.some((v) => v.id === ref.key)
       )
         return
+      if (
+        ref.source === 'system' &&
+        ref.key === 'today' &&
+        ref.type === '文本' &&
+        types.includes('文本')
+      )
+        return
       const source = g.nodes.find((v) => v.id === ref.source)
       if (
         !source ||
@@ -218,7 +246,34 @@ export function check(g: Graph, scope: Scope, now = Date.now()) {
         warn(field, '引用已失效 · ' + ref.label + '。请重选必经上游的兼容字段')
     }
     if (accepts(n.kind).length) reference(n.input, accepts(n.kind), 'input')
+    if (n.parameter) reference(n.parameter, ['文本'], 'setting')
+    if (n.checkRef) reference(n.checkRef, ['文本', '文件', 'MD 文件', 'JSON 文件'], 'checkRef')
+    if (n.ruleRef) reference(n.ruleRef, ['文本'], 'ruleRef')
+    if (n.kind === 'branch' && n.parameter && !n.options.setting?.trim())
+      warn('setting', '请输入条件判断关键词')
+    checkTool(n, g, scope, warn)
     const o = n.options
+    if (
+      n.kind === 'upload' &&
+      (!Number.isInteger(o.maxMB ?? 1024) || (o.maxMB ?? 1024) < 1 || (o.maxMB ?? 1024) > 1024)
+    )
+      warn('maxMB', '上传大小须为 1–1024 MB 的整数')
+    if (
+      n.kind === 'clean' &&
+      o.mode === '内容审核' &&
+      ((o.strategy && !strategies.includes(o.strategy)) ||
+        o.sensitive?.some((v) => !sensitive.includes(v)))
+    )
+      warn('strategy', '请核对审核策略和敏感信息类型')
+    if (
+      n.kind === 'timer' &&
+      n.daily &&
+      ['每周', '每月'].includes(o.period ?? '') &&
+      (!Number.isInteger(o.day ?? 1) ||
+        (o.day ?? 1) < 1 ||
+        (o.day ?? 1) > (o.period === '每周' ? 7 : 31))
+    )
+      warn('day', '请检查重复日期')
     if (n.kind === 'upload' && !n.formats.length) warn('formats', '请至少选择一种文件格式')
     if (n.kind === 'timer') {
       if (n.daily ? !/^([01]\d|2[0-3]):[0-5]\d$/.test(n.at) : !(Date.parse(n.at + '+08:00') > now))
@@ -230,10 +285,19 @@ export function check(g: Graph, scope: Scope, now = Date.now()) {
       const required =
         n.input?.type === 'MD 文件' ? ['MD'] : first.kind === 'upload' ? first.formats : ['PDF']
       const missing = required.filter((f) => !formats.includes(f))
-      if (missing.length) warn('parsers', '缺少解析器 · ' + missing.join('、'))
+      if (missing.length && !o.fallback) warn('parsers', '缺少解析器 · ' + missing.join('、'))
       if (n.parsers.some((p) => !p.engine)) warn('parsers', '请指定解析器')
     }
     if (n.kind === 'split') {
+      if (o.mode === '分隔符切片' && !(o.separator ?? '\\n').trim())
+        warn('separator', '请填写分隔符')
+      if (
+        o.mode === '语义切片' &&
+        (!Number.isFinite(o.similarity ?? 0.7) ||
+          (o.similarity ?? 0.7) < 0 ||
+          (o.similarity ?? 0.7) > 1)
+      )
+        warn('similarity', '相似度须在 0–1 之间')
       if (!Number.isInteger(o.length) || o.length <= 0) warn('length', '切片长度须为正整数')
       if (!Number.isInteger(o.overlap) || o.overlap < 0 || o.overlap >= o.length)
         warn('overlap', '重叠须为非负整数且小于长度')
@@ -248,20 +312,37 @@ export function check(g: Graph, scope: Scope, now = Date.now()) {
         warn('threshold', '请在 1–' + o.scale + ' 内重新设置阈值')
     }
     if (n.kind === 'label') {
-      if (!Number.isFinite(o.temperature) || o.temperature < 0 || o.temperature > 1)
-        warn('temperature', '温度须在 0–1 之间')
-      if (!Number.isInteger(o.length) || o.length <= 0) warn('length', '分片阈值须为正整数')
+      if (!Number.isFinite(o.temperature) || o.temperature < 0 || o.temperature > 2)
+        warn('temperature', '温度须在 0–2 之间')
+      if (
+        o.useLimit !== false &&
+        (!Number.isInteger(o.length) ||
+          o.length <= 0 ||
+          (o.length > 50 && (o.length !== 500 || o.useLimit !== undefined)))
+      )
+        warn('length', '分片阈值须为 1–50 的整数')
+      if (
+        o.customFix &&
+        o.fix
+          .split('\n')
+          .filter(Boolean)
+          .some((line) => line.split('|').length !== 3 || line.split('|').some((s) => !s.trim()))
+      )
+        warn('fix', '每行修正须填写错误原文、修正文本和原因，用 | 分隔')
     }
     if (
       (n.kind === 'label' ||
-        (n.kind === 'clean' && o.mode === '内容审核') ||
+        (n.kind === 'clean' &&
+          (o.mode === '内容审核' ||
+            o.language ||
+            o.flags.some((v) => ['语义去重', '去除乱码字符'].includes(v)))) ||
         (n.kind === 'verify' && o.flags.includes('合规'))) &&
       !(scope.catalog?.llm ?? models).includes(o.model)
     )
       warn('model', '请选择可用模型')
     if (
       n.kind === 'clean' &&
-      o.mode === '内容审核' &&
+      (o.mode === '内容审核' || o.flags.includes('语义去重')) &&
       scope.catalog &&
       !scope.catalog.embedding.some((x) => x.split(' · ')[0] === o.embedding)
     )

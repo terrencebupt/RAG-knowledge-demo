@@ -21,6 +21,7 @@ import { tableHistory } from '../../app/pageHistory'
 import { current, status, changed, titles, week, type Flow } from '../../domain/pipeline'
 import { allows } from '../../domain/flowAccess'
 import { useStudio, icons, person, runPath } from './studio'
+import MoreMenu from '../knowledge/MoreMenu.vue'
 import Pager from '../knowledge/Pager.vue'
 import ConfirmBox from '../../ui/ConfirmBox.vue'
 import Trigger from './Trigger.vue'
@@ -44,6 +45,55 @@ const selected = computed(() =>
 )
 const flows = computed(() => studio.value.flows),
   stats = computed(() => week(studio.value.jobs))
+const sorts = ['最近更新', '名称排序', '运行最多']
+const sortKey = ref(old?.order ?? 0),
+  desc = ref(old?.descending ?? true),
+  folder = ref(old?.group ?? '')
+const groups = computed(
+  () =>
+    studio.value.groups ?? [
+      ...new Set(flows.value.map((f) => f.group).filter((g): g is string => !!g)),
+    ],
+)
+const creating = ref(false),
+  groupName = ref(''),
+  moving = ref<Flow>(),
+  removing = ref<Flow>()
+function changeOrder(i: number) {
+  desc.value = sortKey.value === i ? !desc.value : i !== 1
+  sortKey.value = i
+  page.value = 1
+}
+function byGroup(name: string) {
+  folder.value = name
+  page.value = 1
+}
+async function saveGroup() {
+  const f = moving.value
+  const ok = f
+    ? await act({ op: 'organize', id: f.id, revision: f.revision, group: groupName.value })
+    : await act({ op: 'group', name: groupName.value })
+  if (ok) {
+    moving.value = undefined
+    creating.value = false
+    if (f && folder.value) byGroup(groupName.value)
+  }
+}
+function organizeClose() {
+  moving.value = undefined
+  creating.value = false
+}
+function organize(f?: Flow) {
+  groupName.value = f?.group ?? ''
+  moving.value = f
+  creating.value = !f
+}
+async function drop() {
+  const f = removing.value!
+  removing.value = undefined
+  if (await act({ op: 'delete', id: f.id, revision: f.revision }))
+    page.value = Math.min(page.value, Math.max(1, Math.ceil(rows.value.length / 24)))
+}
 const mock = ref(false)
 function group(i: number) {
   return flows.value.filter(
@@ -53,7 +103,14 @@ function group(i: number) {
 const logs = computed(() => flows.value.some((f) => allows(f, s.role, 'logs')))
 const metrics = computed(() => [
   { title: '流程总数', value: flows.value.length, icon: Workflow, note: '含草稿与已停用流程' },
-  { title: '运行中流程', value: group(1).length, icon: Activity, note: '已发布且启用' },
+  {
+    title: '运行中流程',
+    value: group(1).length,
+    icon: Activity,
+    note:
+      '已发布且启用 · 占比 ' +
+      (flows.value.length ? ((group(1).length * 100) / flows.value.length).toFixed(1) + '%' : '—'),
+  },
   {
     title: '近 7 日运行日志',
     value: logs.value ? stats.value.rows.length : '--',
@@ -72,12 +129,21 @@ const rows = computed(() =>
     .filter((f) => {
       const { term, from, to } = applied.value
       return (
+        (!folder.value || f.group === folder.value) &&
         f.draft.name.toLowerCase().includes(term.toLowerCase()) &&
         (!from || f.created >= from) &&
         (!to || f.created <= to)
       )
     })
-    .sort((a, b) => b.created.localeCompare(a.created) || a.id.localeCompare(b.id)),
+    .sort((a, b) => {
+      const order =
+        sortKey.value === 1
+          ? a.draft.name.localeCompare(b.draft.name, 'zh-CN')
+          : sortKey.value === 2
+            ? count(a) - count(b)
+            : a.saved.localeCompare(b.saved)
+      return order * (desc.value ? -1 : 1) || a.id.localeCompare(b.id)
+    }),
 )
 function query() {
   if (form.value.from && form.value.to && form.value.from > form.value.to) {
@@ -89,6 +155,9 @@ function query() {
   page.value = 1
 }
 function reset() {
+  folder.value = ''
+  sortKey.value = 0
+  desc.value = true
   form.value = { term: '', from: '', to: '' }
   query()
 }
@@ -109,7 +178,16 @@ async function toggle() {
   await act({ op: 'toggle', id: f.id, revision: f.revision, enabled: !f.enabled })
 }
 onBeforeUnmount(() =>
-  cache.save({ ...applied.value, size: 24, page: page.value, sort: tab.value, focus: focus.value }),
+  cache.save({
+    ...applied.value,
+    size: 24,
+    page: page.value,
+    sort: tab.value,
+    focus: focus.value,
+    group: folder.value,
+    order: sortKey.value,
+    descending: desc.value,
+  }),
 )
 onMounted(async () => {
   if (route.query.trigger) {
@@ -128,6 +206,7 @@ onMounted(async () => {
   <div class="pipeline flow-list">
     <header class="line">
       <h1>知识加工</h1>
+      <span class="caption">通过流程编排灵活组合各节点，统一管理知识加工任务。</span>
       <span class="badge">本地模拟</span>
       <button class="plain caption push" v-if="admin" @click="mock = true">模拟加载失败</button>
     </header>
@@ -151,6 +230,7 @@ onMounted(async () => {
     </section>
     <div class="flow-grid">
       <aside>
+        <h3 class="caption">状态</h3>
         <button
           v-for="(f, i) in filters"
           :key="f"
@@ -160,6 +240,34 @@ onMounted(async () => {
         >
           <component :is="symbols[i]" :size="16" />{{ f
           }}<small class="push">{{ group(i).length }}</small>
+        </button>
+        <h3 class="caption">排序</h3>
+        <button
+          v-for="(label, i) in sorts"
+          :key="label"
+          class="line"
+          :aria-label="label"
+          :aria-pressed="sortKey === i"
+          @click="changeOrder(i)"
+        >
+          {{ label }}<span class="push">{{ sortKey === i ? (desc ? '↓' : '↑') : '↕' }}</span>
+        </button>
+        <h3 class="caption line">
+          分组<button v-if="admin" class="push icon-btn" aria-label="新建分组" @click="organize()">
+            <Plus :size="15" />
+          </button>
+        </h3>
+        <button
+          v-for="name in ['', ...groups]"
+          :key="name"
+          class="line"
+          :aria-label="'分组 ' + (name || '全部')"
+          :aria-pressed="folder === name"
+          @click="byGroup(name)"
+        >
+          <span class="cut">{{ name || '全部' }}</span><small class="push">{{
+            flows.filter((f) => !name || f.group === name).length
+          }}</small>
         </button>
       </aside>
       <div class="stack">
@@ -209,6 +317,22 @@ onMounted(async () => {
                 :title="current(f) ? '切换启用状态' : '请先发布流程'"
                 @click="pending = f"
               />
+              <MoreMenu v-if="allows(f, s.role, 'edit')" :label="'流程 ' + f.draft.name">
+                <button @click="open(f)">编辑</button>
+                <template v-if="admin && allows(f, s.role, 'manage')">
+                  <button @click="organize(f)">移动分组</button>
+                  <button
+                    class="danger"
+                    :disabled="!!current(f) || !!count(f)"
+                    :title="
+                      current(f) || count(f) ? '已有版本或运行记录，请使用停用' : '删除未发布草稿'
+                    "
+                    @click="removing = f"
+                  >
+                    删除
+                  </button>
+                </template>
+              </MoreMenu>
             </div>
             <div>
               <div class="line">
@@ -222,7 +346,10 @@ onMounted(async () => {
                   >有草稿更改</span
                 >
               </div>
-              <p class="summary">{{ f.draft.description || '暂无描述' }}</p>
+              <p class="summary">
+                <span v-if="f.group" class="badge">{{ f.group }}</span>
+                {{ f.draft.description || '暂无描述' }}
+              </p>
             </div>
             <div class="caption line">
               {{ person(f.creator ?? f.owner) }} · {{ f.created }} 创建<span
@@ -274,6 +401,35 @@ onMounted(async () => {
           : '启用后仅接收新触发，不会自动执行。'
       }}</ConfirmBox
     >
+    <ConfirmBox
+      v-if="moving || creating"
+      :title="moving ? '移动分组' : '新建分组'"
+      accept="确定"
+      @confirm="saveGroup"
+      @close="organizeClose"
+    >
+      <label class="label" v-if="moving"
+        >目标分组<select class="field" v-model="groupName">
+          <option value="">无分组</option>
+          <option v-for="name in groups" :key="name">{{ name }}</option>
+        </select></label
+      >
+      <label class="label" v-else
+        >分组名称<input
+          class="field"
+          maxlength="24"
+          v-model.trim="groupName"
+          @keydown.enter.prevent="saveGroup"
+      /></label>
+    </ConfirmBox>
+    <ConfirmBox
+      v-if="removing"
+      title="删除流程"
+      accept="确认删除"
+      @confirm="drop"
+      @close="removing = undefined"
+      >将永久删除草稿「{{ removing.draft.name }}」，此操作不可撤销。</ConfirmBox
+    >
     <Trigger v-if="selected" :flow="selected" @close="trigger = undefined" />
   </div>
 </template>
@@ -308,7 +464,16 @@ onMounted(async () => {
   gap: 24px;
   margin-top: 32px;
 }
-aside button {
+aside h3 {
+  padding: 4px 14px 8px;
+  font-weight: 500;
+}
+aside h3:not(:first-child) {
+  margin-top: 10px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+aside > button {
   padding: 11px 14px;
   width: 100%;
   border-radius: 9px;

@@ -9,7 +9,7 @@ import {
   ListChecks,
   Settings2,
   X,
-  Search,
+  ScrollText,
   AlertCircle,
   ChevronRight,
   CheckCircle2,
@@ -23,13 +23,11 @@ import {
   same,
   differences,
   titles,
-  actions,
-  triggers,
-  permitted,
   node,
   optionTerms,
   destinations,
   outputs,
+  triggers,
   fieldName,
   type Graph,
   type Edge,
@@ -52,7 +50,9 @@ import { simulate, scenarios, sampleInput, type Result } from '../../domain/flow
 import { useDirtyGuard } from '../../ui/useDirtyGuard'
 import SurfaceLayer from '../../ui/SurfaceLayer.vue'
 import ConfirmBox from '../../ui/ConfirmBox.vue'
-import { useStudio, icons, person } from './studio'
+import ActionPicker from './ActionPicker.vue'
+import { branches, describeAction } from '../../domain/flowCatalog'
+import { useStudio, icons, person, runPath } from './studio'
 import { allows } from '../../domain/flowAccess'
 import FlowMembers from './FlowMembers.vue'
 import Canvas from './Canvas.vue'
@@ -88,8 +88,7 @@ const active = ref(graph.value.nodes[0].id),
 const index = computed(() => graph.value.nodes.findIndex((n) => n.id === active.value)),
   selected = computed(() => graph.value.nodes[index.value])
 const canvas = ref<InstanceType<typeof Canvas>>(),
-  area = ref<HTMLDivElement>(),
-  filter = ref('')
+  area = ref<HTMLDivElement>()
 const { confirming, decide } = useDirtyGuard(dirty, () => {})
 const old = ref<string[]>([]),
   future = ref<string[]>([])
@@ -285,14 +284,8 @@ function menu(key: string) {
 }
 function pick(at?: Edge) {
   edge.value = at
-  filter.value = ''
   show(!at && index.value === 0 ? '选择触发方式' : '选择执行动作')
 }
-const options = computed(() =>
-  (modal.value === '选择触发方式' ? triggers : actions).filter((k) =>
-    titles[k].toLowerCase().includes(filter.value.trim().toLowerCase()),
-  ),
-)
 const dependents = computed(() =>
   consumers(graph.value, active.value).map(
     (n) => '#' + (graph.value.nodes.indexOf(n) + 1) + ' ' + n.name,
@@ -310,13 +303,18 @@ function choose(k: Kind) {
 }
 function swap() {
   const n = selected.value
-  if (newKind.value === 'branch' && linear.value) {
+  if (branches(newKind.value) && linear.value) {
     const link = outgoing.value[0]
     graph.value.edges = graph.value.edges.filter((e) => e !== link)
     const extras = ['命中', '默认'] as const
     const steps = extras.map((path) => {
       const v = node('pass')
-      v.name = path + '路径'
+      v.name =
+        newKind.value === 'parallel'
+          ? path === '命中'
+            ? '并行路径 A'
+            : '并行路径 B'
+          : path + '路径'
       graph.value.edges.push({ from: n.id, to: v.id, path }, { from: v.id, to: link.to })
       return v
     })
@@ -324,7 +322,7 @@ function swap() {
   }
   graph.value.nodes[index.value] = node(newKind.value, n.id)
   for (const v of graph.value.nodes) {
-    for (const ref of [v.input, v.titleRef])
+    for (const ref of [v.input, v.titleRef, v.parameter, v.checkRef, v.ruleRef])
       if (ref?.source === n.id && index.value === 0) ref.key = 'invalid.' + ref.key
   }
   modal.value = ''
@@ -355,8 +353,8 @@ const link = ref<Edge>({
   to: graph.value.nodes.at(-1)!.id,
   path: '命中',
 })
-const isBranch = computed(
-  () => graph.value.nodes.find((n) => n.id === link.value.from)?.kind === 'branch',
+const isBranch = computed(() =>
+  branches(graph.value.nodes.find((n) => n.id === link.value.from)?.kind),
 )
 function connect() {
   const e = copy(link.value)
@@ -373,15 +371,19 @@ const input = ref(sampleInput()),
   previewing = ref(false)
 const stale = computed(() => test.value?.snapshot !== serialize.value)
 const result = computed(() => test.value?.rows.find((r) => r.id === active.value))
+const samples = computed(() =>
+  graph.value.nodes[0].kind === 'upload' ? graph.value.nodes[0].formats : ['PDF'],
+)
 function debug() {
   if (issues.value.length) {
     examine()
     return
   }
+  if (!samples.value.includes(input.value.format)) input.value.format = samples.value[0]
   show('调试草稿')
 }
 function run() {
-  if (graph.value.nodes[0].kind === 'upload' && !graph.value.nodes[0].formats.includes('PDF')) {
+  if (!samples.value.includes(input.value.format)) {
     local.value = '暂无所选格式的调试样例'
     return
   }
@@ -431,7 +433,14 @@ const targetNames = computed(() =>
     ),
 )
 function outputTree(n: Node) {
-  return Object.entries(outputs(n)).filter(([k]) => !k.includes('.'))
+  return Object.entries(outputs(n)).filter(
+    ([k]) => k.endsWith('.file') || (!k.includes('.') && !triggers.includes(n.kind)),
+  )
+}
+function children(n: Node, key: string) {
+  return Object.entries(outputs(n)).filter(([k]) =>
+    key.endsWith('.file') ? !k.includes('.') : k.startsWith(key + '.'),
+  )
 }
 </script>
 <template>
@@ -487,6 +496,14 @@ function outputTree(n: Node) {
             <Settings2 />
           </button>
           <button class="action" @click="show('流程变量')">流程变量</button>
+          <RouterLink
+            v-if="flow && allows(flow, s.role, 'logs')"
+            class="icon-btn"
+            aria-label="运行日志"
+            title="运行日志"
+            :to="runPath + '?flow=' + flow.id"
+            ><ScrollText
+          /></RouterLink>
           <button class="action" @click="historyList" :disabled="!live"><History />历史版本</button>
           <button class="action" aria-label="检查单" @click="examine">
             <ListChecks />检查单<span v-if="issues.length" class="danger">{{ issues.length }}</span>
@@ -515,6 +532,7 @@ function outputTree(n: Node) {
         :undo="!!old.length"
         :redo="!!future.length"
         @select="select"
+        @configure="pick()"
         @undo="undo(true)"
         @redo="undo(false)"
         @menu="menu"
@@ -560,8 +578,9 @@ function outputTree(n: Node) {
         </div>
         <template v-if="panel === '节点'">
           <div class="subhead line">
-            <span class="caption">节点类型</span
-            ><span class="badge">{{ titles[selected.kind] }}</span
+            <span class="caption cut" :title="describeAction(selected.kind)">{{
+              describeAction(selected.kind) || '节点类型'
+            }}</span><span class="badge">{{ titles[selected.kind] }}</span
             ><span class="caption push">#{{ index + 1 }}</span>
           </div>
           <div class="tabs">
@@ -607,7 +626,7 @@ function outputTree(n: Node) {
                 <dl class="values">
                   <template v-for="(value, k) in result.out" :key="k">
                     <dt>
-                      {{ fieldName(k) === '输入文件' && !k.endsWith('.file') ? k : fieldName(k) }}
+                      {{ fieldName(k, selected.kind) }}
                     </dt>
                     <dd>
                       <template v-if="Array.isArray(value)"
@@ -631,20 +650,28 @@ function outputTree(n: Node) {
                 </dl>
               </details>
             </div>
+            <h3 v-if="outputTree(selected).length">输出结果 <small class="badge">对象</small></h3>
             <div v-for="[key, type] in outputTree(selected)" :key="key" class="output">
-              <div class="line">
-                <ChevronRight :size="14" />{{ fieldName(key)
-                }}<span class="badge push">{{ type }}</span>
-              </div>
-              <div
-                v-for="[child, t] in Object.entries(outputs(selected)).filter(([c]) =>
-                  c.startsWith(key + '.'),
-                )"
-                :key="child"
-                class="line caption child"
-              >
-                {{ fieldName(child) }}<span class="push">{{ t }}</span>
-              </div>
+              <details open>
+                <summary class="line" :class="{ leaf: !children(selected, key).length }">
+                  <ChevronRight v-if="children(selected, key).length" :size="14" />{{
+                    key.endsWith('.file')
+                      ? '输入文件'
+                      : key === 'json' && selected.kind === 'verify'
+                        ? '违规详情（JSON）'
+                        : key === 'md' && selected.kind === 'verify'
+                          ? '校验报告（Markdown）'
+                          : fieldName(key, selected.kind)
+                  }}<span class="badge push">{{ type }}</span>
+                </summary>
+                <div
+                  v-for="[child, t] in children(selected, key)"
+                  :key="child"
+                  class="line caption child"
+                >
+                  {{ fieldName(child) }}<span class="push">{{ t }}</span>
+                </div>
+              </details>
             </div>
             <p class="caption" v-if="!outputTree(selected).length">
               此节点没有可引用的输出。
@@ -700,9 +727,12 @@ function outputTree(n: Node) {
                 >{{ r.ms }} ms</span
               >
               <small v-if="r.reason" class="danger">{{ r.reason }}</small>
-              <span v-if="r.out.count"
+              <span v-if="r.out.count && (r.out.parts || r.out.destination)"
                 >{{ r.out.destination || '切片' }} · {{ r.out.count }} 片</span
-              ><small v-if="r.out.destination">{{ r.out.title }} · {{ r.out.末片 }}</small>
+              >
+              <small v-else-if="r.out.count !== undefined">结果 {{ r.out.count }} 项</small>
+              <small v-if="r.out.末片 && r.out.title">{{ r.out.title }} · {{ r.out.末片 }}</small
+              ><small v-else-if="r.out.destination">{{ r.out.destination }}</small>
             </button>
           </template>
         </div>
@@ -712,6 +742,7 @@ function outputTree(n: Node) {
       v-if="modal"
       :key="modal"
       :title="modal"
+      :mode="modal.startsWith('选择') ? 'drawer' : 'modal'"
       :width="['管理连线', '历史版本', '流程成员'].includes(modal) ? 720 : 530"
       @close="modal = ''"
     >
@@ -747,30 +778,11 @@ function outputTree(n: Node) {
             ><button class="action primary push" @click="modal = ''">完成</button>
           </div>
         </template>
-        <template v-if="modal.startsWith('选择')">
-          <label class="line"
-            ><Search :size="18" /><input
-              data-first
-              class="field"
-              aria-label="搜索动作"
-              placeholder="搜索动作"
-              v-model="filter"
-          /></label>
-          <div class="two">
-            <button
-              class="pick line"
-              :aria-label="titles[k]"
-              v-for="k in options"
-              :key="k"
-              :disabled="!permitted(studio.operators, k, s.role)"
-              @click="choose(k)"
-            >
-              <span class="symbol" :class="k"><component :is="icons[k]" /></span>{{ titles[k]
-              }}<small v-if="!permitted(studio.operators, k, s.role)">不可用</small>
-            </button>
-          </div>
-          <p class="caption" v-if="!options.length">没有匹配的动作</p></template
-        >
+        <ActionPicker
+          v-if="modal.startsWith('选择')"
+          :trigger="modal === '选择触发方式'"
+          @choose="choose"
+        />
         <template v-if="modal === '节点操作'"
           ><strong>{{ selected.name }}</strong>
           <div class="fields">
@@ -841,7 +853,9 @@ function outputTree(n: Node) {
         <template v-if="modal === '调试草稿'">
           <div class="soft stack">
             <strong>{{ graph.name }} · 当前草稿</strong
-            ><span>{{ input.title }}.pdf　2 MB　12 页　1,100 Token</span>
+            ><span
+              >{{ input.title }}.{{ input.format.toLowerCase() }}　2 MB　12 页　1,100 Token</span
+            >
           </div>
           <p class="caption">各节点仅使用本地样例，不写入文档、日志或审批记录。</p>
           <label class="label"
@@ -851,7 +865,11 @@ function outputTree(n: Node) {
           ><label class="label"
             >校验分值<input type="number" v-model.number="input.score" class="field"
           /></label>
-          <button class="action primary" @click="run">开始调试</button></template
+          <label v-if="samples.length > 1" class="label"
+            >模拟文件类型<select class="field" v-model="input.format">
+              <option v-for="f in samples" :key="f">{{ f }}</option>
+            </select></label
+          ><button class="action primary" @click="run">开始调试</button></template
         >
         <template v-if="modal === '发布流程'">
           <h2>{{ graph.name }} · p{{ version }}</h2>
@@ -1023,6 +1041,13 @@ header .line {
   overscroll-behavior: contain;
   flex: 1;
 }
+.output summary.leaf {
+  pointer-events: none;
+  cursor: default;
+}
+.output details[open] summary svg {
+  transform: rotate(90deg);
+}
 .output {
   border-bottom: 1px solid var(--line);
   padding-bottom: 12px;
@@ -1037,8 +1062,7 @@ header .line {
   border-radius: 10px;
   gap: 6px;
 }
-.issue:hover,
-.pick:hover {
+.issue:hover {
   background: var(--wash);
 }
 .issue small {
@@ -1046,11 +1070,6 @@ header .line {
   white-space: normal;
   overflow-wrap: anywhere;
   padding-top: 4px;
-}
-.pick {
-  border: 1px solid var(--border);
-  padding: 12px;
-  border-radius: 10px;
 }
 .banner,
 .result-button {

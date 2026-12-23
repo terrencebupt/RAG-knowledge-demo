@@ -1,8 +1,10 @@
+import { extras, extraTitles, spec, libraryTools } from './flowCatalog'
 import { beijing } from './documents'
 import { available, charCount, type LibraryView } from './knowledge'
 import type { Role } from './model'
 
 export const titles = {
+  ...extraTitles,
   upload: '文件上传',
   event: 'Webhook 事件',
   timer: '定时触发',
@@ -31,13 +33,40 @@ export const actions: Kind[] = [
   'notify',
   'branch',
   'pass',
+  ...extras,
 ]
-export const formats = ['PDF', 'Word', 'PPT', 'Excel', '文本', 'MD']
+export const formats = ['PDF', 'Word', 'PPT', 'Excel', '文本', 'MD', '图片', '音频', '视频']
 export const models = ['通用文本模型', '长文本模型']
 export type Type =
   '文件' | 'MD 文件' | 'JSON 文件' | '文件列表' | '文本' | '数字' | '布尔' | '文本列表'
 export type Binding = { source: string; key: string; type: Type; label: string }
 export type Options = {
+  maxMB?: number
+  fallback?: string
+  keepPosition?: boolean
+  separator?: string
+  similarity?: number
+  strategy?: string
+  sensitive?: string[]
+  auditAI?: boolean
+  keywords?: boolean
+  language?: boolean
+  compliance?: string[]
+  checklist?: string
+  ruleText?: string
+  dimensions?: Record<string, string>
+  useLimit?: boolean
+  customTerms?: boolean
+  customFix?: boolean
+  manualTitle?: string
+  method?: string
+  setting?: string
+  extra?: string
+  destination?: string
+  limit?: number
+  period?: string
+  day?: number
+
   mode: string
   model: string
   embedding: string
@@ -57,6 +86,9 @@ export type Node = {
   name: string
   input?: Binding
   titleRef?: Binding
+  parameter?: Binding
+  ruleRef?: Binding
+  checkRef?: Binding
   title: string
   options: Options
   formats: string[]
@@ -84,6 +116,7 @@ export type Graph = {
 export type Release = { n: number; at: string; actor: Role; graph: Graph }
 import { allows, abilities, type Membership } from './flowAccess'
 export type Flow = {
+  group?: string
   members?: Membership
   memberRevision?: number
   id: string
@@ -131,7 +164,13 @@ export type Job = {
   hiddenReceipt?: boolean
   reason?: string
 }
-export type Studio = { flows: Flow[]; operators: Operator[]; plans: Plan[]; jobs: Job[] }
+export type Studio = {
+  groups?: string[]
+  flows: Flow[]
+  operators: Operator[]
+  plans: Plan[]
+  jobs: Job[]
+}
 export const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value))
 export const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 export const current = (f: Flow) => f.history.at(-1)
@@ -152,7 +191,10 @@ export function node(kind: Kind, id: string = crypto.randomUUID()): Node {
     name: titles[kind],
     title: '',
     formats: ['PDF'],
-    parsers: [{ format: 'PDF', engine: 'TorchV 解析器' }],
+    parsers: (kind === 'parse' ? ['PDF', 'Word', 'PPT'] : ['PDF']).map((format) => ({
+      format,
+      engine: 'TorchV 解析器',
+    })),
     daily: false,
     at: '',
     target: '',
@@ -168,7 +210,7 @@ export function node(kind: Kind, id: string = crypto.randomUUID()): Node {
       model: kind === 'label' ? '' : models[0],
       embedding: 'BGE-M3',
       flags,
-      length: 500,
+      length: kind === 'label' ? 7 : 500,
       overlap: 50,
       unit: 'Token',
       scale: 10,
@@ -184,7 +226,13 @@ export function outputs(n: Node): Record<string, Type> {
     case 'upload':
     case 'event':
     case 'timer':
-      return { [n.kind + '.file']: '文件', title: '文本', size: '数字', format: '文本' }
+      return {
+        [n.kind + '.file']: '文件',
+        title: '文本',
+        size: '数字',
+        format: '文本',
+        path: '文本',
+      }
     case 'clean':
       return {
         md: 'MD 文件',
@@ -210,18 +258,65 @@ export function outputs(n: Node): Record<string, Type> {
     case 'split':
       return { count: '数字', parts: '文件列表', text: '文本' }
     case 'label':
-      return { title: '文本', labels: '文本列表', text: '文本', changes: '文本列表' }
+      return {
+        title: '文本',
+        labels: '文本列表',
+        text: '文本',
+        changes: '文本列表',
+        json: 'JSON 文件',
+        md: 'MD 文件',
+        summary: '文本',
+        category: '文本',
+        confidence: '数字',
+        annotation: '文本',
+      }
     case 'verify':
-      return { score: '数字', accepted: '布尔', reason: '文本' }
+      return {
+        score: '数字',
+        accepted: '布尔',
+        reason: '文本',
+        blocked: '布尔',
+        json: 'JSON 文件',
+        md: 'MD 文件',
+        routeFile: 'JSON 文件',
+        model: '文本',
+      }
     case 'write':
-      return { title: '文本', count: '数字', destination: '文本' }
+      return {
+        title: '文本',
+        count: '数字',
+        destination: '文本',
+        libraryId: '文本',
+        nodeId: '文本',
+        nodeType: '文本',
+        creator: '文本',
+        created: '文本',
+        editor: '文本',
+        edited: '文本',
+      }
     case 'branch':
       return { hit: '布尔' }
     default:
-      return {}
+      return spec(n.kind)?.out ?? {}
   }
 }
 export const names: Record<string, string> = {
+  path: '文件路径',
+  url: '示例地址',
+  blocked: '阻断发布',
+  routeFile: '退回路由',
+  model: '模型名称',
+  summary: '摘要',
+  category: '分类',
+  confidence: '置信度',
+  annotation: '标注 JSON',
+  libraryId: '知识库 ID',
+  nodeId: '节点 ID',
+  nodeType: '节点类型',
+  creator: '创建人',
+  created: '创建时间',
+  editor: '最后编辑人',
+  edited: '最后编辑时间',
   md: 'MD 文件',
   json: 'JSON 文件',
   title: '标题',
@@ -245,7 +340,14 @@ export const names: Record<string, string> = {
   destination: '写入目标',
   hit: '条件命中',
 }
-export const fieldName = (key: string) => names[key] ?? '输入文件'
+export function fieldName(key: string, kind?: Kind) {
+  if (key === 'count' && kind && !['write', 'split'].includes(kind)) return '结果数量'
+  if (key === 'destination' && kind && ['mail', 'wechat', 'feishu', 'ding'].includes(kind))
+    return '接收方'
+  if (key === 'score' && kind === 'http') return '响应状态码'
+  if (key === 'labels' && kind && kind !== 'label') return '结果列表'
+  return names[key] ?? (key.endsWith('.file') ? '输入文件' : key)
+}
 export function accepts(k: Kind): Type[] {
   switch (k) {
     case 'clean':
@@ -257,15 +359,20 @@ export function accepts(k: Kind): Type[] {
     case 'verify':
       return ['文件列表', 'JSON 文件', '文本']
     case 'label':
-      return ['文本']
+      return ['文本', '文件', 'MD 文件', 'JSON 文件', '文件列表']
     case 'write':
       return ['文件列表']
     default:
-      return []
+      return spec(k)?.input ?? []
   }
 }
 export function bind(n: Node, key: string): Binding {
-  return { source: n.id, key, type: outputs(n)[key], label: n.name + ' · ' + fieldName(key) }
+  return {
+    source: n.id,
+    key,
+    type: outputs(n)[key],
+    label: n.name + ' · ' + fieldName(key, n.kind),
+  }
 }
 export function chain(name: string, kinds: Kind[]): Graph {
   const nodes = kinds.map((k, i) => node(k, String(i + 1)))
@@ -361,18 +468,19 @@ export function seedStudio(now = Date.now()): Studio {
       at: i === 5 ? day(7) + 'T23:59:59' : i === 0 ? day(6) + 'T00:00' : day(1) + 'T10:0' + i,
     }),
   )
-  const operators: Operator[] = actions.map((kind) => ({
-    kind,
-    name: titles[kind],
-    users: ['a', 'editor'],
-    enabled: kind !== 'notify',
-    robot: '知识助手',
-    group: '',
-    alias: 'local://notice',
-    revision: 1,
-  }))
+  const operators = actions.map(defaultOperator)
   return { flows, jobs, operators, plans: [] }
 }
+export const defaultOperator = (kind: Kind): Operator => ({
+  kind,
+  name: titles[kind],
+  users: ['a', 'editor'],
+  enabled: kind !== 'notify',
+  robot: '知识助手',
+  group: '',
+  alias: 'local://notice',
+  revision: 1,
+})
 export function project(studio: Studio, role: Role, libraries?: LibraryView[]): Studio {
   const visible = studio.flows.filter((f) => allows(f, role, 'view'))
   const flows = visible.flatMap((f) => {
@@ -387,12 +495,13 @@ export function project(studio: Studio, role: Role, libraries?: LibraryView[]): 
         ...graph,
         variables: edit ? graph.variables : [],
         nodes: graph.nodes.map((n) =>
-          n.kind === 'write' &&
+          (n.kind === 'write' || libraryTools.includes(n.kind)) &&
           !libraries.some(
             (l) =>
               l.id === n.target &&
               l.state === '使用中' &&
-              (!n.update || l.items.some((i) => i.id === n.document && available(l, i))) &&
+              (!(n.update || n.document) ||
+                l.items.some((i) => i.id === n.document && available(l, i))) &&
               (n.folder === '0' || l.items.some((i) => i.id === n.folder && available(l, i))),
           )
             ? { ...n, target: '', title: '', folder: '', metadata: {}, document: '' }
@@ -444,6 +553,7 @@ export function project(studio: Studio, role: Role, libraries?: LibraryView[]): 
     ]
   })
   return {
+    groups: role === 'a' ? studio.groups : undefined,
     flows,
     jobs,
     operators:

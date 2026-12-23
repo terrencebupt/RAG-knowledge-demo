@@ -16,12 +16,15 @@ import {
   type Plan,
   type Studio,
 } from '../domain/pipeline'
-import { eventError, simulate } from '../domain/flowPreview'
+import { eventError, simulate, matchesTime } from '../domain/flowPreview'
 import type { WriteTable } from '../infra/database'
 import { writeTarget } from './handoff'
 import { allows, memberError, type Membership } from '../domain/flowAccess'
 import { execution, runId, stamp, type Fault } from '../domain/execution'
 export type FlowCommand =
+  | { op: 'group'; name: string }
+  | { op: 'organize'; id: string; revision: number; group: string }
+  | { op: 'delete'; id: string; revision: number }
   | { op: 'save'; id: string; revision: number; graph: Graph; fault?: boolean }
   | { op: 'publish'; id: string; revision: number; fault?: string }
   | { op: 'toggle'; id: string; revision: number; enabled: boolean }
@@ -65,9 +68,39 @@ function ensure(g: Graph, studio: Studio, m: Meta, role: Role, now = Date.now())
 }
 export async function applyFlow(m: Meta, t: WriteTable, role: Role, x: FlowCommand, file?: File) {
   const studio = m.studio!
+  if (x.op === 'group') {
+    if (role !== 'a') throw Error('无分组管理权限')
+    const name = x.name.trim()
+    if (!name || name === '全部' || name.length > 24)
+      throw Error('请使用 1–24 字的分组名称，不能为“全部”')
+    const groups = (studio.groups ??= [])
+    if (groups.includes(name)) throw Error('分组名称重复')
+    groups.push(name)
+    return '已新建分组'
+  }
   const flowId =
     x.op === 'deliver' ? studio.jobs.find((j) => j.id === x.job)?.flow : 'id' in x ? x.id : ''
   const original = studio.flows.find((f) => f.id === flowId)
+  if (x.op === 'organize' || x.op === 'delete') {
+    if (
+      !original ||
+      role !== 'a' ||
+      !allows(original, role, 'manage') ||
+      !allows(original, role, 'edit')
+    )
+      throw Error('无流程管理权限')
+    if (original.revision !== x.revision) throw Error('版本冲突，请重新打开')
+    if (x.op === 'organize') {
+      if (x.group && !studio.groups?.includes(x.group)) throw Error('分组不存在')
+      original.group = x.group || undefined
+      original.revision++
+      return '已更新流程分组'
+    }
+    if (original.history.length || studio.jobs.some((j) => j.flow === original.id))
+      throw Error('请保留已有发布版本或运行记录的流程，可使用停用')
+    studio.flows.splice(studio.flows.indexOf(original), 1)
+    return '已删除流程草稿'
+  }
   const required = {
     save: 'edit',
     publish: 'publish',
@@ -223,11 +256,13 @@ export async function applyFlow(m: Meta, t: WriteTable, role: Role, x: FlowComma
       !x.time ||
       !Number.isFinite(Date.parse(x.time + '+08:00')) ||
       x.time <= beijing() ||
-      (first.daily ? x.time.slice(11) !== first.at : x.time !== first.at)
+      !matchesTime(first, x.time)
     )
       throw Error('请选择有效的下一次计划时刻')
     key = 'time:' + x.time
   } else if (!first.formats.includes('PDF')) throw Error('当前触发器不接受 PDF 样例')
+  if (first.kind === 'upload' && (first.options.maxMB ?? 1024) < 2)
+    throw Error('样例超过上传大小限制')
   const prior = studio.jobs.find((j) => j.flow === x.id && j.key === key)
   if (prior) return '此输入已接收 · ' + prior.id
   ensure(live.graph, studio, m, role)

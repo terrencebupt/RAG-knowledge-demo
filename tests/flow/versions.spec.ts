@@ -214,7 +214,7 @@ test('从空白流程绑定触发输入、解析、切片、变量标题和目�
   await config(p, 'input').selectOption('0')
   await click(p, '插入动作 2')
   await click(p, '文本切片')
-  await config(p, 'input').selectOption({ index: 2 })
+  await config(p, 'input').selectOption({ label: '#2 文件解析 · MD 文件 · MD 文件' })
   await click(p, '插入动作 3')
   await click(p, '切片写入')
   await config(p, 'input').selectOption('0')

@@ -4,7 +4,8 @@ import { captureMonthEnd } from '../domain/assets'
 import { trackInventory } from '../domain/assetJournal'
 import { openDB, type IDBPDatabase, type IDBPObjectStore } from 'idb'
 import { initialize } from '../domain/advanced'
-import { seedStudio } from '../domain/pipeline'
+import { extras } from '../domain/flowCatalog'
+import { seedStudio, defaultOperator } from '../domain/pipeline'
 import { prepareWorkspace } from '../application/workbench'
 import { seed, type Meta } from '../domain/model'
 export const dbName = 'ais-knowledge-demo'
@@ -78,6 +79,9 @@ export async function transact<T, Mode extends 'readonly' | 'readwrite'>(
       meta.sessions = { ...defaults.sessions, ...meta.sessions }
     }
     meta.studio ??= seedStudio()
+    for (const kind of extras)
+      if (!meta.studio.operators.some((o) => o.kind === kind))
+        meta.studio.operators.push(defaultOperator(kind))
     prepareWorkspace(meta)
     initialize(meta.knowledge)
     prepareDirectory(meta)

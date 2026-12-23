@@ -2,6 +2,9 @@
 import { computed, ref, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import {
   Plus,
+  Moon,
+  Sun,
+  Map as MapIcon,
   Minus,
   Scan,
   LocateFixed,
@@ -26,12 +29,15 @@ const p = defineProps<{
 }>()
 const emit = defineEmits<{
   select: [id: string]
+  configure: []
   menu: [id: string]
   insert: [edge: Edge]
   links: []
   undo: []
   redo: []
 }>()
+const dark = ref(false),
+  mapVisible = ref(true)
 const board = ref<HTMLDivElement>(),
   scale = ref(1),
   x = ref(0),
@@ -115,8 +121,10 @@ function jump(id: string) {
   emit('select', id)
   focus(id)
 }
-function select(id: string) {
+function select(n: Node) {
+  const id = n.id
   emit('select', id)
+  if (!p.readonly && (n.kind === 'blank' || n.kind === 'start')) emit('configure')
   const a = pos(id)
   if (Math.abs(x.value + a.x * scale.value) > area.value / 2 - 170) focus(id)
 }
@@ -142,26 +150,47 @@ function wheel(e: WheelEvent) {
 function describe(n: Node) {
   const input = p.graph.nodes.findIndex((v) => v.id === n.input?.source)
   const source =
-    n.input?.source === 'variables'
-      ? '流程变量'
-      : n.input
-        ? input < 0
-          ? '引用已失效'
-          : '#' + (input + 1) + ' · ' + n.input.type
-        : ''
+    n.input?.source === 'system'
+      ? '今天'
+      : n.input?.source === 'variables'
+        ? '流程变量'
+        : n.input
+          ? input < 0
+            ? '引用已失效'
+            : '#' + (input + 1) + ' · ' + n.input.type
+          : ''
   switch (n.kind) {
     case 'upload':
-      return n.formats.join(' / ') || '未选格式'
+      return (n.formats.join(' / ') || '未选格式') + ' · ' + (n.options.maxMB ?? 1024) + ' MB'
     case 'timer':
       return n.at || '待设置时间'
     case 'event':
       return '本地事件 · X'
     case 'clean':
-      return n.options.mode + '　' + source
+      return (
+        n.options.mode +
+        (n.options.mode === '内容审核'
+          ? ' · ' + (n.options.sensitive?.length ?? 13) + ' 种脱敏类型'
+          : '') +
+        '　' +
+        source
+      )
     case 'parse':
       return n.parsers.map((v) => v.format).join(' / ') + '　' + source
     case 'split':
-      return n.options.length + ' ' + n.options.unit + ' · 重叠 ' + n.options.overlap
+      return (
+        n.options.mode +
+        ' · ' +
+        n.options.length +
+        ' ' +
+        n.options.unit +
+        ' · 重叠 ' +
+        n.options.overlap
+      )
+    case 'parallel':
+      return '路径 A / 路径 B'
+    case 'route':
+      return (n.options.method ?? 'PDF') + ' / 其他'
     case 'branch':
       return '命中 / 默认'
     case 'end':
@@ -187,6 +216,7 @@ defineExpose({ focus })
 <template>
   <div
     class="stage"
+    :class="{ dark }"
     ref="board"
     @pointerdown="start"
     @pointermove="move"
@@ -235,7 +265,7 @@ defineExpose({ focus })
           class="node-body"
           :data-node="n.id"
           :aria-label="'节点 ' + (i + 1) + ' ' + n.name"
-          @click="select(n.id)"
+          @click="select(n)"
           @keydown.down.prevent="jump(graph.nodes[Math.min(i + 1, graph.nodes.length - 1)].id)"
           @keydown.up.prevent="jump(graph.nodes[Math.max(0, i - 1)].id)"
         >
@@ -260,7 +290,7 @@ defineExpose({ focus })
         /><Check v-else class="indicator" color="#269777" :size="15" />
       </div>
     </div>
-    <div class="mini" aria-label="小地图">
+    <div class="mini" v-show="mapVisible" aria-label="小地图">
       <div
         class="region"
         :style="{
@@ -285,7 +315,7 @@ defineExpose({ focus })
         @click="jump(n.id)"
       ></button>
     </div>
-    <div class="tools line">
+    <div class="tools line" :style="{ maxWidth: area - 28 + 'px' }">
       <button class="icon-btn" aria-label="缩小" :disabled="scale <= 0.2" @click="zoom(-0.1)">
         <Minus /></button
       ><small>{{ Math.round(scale * 100) }}%</small
@@ -295,6 +325,22 @@ defineExpose({ focus })
       <button class="icon-btn" aria-label="适应画布" title="适应画布" @click="fit"><Scan /></button
       ><button class="icon-btn" aria-label="定位选中" title="定位选中" @click="focus(active)">
         <LocateFixed />
+      </button>
+      <button
+        class="icon-btn"
+        :aria-label="mapVisible ? '隐藏小地图' : '显示小地图'"
+        title="切换小地图"
+        @click="mapVisible = !mapVisible"
+      >
+        <MapIcon />
+      </button>
+      <button
+        class="icon-btn"
+        :aria-label="dark ? '浅色画布' : '深色画布'"
+        title="切换画布主题"
+        @click="dark = !dark"
+      >
+        <Sun v-if="dark" /><Moon v-else />
       </button>
       <template v-if="!readonly"
         ><i /><button
@@ -475,5 +521,23 @@ defineExpose({ focus })
   background: #345bd111;
   border: 1px solid #7da5fd;
   border-radius: 3px;
+}
+.tools {
+  flex-wrap: wrap;
+}
+.stage.dark {
+  background-color: #20283a;
+  background-image: radial-gradient(#43516c 1px, transparent 1px);
+}
+.dark .step {
+  background: #303c55;
+  color: #fff;
+  border-color: #61728e;
+}
+.dark .step.selected {
+  border-color: #92b5ff;
+}
+.dark .node-body small {
+  color: #d6e1fa;
 }
 </style>

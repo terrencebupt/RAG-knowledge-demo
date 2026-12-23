@@ -8,7 +8,12 @@ import type { Role } from '../../domain/model'
 import { useDirtyGuard } from '../../ui/useDirtyGuard'
 import ConfirmBox from '../../ui/ConfirmBox.vue'
 const { s, studio, act } = useStudio()
-const options = computed(() => studio.value.operators)
+const query = ref('')
+const options = computed(() =>
+  studio.value.operators.filter((o) =>
+    (o.name + titles[o.kind]).toLowerCase().includes(query.value.trim().toLowerCase()),
+  ),
+)
 const initial = ref(copy(options.value.find((o) => o.kind === 'notify')!)),
   form = ref(copy(initial.value)),
   dirty = computed(() => !same(initial.value, form.value)),
@@ -29,7 +34,7 @@ function add() {
   if (!form.value.users.includes(personId.value)) form.value.users.push(personId.value)
 }
 function load(kind: Kind) {
-  initial.value = copy(options.value.find((o) => o.kind === kind)!)
+  initial.value = copy(studio.value.operators.find((o) => o.kind === kind)!)
   form.value = copy(initial.value)
   error.value = ''
   next.value = undefined
@@ -64,6 +69,14 @@ async function save() {
       </div>
       <div class="layout">
         <aside>
+          <input
+            class="field"
+            v-model="query"
+            type="search"
+            placeholder="搜索算子"
+            aria-label="搜索算子"
+          />
+          <p v-if="!options.length" class="caption">没有匹配的算子</p>
           <button
             class="line"
             v-for="o in options"
@@ -180,5 +193,16 @@ aside button:hover {
 aside button[aria-pressed='true'] {
   color: var(--blue);
   background: var(--wash);
+}
+aside {
+  max-height: calc(100dvh - 124px);
+  overflow: auto;
+}
+aside .field {
+  position: sticky;
+  top: 0;
+  background: white;
+  z-index: 1;
+  margin-bottom: 8px;
 }
 </style>

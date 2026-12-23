@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { useRoute } from 'vue-router'
+import ProcessingFields from './ProcessingFields.vue'
+import ToolFields from './ToolFields.vue'
+import BindingPicker from './BindingPicker.vue'
 import FieldValue from '../knowledge/FieldValue.vue'
 import { computed, ref } from 'vue'
 import { Plus, Trash2, Copy } from 'lucide-vue-next'
@@ -60,7 +64,9 @@ function selectDoc() {
   n.value.base = targets.value.find((t) => t.id === n.value.document)?.versions?.length ?? 1
 }
 const schemes = computed(() => studio.value.plans.filter((v) => v.kind === n.value.kind))
-const scheme = ref<Plan>(),
+const showSchemes = ref(false),
+  searchScheme = ref(''),
+  scheme = ref<Plan>(),
   name = ref(''),
   creating = ref(false),
   failure = ref('')
@@ -79,17 +85,54 @@ async function save() {
     name.value = ''
   } else failure.value = s.notice
 }
-const address =
-  location.origin + '/flow?trigger=' + encodeURIComponent(location.pathname.split('/').at(-1) ?? '')
+const route = useRoute()
+const address = computed(
+  () => location.origin + '/flow?trigger=' + encodeURIComponent(route.path.split('/').at(-1) ?? ''),
+)
 async function copyUrl() {
   try {
-    await navigator.clipboard.writeText(address)
+    await navigator.clipboard.writeText(address.value)
     s.notify('已复制本地触发入口')
   } catch {
     s.notify('请选中地址手动复制', true)
   }
 }
-const optionNames = {
+const maxMB = computed({ get: () => o.value.maxMB ?? 1024, set: (v) => (o.value.maxMB = v) })
+const fallback = computed({ get: () => o.value.fallback ?? '', set: (v) => (o.value.fallback = v) })
+const keep = computed({
+  get: () => o.value.keepPosition ?? true,
+  set: (v) => (o.value.keepPosition = v),
+})
+const separator = computed({
+  get: () => o.value.separator ?? '\\n',
+  set: (v) => (o.value.separator = v),
+})
+const similarity = computed({
+  get: () => o.value.similarity ?? 0.7,
+  set: (v) => (o.value.similarity = v),
+})
+const period = computed({
+  get: () => (n.value.daily ? (o.value.period ?? '每日') : '单次'),
+  set: (v) => {
+    n.value.daily = v !== '单次'
+    o.value.period = v
+    o.value.day = 1
+    n.value.at = ''
+  },
+})
+const visibleSchemes = computed(() =>
+  schemes.value.filter((v) => !showSchemes.value || v.name.includes(searchScheme.value.trim())),
+)
+const optionNames: Record<string, string> = {
+  strategy: '处理策略',
+  sensitive: '审核类型',
+  auditAI: 'AI 检测',
+  keywords: '关键词审核',
+  language: '语言质量检测',
+  manualTitle: '手动标题',
+  useLimit: '分片阈值开关',
+  customTerms: '分类词开关',
+  customFix: '自定义修正开关',
   mode: '模式',
   model: '模型',
   embedding: 'Embedding',
@@ -105,6 +148,14 @@ const optionNames = {
 }
 function changeScale() {
   if (o.value.threshold !== null) o.value.threshold = 0
+}
+const inputLabels: Record<string, string> = {
+  write: '切片列表',
+  verify: '知识包',
+  clean: '待清洗文件',
+  parse: '要解析的文件',
+  split: '待切片文件',
+  label: '待处理内容',
 }
 </script>
 <template>
@@ -130,9 +181,14 @@ function changeScale() {
       <label class="label"
         >上传地址 · 本地触发入口
         <div class="line">
-          <input class="field" readonly :value="address" /><button
+          <input
+            class="field"
+            readonly
+            :value="route.path.endsWith('/new') ? '保存草稿后生成本地地址' : address"
+          /><button
             class="icon-btn"
             aria-label="复制上传地址"
+            :disabled="route.path.endsWith('/new')"
             @click="copyUrl"
           >
             <Copy />
@@ -141,14 +197,24 @@ function changeScale() {
       <div data-field="formats" class="stack">
         <h3>文件类型</h3>
         <div class="fields">
-          <label v-for="f in formats.slice(0, 5)" :key="f"
+          <label v-for="f in formats.filter((v) => v !== 'MD')" :key="f"
             ><input type="checkbox" :value="f" v-model="n.formats" /> {{ f }}</label
           >
         </div>
         <p class="caption">
-          当前配套样例为 12 页 PDF。其他格式可配置解析映射，没有对应样例时不能执行。
+          上传地址仅供本地使用，请勿外传。当前配套样例为 12 页
+          PDF。其他格式的草稿调试沿用相同样例文本，正式触发只支持 PDF。
         </p>
       </div>
+      <label class="label"
+        >上传文件大小限制（MB）<input
+          data-field="maxMB"
+          type="number"
+          class="field"
+          min="1"
+          max="1024"
+          v-model.number="maxMB"
+      /></label>
     </template>
     <template v-if="n.kind === 'event'"
       ><h3>离线事件字段</h3>
@@ -159,11 +225,27 @@ file · 文本 · 绑定样例 X</pre>
     >
     <template v-if="n.kind === 'timer'"
       ><label class="label"
-        >重复方式<select class="field" v-model="n.daily" @change="n.at = ''">
-          <option :value="false">单次</option>
-          <option :value="true">每日</option>
+        >重复方式<select class="field" v-model="period">
+          <option v-for="v in ['单次', '每日', '每周', '每月', '法定工作日']" :key="v">
+            {{ v }}
+          </option>
         </select></label
-      ><label class="label"
+      >
+      <label v-if="['每周', '每月'].includes(period)" class="label"
+        >重复日期<select class="field" data-field="day" v-model.number="o.day">
+          <option v-for="i in period === '每周' ? 7 : 31" :key="i" :value="i">
+            {{
+              period === '每周'
+                ? '周' + ['一', '二', '三', '四', '五', '六', '日'][i - 1]
+                : i + ' 日'
+            }}
+          </option>
+        </select></label
+      >
+      <p v-if="period === '法定工作日'" class="caption">
+        演示日历按周一至周五推算，未接入节假日调休。
+      </p>
+      <label class="label"
         >计划时间<input
           class="field"
           data-field="at"
@@ -175,8 +257,24 @@ file · 文本 · 绑定样例 X</pre>
       </p></template
     >
     <template v-if="n.kind === 'clean' || n.kind === 'label'">
+      <div class="line">
+        <span class="badge pending">自定义</span
+        ><button class="text-action" @click="showSchemes = !showSchemes">选择算子配置</button>
+      </div>
+      <p v-if="showSchemes && !schemes.length" class="soft caption">
+        暂无可用方案。调整下方参数后可保存为方案。
+      </p>
+      <template v-if="showSchemes && schemes.length">
+        <input type="search" class="field" placeholder="搜索算子配置方案" v-model="searchScheme" />
+        <small v-if="!visibleSchemes.length" class="caption">无匹配方案</small>
+      </template>
       <div class="fields">
-        <button v-for="plan in schemes" class="action" :key="plan.name" @click="scheme = plan">
+        <button
+          v-for="plan in visibleSchemes"
+          class="action"
+          :key="plan.name"
+          @click="scheme = plan"
+        >
           {{ plan.name }}</button><button class="text-action" @click="creating = true">
           保存为算子配置方案
         </button>
@@ -184,7 +282,7 @@ file · 文本 · 绑定样例 X</pre>
     </template>
     <template v-if="accepts(n.kind).length">
       <label class="label"
-        >{{ n.kind === 'write' ? '切片列表' : n.kind === 'verify' ? '知识包' : '上游输入' }} *
+        >{{ inputLabels[n.kind] ?? '上游输入' }} *
         <select
           class="field"
           data-field="input"
@@ -200,40 +298,32 @@ file · 文本 · 绑定样例 X</pre>
           </option>
         </select></label
       >
-      <small class="caption">可用类型　{{ accepts(n.kind).join('、') }}</small>
-    </template>
-    <template v-if="n.kind === 'clean'">
-      <label class="label"
-        >清洗模式<select class="field" v-model="o.mode">
-          <option>文本预处理</option>
-          <option>内容审核</option>
-        </select></label
-      >
-      <div class="fields" v-if="o.mode === '文本预处理'">
-        <label v-for="f in ['空白行', '重复段落']" :key="f"
-          ><input type="checkbox" v-model="o.flags" :value="f" /> 清理{{ f }}</label
-        >
+      <div class="line">
+        <small class="caption">可用类型　{{ accepts(n.kind).join('、') }}</small
+        ><BindingPicker
+          compact
+          class="push"
+          v-model="n.input"
+          label="上游输入"
+          :node="n"
+          :graph="graph"
+          :types="accepts(n.kind)"
+        />
       </div>
-      <label v-else class="label"
-        >Embedding<select v-model="o.embedding" class="field">
-          <option
-            v-if="!scope.catalog.embedding.some((x) => x.split(' · ')[0] === o.embedding)"
-            disabled
-            :value="o.embedding"
-          >
-            {{ o.embedding }} · 已下架
-          </option>
-          <option v-for="v in scope.catalog.embedding" :key="v">{{ v.split(' · ')[0] }}</option>
-        </select></label
-      >
     </template>
+    <ToolFields :graph="graph" v-model="n" />
     <template v-if="n.kind === 'parse'"
       ><div data-field="parsers" class="stack">
         <div class="line">
           <h3>格式与解析器</h3>
           <button
             class="text-action push"
-            @click="n.parsers.push({ format: 'PDF', engine: 'TorchV 解析器' })"
+            @click="
+              n.parsers.push({
+                format: formats.find((f) => !n.parsers.some((p) => p.format === f)) ?? 'PDF',
+                engine: 'TorchV 解析器',
+              })
+            "
           >
             <Plus :size="15" />添加解析器
           </button>
@@ -244,6 +334,7 @@ file · 文本 · 绑定样例 X</pre>
           </select>
           <select class="field" :aria-label="'解析器 ' + (i + 1)" v-model="parser.engine">
             <option>TorchV 解析器</option>
+            <option>MinerU</option>
             <option>本地文本解析器</option></select
           ><button
             class="icon-btn"
@@ -252,18 +343,31 @@ file · 文本 · 绑定样例 X</pre>
           >
             <Trash2 />
           </button>
-        </div></div
-    ></template>
+        </div>
+        <label class="label"
+          >默认兜底引擎<select class="field" v-model="fallback">
+            <option value="">严格按格式映射</option>
+            <option>TorchV 解析器</option>
+            <option>MinerU</option>
+            <option>本地文本解析器</option>
+          </select></label
+        >
+        <small class="caption">没有单独映射时使用兜底引擎。严格模式会提示缺少的格式。</small>
+      </div></template
+    >
     <template v-if="n.kind === 'split'">
       <div class="two">
         <label class="label"
           >切片模式<select class="field" v-model="o.mode">
-            <option>固定长度</option>
+            <option value="固定长度">固定长度切片</option>
+            <option>语义切片</option>
+            <option>分隔符切片</option>
           </select></label
         ><label class="label"
           >单位<select aria-label="单位" class="field" v-model="o.unit">
             <option>Token</option>
             <option>字符</option>
+            <option>单词</option>
           </select></label
         >
       </div>
@@ -282,6 +386,24 @@ file · 文本 · 绑定样例 X</pre>
             v-model.number="o.overlap"
         /></label>
       </div>
+      <label class="label" v-if="o.mode === '分隔符切片'"
+        >分隔符<input
+          class="field"
+          data-field="separator"
+          v-model="separator"
+          placeholder="支持换行符和制表符"
+      /></label>
+      <label class="label" v-if="o.mode === '语义切片'"
+        >语义相似度 {{ similarity
+        }}<input
+          type="range"
+          min="0"
+          max="1"
+          step=".05"
+          data-field="similarity"
+          v-model.number="similarity"
+      /></label>
+      <label><input type="checkbox" v-model="keep" /> 保留位置信息</label>
       <p class="caption">样例 X 含 1,100 个预编号 Token。调试时可在输出中核对每片范围。</p>
     </template>
     <template v-if="n.kind === 'verify'">
@@ -311,13 +433,7 @@ file · 文本 · 绑定样例 X</pre>
           data-field="threshold"
           v-model.number="o.threshold" /></label
     ></template>
-    <label
-      v-if="
-        n.kind === 'label' ||
-        (n.kind === 'clean' && o.mode === '内容审核') ||
-        (n.kind === 'verify' && o.flags.includes('合规'))
-      "
-      class="label"
+    <label v-if="n.kind === 'label' || n.kind === 'verify'" class="label"
       >对话模型 *<select data-field="model" class="field" v-model="o.model">
         <option value="">请选择可用模型</option>
         <option v-if="o.model && !scope.catalog.llm.includes(o.model)" disabled :value="o.model">
@@ -326,29 +442,11 @@ file · 文本 · 绑定样例 X</pre>
         <option v-for="m in scope.catalog.llm" :key="m">{{ m }}</option>
       </select></label
     >
-    <template v-if="n.kind === 'label'">
-      <div class="two">
-        <label class="label"
-          >采样温度<input
-            type="number"
-            step=".1"
-            v-model.number="o.temperature"
-            class="field"
-            data-field="temperature" /></label
-        ><label class="label"
-          >分片阈值<input type="number" class="field" v-model.number="o.length" data-field="length"
-        /></label>
-      </div>
-      <label class="label"
-        >自定义分类词<input class="field" placeholder="使用逗号分隔" v-model="o.terms"
-      /></label>
-      <div class="fields">
-        <label v-for="f in ['生成标题', '规范表述']" :key="f"
-          ><input type="checkbox" v-model="o.flags" :value="f" /> {{ f }}</label
-        >
-      </div>
-      <label class="label">自定义修正<textarea class="field" v-model="o.fix" /></label
-    ></template>
+    <ProcessingFields
+      v-if="['label', 'clean', 'verify'].includes(n.kind)"
+      v-model="n"
+      :graph="graph"
+    />
     <template v-if="n.kind === 'write'">
       <label class="label"
         >目标库 *<select
@@ -453,12 +551,24 @@ file · 文本 · 绑定样例 X</pre>
           ><label class="label">截止日期<input type="date" v-model="n.end" class="field" /></label>
         </div> </template
     ></template>
-    <label v-if="n.kind === 'branch'" class="label"
+    <label v-if="n.kind === 'branch' && !n.parameter" class="label"
       >样例判断结果<select class="field" v-model="o.mode">
         <option>命中</option>
         <option>默认</option>
       </select></label
     >
+    <template v-if="n.kind === 'branch'">
+      <BindingPicker
+        v-model="n.parameter"
+        label="条件判断"
+        :graph="graph"
+        :node="n"
+        :types="['文本']"
+      />
+      <label v-if="n.parameter" class="label"
+        >包含关键词<input data-field="setting" class="field" v-model="o.setting"
+      /></label>
+    </template>
     <p v-if="n.kind === 'notify'" class="caption">
       使用已授权的群组通知算子，仅预览，不发送外部消息。
     </p>
@@ -483,7 +593,9 @@ file · 文本 · 绑定样例 X</pre>
     ><p>将覆盖参数并保留本节点输入引用。</p>
     <p v-for="(v, k) in scheme.options" :key="k">
       {{
-        JSON.stringify(o[k]) === JSON.stringify(v) ? '' : optionNames[k] + '　' + o[k] + ' → ' + v
+        JSON.stringify(o[k]) === JSON.stringify(v)
+          ? ''
+          : (optionNames[k] ?? k) + '　' + o[k] + ' → ' + v
       }}
     </p></ConfirmBox
   >

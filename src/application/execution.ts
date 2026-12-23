@@ -1,3 +1,4 @@
+import { spec } from '../domain/flowCatalog'
 import {
   advanceUnit,
   claim,
@@ -85,6 +86,7 @@ export function attachImport(
     !allows(f, role, 'run') ||
     live.graph.nodes[0].kind !== 'upload' ||
     !live.graph.nodes[0].formats.includes('PDF') ||
+    (live.graph.nodes[0].options.maxMB ?? 1024) < 2 ||
     live.graph.nodes.filter((n) => n.kind === 'write').length !== 1 ||
     !doc ||
     !v ||
@@ -360,6 +362,10 @@ export async function settle(
   }
   if (n && !permitted(m.studio!.operators, n.kind, x.actor))
     throw Error('算子已停用或执行人没有使用权')
+  if (n && (spec(n.kind) || ['clean', 'verify', 'label'].includes(n.kind))) {
+    const issue = check(graph, scopeFor(m, x.actor), x.created).find((i) => i.id === n.id)
+    if (issue) throw Error(issue.reason)
+  }
   if (x.fault === '配置失效' && unit.cursor === 1) {
     x.needsRevision = true
     fail(m, j, '配置失效，请发布新版本后重新运行', now)
@@ -417,7 +423,7 @@ export async function settle(
           : n?.kind === 'end'
             ? '所选路径结束'
             : n
-              ? titles[n.kind] + '完成'
+              ? titles[n.kind] + (spec(n.kind) ? ' · 本地模拟完成' : '完成')
               : '完成'
   }
   step.state = '成功'

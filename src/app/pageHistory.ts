@@ -9,6 +9,9 @@ type TableState = {
   sort: number
   focus?: string
   task?: string
+  group?: string
+  order?: number
+  descending?: boolean
   top?: number
   left?: number
 }
