@@ -1,4 +1,4 @@
-import { computed } from 'vue'
+import { computed, h } from 'vue'
 import { useSession } from '../../application/session'
 import type { FlowCommand } from '../../application/pipelines'
 import {
@@ -17,7 +17,6 @@ import {
   Repeat2,
   Braces,
   FileQuestion,
-  Mail,
   Download,
   CloudUpload,
   Network,
@@ -42,6 +41,20 @@ import {
 } from 'lucide-vue-next'
 import type { Role } from '../../domain/model'
 import './studio.css'
+
+// 通知产品图标来自 AIS 执行动作目录，随演示包离线提供。
+const productIcon =
+  (file: string) =>
+  ({ size = 24 }: { size?: number }) =>
+    h('img', {
+      src: '/flow-icons/' + file,
+      width: size,
+      height: size,
+      style: { objectFit: 'contain', flex: 'none' },
+      alt: '',
+      draggable: false,
+    })
+
 export const icons = {
   createEntry: FolderPlus,
   fileWrite: FileInput,
@@ -69,10 +82,10 @@ export const icons = {
   join: Combine,
   loop: Repeat2,
   filter: Filter,
-  ding: MessageCircle,
-  wechat: MessageCircle,
-  feishu: MessageCircle,
-  mail: Mail,
+  ding: productIcon('dingtalk.png'),
+  wechat: productIcon('qywx.svg'),
+  feishu: productIcon('feishu.svg'),
+  mail: productIcon('email.svg'),
   upload: FileUp,
   event: Webhook,
   timer: Clock3,

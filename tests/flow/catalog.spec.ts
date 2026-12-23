@@ -61,6 +61,27 @@ test('FLOW-R1 五类动作、直接选空节点、变量、HTTP 本地调试和�
   await expect(p.locator('.inspector')).toContainText('/demo/tasks')
   await expect(p.locator('.inspector')).toContainText('simulated')
 })
+test('通知动作在选择器、画布和配置面板使用对应的本地产品图标', async ({ page: p }) => {
+  await p.goto('/flow/add/Q')
+  for (const [name, file] of [
+    ['钉钉机器人', 'dingtalk.png'],
+    ['企微机器人', 'qywx.svg'],
+    ['飞书机器人', 'feishu.svg'],
+    ['邮件', 'email.svg'],
+  ]) {
+    await click(p, '节点 2 请配置执行动作')
+    await click(p, '通知')
+    const icon = btn(p, name).locator('img')
+    await expect(icon).toHaveAttribute('src', '/flow-icons/' + file)
+    await icon.evaluate((el: HTMLImageElement) => el.decode())
+    if (name === '钉钉机器人') await shot(p, 'notifications')
+    await click(p, name)
+    for (const area of ['.step.selected', '.inspector']) {
+      await expect(p.locator(area + ' .symbol img')).toHaveAttribute('src', '/flow-icons/' + file)
+    }
+    await click(p, '撤销')
+  }
+})
 test('FLOW-R1 清洗、解析、切片、校验、预标注逐项编辑，保存重载', async ({ page: p }) => {
   await p.goto('/flow/add/P')
   await jump(p, 3)
