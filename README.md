@@ -1,6 +1,66 @@
 # AIS 知识管理网站 · 本地 Demo
 
-目标是还原指定 TorchV 部署的整个知识管理网站。首页是首个模块。全站需要可导航、可操作、跨页数据一致，并支持本地离线演示。
+参考 TorchV AIS 页面开发的全站知识管理本地演示项目，覆盖知识库、文档版本、加工流程、智能体、知识治理、运营分析和管理中心。采用 Vue 3、TypeScript、Vite 和 IndexedDB，支持跨页操作、角色切换与离线演示。
+
+## 从 GitHub 开始
+
+需要 Node.js 24.x 和 npm 11。首次安装依赖需要网络。
+
+```sh
+git clone https://github.com/terrencebupt/ais-knowledge-demo.git
+cd ais-knowledge-demo
+npm ci
+npm run dev
+```
+
+打开终端显示的本机地址，通常为 http://127.0.0.1:5173/home 。开发服务默认绑定本机回环地址。构建并预览生产版本可执行以下命令。
+
+```sh
+npm run build
+npm run preview
+```
+
+生产预览默认使用 http://127.0.0.1:4173/home 。需要换端口时执行 `AIS_PREVIEW_PORT=4175 npm run preview`。
+
+## 使用与演示范围
+
+- 默认以「甲 · 维护者」体验，右上角可切换演示身份。业务数据保存在当前浏览器的 IndexedDB 中，刷新和重启服务会保留数据，不同端口独立保存。
+- 从知识库体验文档导入、版本、审批与检索，从知识加工体验流程配置和样例调试，再查看智能体、治理、运营分析和管理中心。[完整演示路线](docs/05-演示说明.md)提供步骤。
+- 在演示工作区确认「复位」会清除当前浏览器中本项目各演示身份的修改。
+- 解析、模型回答、HTTP、SQL、对象存储、通知及调度使用本地样例。项目无需填写 API Key，不依赖原参考站在线服务。部分新增动作参数为演示设计，详细差异见[知识加工对照](docs/04Z-知识加工对照与补足.md)。
+
+## 下载离线包
+
+[GitHub Releases](https://github.com/terrencebupt/ais-knowledge-demo/releases)提供 Apple Silicon Mac 离线包及 SHA-256 校验文件。解压后双击「启动.command」，使用已安装的 Chrome 打开本机地址。包自带 Node，无需安装依赖。其他平台可从源码运行，尚未提供对应的独立运行时包。
+
+`release/` 不纳入源码版本控制。克隆仓库后不会包含历史 ZIP、运行时缓存、`dist/` 和 `node_modules/`。自行制包的方法见下文「测试与制包」，需要先准备指定版本的 Node 运行时。
+
+## 工程与文档
+
+| 路径 | 内容 |
+| --- | --- |
+| `src/` | 页面、业务服务、本地存储与领域规则 |
+| `public/` | 离线静态资源和虚构 PDF 样例 |
+| `tests/` | 单元测试、浏览器流程和跨模块回归 |
+| `docs/` | 页面调研、PRD、技术方案、验收和演示手册 |
+| `scripts/` | 预览、离线制包、交付检查与可选 Obsidian 同步 |
+
+先读[演示手册](docs/05-演示说明.md)、[技术方案](docs/03-技术方案文档.md)和[全站验收记录](docs/04-验收记录.md)。Obsidian 同步为可选操作，目标目录通过 `python3 scripts/sync_obsidian.py --target /你的知识库目录` 指定。
+
+```sh
+npm run typecheck
+npm run lint
+npm run test:unit
+npm run build
+# 本机安装 Chrome 后，验证流程设计
+npm run test:flow
+```
+
+FLOW-R1 基线通过 185 项单元测试、286 项全站浏览器测试和 8 项独立包验证。随后 FLOW-R1.1 更新通知产品图标，流程设计专项 23 项通过。历史报告对应各自源码版本，后续修改应重新运行相关检查。
+
+本项目用于参考界面的本地演示，与 TorchV、AIS 及通知产品厂商没有官方关联。产品名称、标识及相关第三方素材归各自权利人所有。当前未授予开源许可，公开分发或商用前需另行确认源码和素材的授权。
+
+以下保留各阶段的实施记录，历史包名对应当时的交付版本。
 
 ## 当前阶段 · FLOW-R1 知识加工配置补足
 
